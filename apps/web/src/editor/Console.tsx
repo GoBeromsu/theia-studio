@@ -5,7 +5,7 @@
  * the project model lacks: tracks have no level of their own, so their strips are meters only. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, X } from 'lucide-react';
-import type { EditorClip, EditorProject } from '../../../../contracts/editor.ts';
+import { trackState, type EditorClip, type EditorProject } from '../../../../contracts/editor.ts';
 import type { EditorCommand } from '../../../../contracts/editor-commands.ts';
 import {
   AUDIO_MAX_FADE_MS, COMP_DEFAULT, COMP_RANGE, FX_RANGE, LOUDNESS_TARGETS, MASTER_RANGE, activeAudio, activeMaster, clampAudio, clampFx,
@@ -164,13 +164,17 @@ export function Console(p: ConsoleProps) {
             </div>
             <footer className="cs-strip-foot"><span>{clip ? (p.clipUnderPlayhead ? t('재생 위치', 'At playhead') : t('재생 위치 아님', 'Not at playhead')) : t('클립 없음', 'No clip')}</span><output data-read="clip">–</output></footer>
           </article>
-          {/* TRACKS: meter-only, the model has no per-track level. */}
+          {/* TRACKS: no track level in the model; M and S are the track switches (the same set_track as the timeline headers). */}
           {scopes.filter((s) => s.kind === 'track').map((s) => <article key={s.id} className="cs-strip cs-strip-track" data-testid={`cs-strip-${s.id}`} data-selected={sel === s.id || undefined}>
             <Scribble name={s.name} title={t(s.label.ko, s.label.en)} scope={t(s.scope.ko, s.scope.en)} tone={s.id === 'a1' ? 'voice' : 'music'} selected={sel === s.id} onSelect={() => pick(s.id)} testId={`cs-scribble-${s.id}`}/>
             <p className="cs-placard">{s.id === 'a1'
-              ? t('트랙 볼륨은 프로젝트에 없습니다. 클립마다 CLIP 페이더로 맞춥니다.', 'The project has no track level. Set each clip with the CLIP fader.')
-              : t('트랙 볼륨은 프로젝트에 없습니다. 음악 클립마다 타임라인 A2에서 맞춥니다.', 'The project has no track level. Set each music clip on the A2 lane.')}</p>
-            <div className="cs-row"><Key label={t('선택', 'Select')} testId={`cs-${s.id}-sel`} tone="sel" on={sel === s.id} onPress={() => pick(s.id)}>SEL</Key></div>
+              ? t('트랙 볼륨은 없습니다. 클립마다 CLIP 페이더로 맞춥니다. M·S는 트랙 스위치이고 S는 미리보기 전용입니다.', 'No track level: set each clip with the CLIP fader. M and S are the track switches; S is preview-only.')
+              : t(`트랙 볼륨은 없습니다. 클립마다 타임라인 ${s.name}에서 맞춥니다. M·S는 트랙 스위치이고 S는 미리보기 전용입니다.`, `No track level: set each clip on the ${s.name} track. M and S are the track switches; S is preview-only.`)}</p>
+            <div className="cs-row">
+              {(['muted', 'solo'] as const).map((k) => { const track = s.name as 'A1' | 'A2' | 'A3', on = !!trackState(p.project, track)[k];
+                return <Key key={k} label={k === 'muted' ? t(`${track} 음소거`, `Mute ${track}`) : t(`${track} 솔로 (미리보기 전용)`, `Solo ${track} (preview only)`)} testId={`cs-${s.id}-${k === 'muted' ? 'mute' : 'solo'}`} tone={k === 'muted' ? 'mute' : 'sel'} on={on} disabled={off} onPress={() => p.run([{ op: 'set_track', track, [k]: !on } as EditorCommand])}>{k === 'muted' ? 'M' : 'S'}</Key>; })}
+              <Key label={t('선택', 'Select')} testId={`cs-${s.id}-sel`} tone="sel" on={sel === s.id} onPress={() => pick(s.id)}>SEL</Key>
+            </div>
             <div className="cs-faderbay cs-faderbay-meter"><LadderScale/><Ladder id={s.id} label={`${s.name} ${t('레벨', 'level')}`} measured={s.id === 'a1' ? sourceTp : null}/></div>
             <footer className="cs-strip-foot"><span>{t('피크', 'Peak')}</span><output data-read={s.id}>–</output></footer>
           </article>)}
@@ -179,7 +183,7 @@ export function Console(p: ConsoleProps) {
 
       <section className="cs-screen" aria-label={t('화면', 'Screen')} data-testid="cs-screen">
         <nav className="cs-views" aria-label={t('보기', 'Views')}>
-          <span className="cs-views-who">{sel === 'clip' ? t('선택 클립 · 이 클립만', 'Selected clip · this clip only') : sel === 'main' ? t('메인 · 영상 전체', 'Main · whole video') : `${sel.toUpperCase()} · ${sel === 'a1' ? t('A1 전체', 'All of A1') : t('A2 전체', 'All of A2')}`}</span>
+          <span className="cs-views-who">{sel === 'clip' ? t('선택 클립 · 이 클립만', 'Selected clip · this clip only') : sel === 'main' ? t('메인 · 영상 전체', 'Main · whole video') : `${sel.toUpperCase()} · ${t(`${sel.toUpperCase()} 전체`, `All of ${sel.toUpperCase()}`)}`}</span>
           {(sel === 'clip' ? [['eq', 'EQ'], ['dyn', t('다이내믹', 'Dynamics')]] : sel === 'main' ? [['geq', 'GEQ'], ['loud', t('음량', 'Loudness')], ['status', t('상태', 'Status')]] : [['status', t('상태', 'Status')]]).map(([id, name]) =>
             <button key={id} type="button" className="cs-view" aria-pressed={page === id} data-testid={`cs-view-${id}`} onClick={() => setPage(id as typeof page)}>{name}</button>)}
         </nav>
@@ -231,7 +235,7 @@ export function Console(p: ConsoleProps) {
               <span>{t('소리 품질 점검 (원본 소리, 로컬 FFmpeg)', 'Audio quality check (source audio, local FFmpeg)')}</span>
               <button type="button" className="cs-view" data-testid="cs-measure" disabled={measured.status === 'running' || !p.projectId} onClick={() => void measured.run()}>{measured.status === 'running' ? t('측정 중…', 'Measuring…') : t('다시 측정', 'Measure again')}</button>
             </div>
-            {sel === 'a2' && <p className="cs-note">{t('품질 점검은 클립의 원본 소리만 잽니다. 음악(A2)은 포함되지 않습니다.', 'The check measures the clips\' source audio only; music (A2) is not included.')}</p>}
+            {(sel === 'a2' || sel === 'a3') && <p className="cs-note">{t('품질 점검은 클립의 원본 소리만 잽니다. 음악(A2)은 포함되지 않습니다.', 'The check measures the clips\' source audio only; music (A2) is not included.')}</p>}
             {measured.status === 'failed' && <p className="cs-note" role="alert">{measured.error}</p>}
             <ul className="cs-findings" data-testid="cs-findings">
               {measured.status === 'done' && !findings.length && <li data-severity="ok"><i/>{t('문제 없음', 'No problems found')}</li>}

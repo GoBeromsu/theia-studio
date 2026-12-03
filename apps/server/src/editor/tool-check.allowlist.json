@@ -1,0 +1,37 @@
+[
+  {
+    "tool": "render",
+    "check": "contract.name_verb_noun",
+    "reason": "Public name since v0.1 and used by every agent skill and doc; renaming breaks callers. The verb alone is the established name for 'start an export'."
+  },
+  {
+    "tool": "make_thumbnail",
+    "check": "behaviour.absolute_path",
+    "reason": "Documented contract: the tool returns the local JPEG path so an agent can open it; image_url is the portable form. Revisit when thumbnails get a download route for agents."
+  },
+  {
+    "tool": "thumbnail_candidates",
+    "check": "behaviour.absolute_path",
+    "reason": "Same as make_thumbnail: each candidate carries its local JPEG path by design."
+  },
+  {
+    "tool": "recommend_thumbnails",
+    "check": "behaviour.absolute_path",
+    "reason": "Same as make_thumbnail: each card carries its local JPEG path by design."
+  },
+  {
+    "tool": "apply_crew_preset",
+    "check": "contract.flags",
+    "reason": "Name says apply but it only resolves a preset into prompt, roles and languages; the readOnly byte-hash check proves it writes nothing."
+  },
+  {
+    "tool": "save_crew_preset",
+    "check": "safety.provider_mention",
+    "reason": "The description says the tool REJECTS provider fields; it never calls a provider (no provider import, see registry import check)."
+  },
+  {
+    "tool": "(registry)",
+    "check": "safety.forbidden_import:thumbnail.ts",
+    "reason": "thumbnail.ts also hosts the REST routes and registers the owner-only upload route; thumbnailTools() itself never calls it. The route is blocked for the agent identity by local-guard.ts OWNER_ONLY, asserted in this check."
+  }
+]

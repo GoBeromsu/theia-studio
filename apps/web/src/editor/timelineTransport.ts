@@ -598,8 +598,8 @@ export class MusicPreview {
 // ---------------------------------------------------------------------------------------------
 // Overlay preview (V2/V3): extra <video> elements that FOLLOW the program clock, like the music.
 export type OverlayItem = SequencedOverlay & { url: string };
-/** Overlays showing at sequence time `ms`, V2 first then V3 (V3 draws on top). At most `max`. */
-export function overlaysAt<T extends SequencedOverlay>(items: readonly T[], ms: number, max = 2): T[] {
+/** Overlays showing at sequence time `ms`, V2 first then V3, then V4 (a higher track draws on top). At most `max`. */
+export function overlaysAt<T extends SequencedOverlay>(items: readonly T[], ms: number, max = 3): T[] {
   return items.filter(o => ms >= o.seqStartMs && ms < o.seqEndMs).sort((a, b) => a.lane - b.lane).slice(0, max);
 }
 /** Picture opacity and sound level of an overlay at sequence time `ms` (the fades apply to both). */
@@ -640,12 +640,12 @@ export class OverlayPreview {
   dispose() { try { this.media.pause(); } catch { /* ignore */ } }
 }
 /** Free sequence room around an overlay on its lane: [end of the previous one, start of the next one). */
-export function overlayRoom(list: readonly EditorOverlay[], o: Pick<EditorOverlay, 'id' | 'lane' | 'startMs'>, lane: 2 | 3 = o.lane) {
+export function overlayRoom(list: readonly EditorOverlay[], o: Pick<EditorOverlay, 'id' | 'lane' | 'startMs'>, lane: EditorOverlay['lane'] = o.lane) {
   const others = list.filter(x => x.id !== o.id && x.lane === lane);
   return { prevEnd: Math.max(0, ...others.filter(x => x.startMs <= o.startMs).map(x => x.startMs + x.outMs - x.inMs)), nextStart: Math.min(Infinity, ...others.filter(x => x.startMs > o.startMs).map(x => x.startMs)) };
 }
 /** Where a dropped overlay of `lengthMs` fits at `atMs` on `lane`: its start and out point, or null when the lane is taken there. */
-export function overlaySlot(list: readonly EditorOverlay[], lane: 2 | 3, atMs: number, lengthMs: number, total: number) {
+export function overlaySlot(list: readonly EditorOverlay[], lane: EditorOverlay['lane'], atMs: number, lengthMs: number, total: number) {
   const others = list.filter(x => x.lane === lane);
   if (atMs >= total || others.some(x => atMs >= x.startMs && atMs < x.startMs + x.outMs - x.inMs)) return null;
   const next = Math.min(total, ...others.filter(x => x.startMs > atMs).map(x => x.startMs));

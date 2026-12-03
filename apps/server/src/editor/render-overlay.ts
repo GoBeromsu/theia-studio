@@ -5,13 +5,13 @@ import { isAudioAsset, resolveEditorAsset, resolveEditorMedia } from './media.ts
 import { localInput, mediaError } from './media-tools.ts';
 import type { ClipContext, ExtraInput } from './render.ts';
 
-/** Overlays (V2 / V3) in the export. An overlay lives in SEQUENCE time and does not know about cuts, so each
+/** Upper video tracks (V2 / V3 / V4, model name "overlays") in the export. An overlay lives in SEQUENCE time and does not know about cuts, so each
  * clip segment renders the part of every overlay that falls inside it:
  *  - picture: global output frame g shows the overlay iff frameMs(g) is in [seqStartMs, seqEndMs), i.e.
  *    g in [frameAt(seqStartMs), frameAt(seqEndMs)); a segment takes the frames of that range it owns, so an
  *    overlay across several clips is continuous to the frame, with no frame shown twice or dropped. Frame g
  *    shows overlay source time inMs + frameMs(g) - seqStartMs (the 30 fps edit clock, as for clips).
- *  - geometry: overlayRect (contract) in output pixels; V2 is drawn first, V3 above it; after grade and
+ *  - geometry: overlayRect (contract) in output pixels; V2 is drawn first, then V3, then V4 on top (the upper track wins; a `fit` clip is full frame); after grade and
  *    video fade of the clip, before graphics and captions.
  *  - opacity: `opacity` x the linear fades of overlayOpacityAt, evaluated at each frame's canonical stamp:
  *    the part's timestamps are made overlay-relative so a fade that crosses a cut continues, not restarts.
@@ -36,7 +36,7 @@ export interface OverlayPart {
 const seekSeconds = (inMs: number) => Math.max(0, Math.floor((inMs-1000)/1000));
 const zOrder = (a: SequencedOverlay, b: SequencedOverlay) => a.lane - b.lane || a.seqStartMs - b.seqStartMs || a.id.localeCompare(b.id);
 const parts = new WeakMap<ClipContext, Promise<OverlayPart[]>>();
-/** The overlay parts of one clip segment in drawing order (V2 before V3). The same objects are returned for the
+/** The overlay parts of one clip segment in drawing order (V2, V3, V4). The same objects are returned for the
  * video and the audio graph of a context, so both can share one FFmpeg input. */
 export function overlayParts(x: ClipContext): Promise<OverlayPart[]> {
   let made = parts.get(x);

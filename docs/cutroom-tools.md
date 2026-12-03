@@ -48,8 +48,22 @@ Cutroom의 편집 기능을 화면 없이 호출하는 방법을 정리한 문�
 | `plan_glossary_graphics` | 읽기 | 자막에서 용어가 처음 나오는 위치를 찾아 아이콘·한영 정의 카드를 계획한다. 실제 삽입은 새 초안에서 `add_graphic`으로 한다. |
 | `preview_edit_plan` | 읽기 | 원본 리비전과 편집 명령을 검증하고 저장하지 않은 차이를 돌려준다. |
 | `save_edit_plan` | 쓰기 | 사용자가 검토한 계획의 전체 해시와 일치할 때만 새 초안에 저장한다. |
+| `search_icons` | 읽기 | 용어 카드에 쓸 수 있는 내장 아이콘을 이름으로 찾는다. |
+| `crew_capabilities` | 읽기 | 크루 명령이 받는 역할, 언어, 명령 종류와 스키마. |
+| `route_crew_prompt` | 읽기 | 편집 요청 한 문장을 키워드로 크루 역할(cut, audio, caption, motion, color, translate)에 나눈다. 모델을 쓰지 않고 아무것도 쓰지 않는다. |
+| `list_crew_presets` | 읽기 | 저장된 크루 프롬프트 프리셋 목록. |
+| `apply_crew_preset` | 읽기 | 프리셋을 프롬프트, 역할, 언어로 풀어 돌려준다. 실행하거나 저장하지 않는다. |
+| `save_crew_preset` | 쓰기 | 크루 프롬프트 프리셋을 이 컴퓨터에 저장한다(`id`를 주면 교체). `dry_run`으로 미리 볼 수 있고 이전 기록을 돌려준다. |
+| `delete_crew_preset` | 쓰기, 파괴 가능 | 프리셋을 지운다. 지운 기록과 되돌리는 명령(`undo`)을 돌려준다. |
+| `run_crew_command` | 쓰기, 파괴 가능 | 타입이 정해진 크루 명령 하나(`route`, `list_presets`, `save_preset`, `apply_preset`, `delete_preset`)를 검증해 실행한다. |
+| `enhance_audio` | 쓰기 | 로컬 DeepFilterNet(mlx-audio)으로 소리를 정리해 새 미디어 항목으로 저장한다. 원본은 그대로이고, 6 kHz 위 에너지가 1 dB를 넘게 늘면 등록하지 않고 `enhance_rejected`로 끝난다. |
+| `plan_cuts_external` | 읽기 | 설치된 auto-editor가 찾은 컷 구간을 명령 묶음 계획으로 돌려준다. 저장하지 않는다. |
+| `run_skill` | 쓰기 | 스킬(도구 호출의 고정된 순서)을 새 초안에서 시작하고 실행 id를 돌려준다. `wait: true`면 끝날 때까지 기다린다. |
+| `skill_status` | 읽기 | 스킬 실행의 상태와 단계별 결과. |
 
 각 도구의 입력 스키마는 `pnpm cutroom tools`로 확인한다. 모든 스키마는 정의하지 않은 키를 거부한다.
+
+도구 품질은 `pnpm theia tools check`로 한 번에 점검한다(계약, 동작, 안전, 문서·테스트 연결). 무엇을 어떻게 보는지, 새 도구를 통과시키는 법은 [tool-quality.md](tool-quality.md)에 있다.
 
 ## 시간과 식별자
 
@@ -261,3 +275,9 @@ pnpm cutroom call make_thumbnail '{"project_id":"<id>","time_ms":12000,"title":"
 - `set_graphic {graphic_id, place?, start_ms?, end_ms?, clear?: ["place"]}`: move or retime one graphic. Places for every non-term kind: top-left, top, top-right, upper-left, upper-right, left, center, right, lower-left, lower, lower-right (absent = the kind's usual position). Term cards keep left, right, upper-left, upper-right, top, lower.
 - `set_sequence {motion: calm | standard | lively | off}`: project motion of the graphics (chapter card, callout pop + underline, staggered quote, lower-third wipe, exits). Absent/off = the original slide and fade; old projects render unchanged.
 - `review_edit` adds `graphic_covers_face` (warning) or `graphic_face_check_skipped` (note), measured once per project revision.
+
+## Tracks
+
+- `list_tracks` `{project_id}` (read-only): the tracks of a project (V1 to V4, A1 to A3) with their switches (hidden, locked, muted, solo) and the clips on each, in sequence ms.
+- `place_clips` `{project_id, items: [{asset_id, track, start_ms?, in_ms?, out_ms?, after?}], fit?}` (read-only): plans where media goes on which track. Times are integer milliseconds. Returns `commands` for `apply_commands`, one placement per item, and a summary. V1 stays the magnetic main track; upper tracks and A2/A3 take freely placed clips.
+- Commands: `add_overlay` (lane 2, 3 or 4, `fit`), `set_overlay`, `split_overlay`, `duplicate_overlay`, `set_track {track, hidden?, locked?, muted?, solo?}`.

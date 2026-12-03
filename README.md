@@ -50,7 +50,7 @@ pnpm theia mcp-config                              # connect Claude Code, Codex 
 pnpm theia audio enhance in.wav out.wav --wet 0.7  # local noise reduction; listen before you use the result
 ```
 
-The UI, the CLI and MCP use one tool registry, so an edit made by an agent is the same edit you would make by hand. Tools reference: [docs/cutroom-tools.md](docs/cutroom-tools.md).
+The UI, the CLI and MCP use one tool registry, so an edit made by an agent is the same edit you would make by hand. Tools reference: [docs/cutroom-tools.md](docs/cutroom-tools.md). Tool quality check (`pnpm theia tools check`): [docs/tool-quality.md](docs/tool-quality.md).
 
 ## Who decides what
 
@@ -64,7 +64,7 @@ Uploading and switching a video to public are confirmed by you in the editor. Ag
 
 ## Status
 
-Theia is a source project under active development (version 0.8.0, see [CHANGELOG.md](CHANGELOG.md)). There is no packaged desktop app yet. It is built and tested on Apple silicon Macs. The older names Cutroom and YouTube Agent Studio remain in some file names.
+Theia is a source project under active development (version 0.9.0, see [CHANGELOG.md](CHANGELOG.md)). There is no packaged desktop app yet. It is built and tested on Apple silicon Macs. The older names Cutroom and YouTube Agent Studio remain in some file names.
 
 Not included: music and voice stem separation, automatic dubbing, brand logos as icons, and a hosted service.
 

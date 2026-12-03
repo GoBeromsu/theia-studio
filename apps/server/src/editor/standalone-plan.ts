@@ -7,7 +7,7 @@ import { ToolError, type EditorTool, type ToolResult } from './tools.ts';
 
 const obj = (properties: Record<string,JsonSchema>, required = Object.keys(properties)): JsonSchema => ({type:'object',properties,required,additionalProperties:false});
 const text = (description:string, maxLength=64):JsonSchema => ({type:'string',minLength:1,maxLength,description});
-const revision = {type:'integer',minimum:1,description:'Exact saved source revision, from get_project.'};
+const revision = {type:'integer',minimum:1,maximum:1_000_000,description:'Exact saved source revision, from get_project.'};
 const commands = {...commandListSchema(['ripple_delete']),maxItems:12,description:'Cut-only: 0..12 nonoverlapping ripple_delete commands, latest first; no caption overlap, at most 20% of the sequence.'};
 const input = {project_id:text('Saved source project id.'),expected_revision:revision,commands,crew_job_id:text('Ready, source-bound local crew job id; mutually exclusive with commands.')};
 const planFields = {...input,schema:{enum:['plan/v1']},role:{enum:['cut','crew']},source_sha256:text('Hash of saved source.'),result_sha256:text('Hash of the exact new draft project including its title.'),plan_id:text('SHA-256 digest printed by preview_edit_plan.')};
@@ -58,7 +58,7 @@ export function standalonePlanTools(deps:Deps):EditorTool[] {
     return {source,draft,plan:{...core,plan_id:planDigest(core)},preview:{dry_run:true,saved:false,changed,duration_ms_before:durationOf(source.project),duration_ms_after:durationOf(after),counts_before:counts(source.project),counts_after:counts(after),details,roles}};
   }
   return [{name:'preview_edit_plan',title:'편집안 검토',description:'Validate a cut-only command batch or a complete role-validated local crew job against a saved source. Returns plan/v1, reviewable changes, before/after and digest. Never saves or starts a provider.',readOnly:true,destructive:false,inputSchema:obj(input,['project_id','expected_revision']),handler:async a=>{const {plan,preview}=await compile(a);return {plan,preview};}},
-    {name:'save_edit_plan',title:'검토한 새 초안 저장',description:'After the user reviews the preview, save its exact result as a NEW draft. Requires explicit consent and its matching plan digest. Stale, changed, partial and no-op plans are refused. Never edits a source, uploads or invokes a provider.',readOnly:false,destructive:false,inputSchema:obj({plan:planSchema,consent:{type:'boolean',description:'True only after user approved saving this specific preview.'},confirm_plan_id:text('Digest explicitly confirmed by the user, not inferred from the plan.')},['plan']),handler:async a=>{
+    {name:'save_edit_plan',title:'검토한 새 초안 저장',description:'After the user reviews the preview, save its exact result as a NEW draft. Requires explicit consent and its matching plan digest. Stale, changed, partial and no-op plans are refused. Never edits a source, uploads or invokes a provider.',readOnly:false,destructive:false,inputSchema:obj({plan:{...planSchema,description:'The plan object exactly as preview_edit_plan returned it.'},consent:{type:'boolean',description:'True only after user approved saving this specific preview.'},confirm_plan_id:text('Digest explicitly confirmed by the user, not inferred from the plan.')},['plan']),handler:async a=>{
       const p=a.plan as Record<string,unknown>;
       if(a.consent!==true||a.confirm_plan_id!==p.plan_id)throw error('consent_required','confirm_plan_id','Review the preview and explicitly confirm its full plan_id.',403);
       const {source,draft,plan,preview}=await compile(p);

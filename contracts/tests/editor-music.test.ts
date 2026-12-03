@@ -210,7 +210,7 @@ describe('music commands', () => {
   it('the lane holds one piece at a time; hints say where the free space is', () => {
     expect(err(run([{ op: 'add_music', asset_id: 'song', start_ms: 9000 }]))).toMatchObject({
       code: 'overlap', path: 'start_ms',
-      hint: 'the music would cover 9000..39000 and overlap music mu1 at 2000..10000; end before 2000 (shorten it with out_ms), start at or after 10000, or change that one first',
+      hint: 'the music would cover 9000..39000 on A2 and overlap music mu1 at 2000..10000; end before 2000 (shorten it with out_ms), start at or after 10000, use lane 3, or change that one first',
     });
     expect(ok(run([{ op: 'add_music', asset_id: 'song', start_ms: 10_000, out_ms: 5000 }])).project.music).toHaveLength(3);
     expect(err(run([{ op: 'add_music', asset_id: 'song', start_ms: 10_000, out_ms: 5001 }])).code).toBe('overlap');

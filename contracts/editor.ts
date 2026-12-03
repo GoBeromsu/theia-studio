@@ -44,14 +44,17 @@ export interface EditorClip {
   /** Optional fade from/to black at the clip's own edges. Absent = none. */
   videoFade?: EditorVideoFade;
 }
-/** A picture-in-picture video (or image-as-video) on overlay lane V2 or V3. Like music it is placed in
- * SEQUENCE time and does NOT ripple: cutting, splitting, moving or deleting clips never changes it.
- * Whatever runs past the end of the sequence is not shown (sequenceOverlays). */
+/** A video clip on an upper video track V2, V3 or V4 (the model keeps the historical name "overlay"). Like
+ * music it is placed in SEQUENCE time and does NOT ripple: cutting, splitting, moving or deleting V1 clips never
+ * changes it. Whatever runs past the end of the sequence (V1) is not shown (sequenceOverlays).
+ * Geometry: with `fit` the clip fills the frame (contain = whole picture, letterboxed; cover = fills, cropped),
+ * centred, and x/y/scale are ignored; without `fit` it is a free box (picture-in-picture) at x/y/scale.
+ * The upper track wins: V4 is drawn over V3, V3 over V2, V2 over V1. */
 export interface EditorOverlay {
   id: string;
   assetId: string;
-  /** 2 = V2, 3 = V3 (drawn above V2). No two overlays overlap on one lane. */
-  lane: 2 | 3;
+  /** 2 = V2, 3 = V3, 4 = V4 (higher draws on top). No two overlays overlap on one lane. */
+  lane: 2 | 3 | 4;
   /** SEQUENCE ms where the overlay starts. */
   startMs: number;
   /** ORIGINAL media ms of the overlay asset, half-open [inMs, outMs). */
@@ -70,9 +73,72 @@ export interface EditorOverlay {
   fadeOutMs?: number;
   /** True = the overlay's own sound is not mixed in. Absent = false. */
   muted?: boolean;
+  /** Full-frame placement: 'contain' (whole picture inside the frame) or 'cover' (fills the frame, cropped).
+   * Absent = the free x/y/scale box (picture-in-picture). */
+  fit?: OverlayFit;
 }
+export type OverlayFit = 'contain' | 'cover';
+export const OVERLAY_FITS = ['contain', 'cover'] as const;
 export const MAX_OVERLAYS = 64;
-export const OVERLAY_LANES = [2, 3] as const;
+export const OVERLAY_LANES = [2, 3, 4] as const;
+/** Track ids, top to bottom as the timeline draws them (V1 is the magnetic storyline, A1 is its sound). */
+export const VIDEO_TRACKS = ['V4', 'V3', 'V2', 'V1'] as const;
+export const AUDIO_TRACKS = ['A1', 'A2', 'A3'] as const;
+export const TRACK_IDS = [...VIDEO_TRACKS, ...AUDIO_TRACKS] as const;
+export type VideoTrackId = (typeof VIDEO_TRACKS)[number];
+export type AudioTrackId = (typeof AUDIO_TRACKS)[number];
+export type TrackId = (typeof TRACK_IDS)[number];
+/** One track's switches. Only `true` is stored. Video tracks take hidden/locked, audio tracks muted/solo/locked.
+ *  - hidden: the track's clips (picture and their own sound) are left out of the preview and the export;
+ *  - locked: no edit command may change the track's clips and drops are refused;
+ *  - muted: the track is silent in the preview and the export;
+ *  - solo: preview only (the export ignores it): while any audio track is soloed only soloed tracks are heard. */
+export interface EditorTrackState { hidden?: true; locked?: true; muted?: true; solo?: true }
+export type EditorTracks = Partial<Record<TrackId, EditorTrackState>>;
+export const VIDEO_TRACK_FLAGS = ['hidden', 'locked'] as const;
+export const AUDIO_TRACK_FLAGS = ['muted', 'solo', 'locked'] as const;
+export const isVideoTrack = (t: TrackId): t is VideoTrackId => t[0] === 'V';
+/** The switches of one track; absent = all off. */
+export function trackState(p: Pick<EditorProject, 'tracks'>, t: TrackId): EditorTrackState {
+  const s = obj(p.tracks) ? p.tracks[t] : undefined;
+  return obj(s) ? s : {};
+}
+/** Track id of an upper video lane or a music lane. */
+export const overlayTrack = (lane: number): VideoTrackId => (`V${lane}` as VideoTrackId);
+export const musicTrack = (m: Pick<EditorMusicClip, 'lane'>): AudioTrackId => (m.lane === 3 ? 'A3' : 'A2');
+/** Replace one track's switches; false/undefined flags, empty entries and the empty map are omitted. */
+export function withTrack<P extends EditorProject>(p: P, t: TrackId, s: Partial<Record<keyof EditorTrackState, boolean>>): P {
+  const next: EditorTrackState = {};
+  for (const k of ['hidden', 'locked', 'muted', 'solo'] as const) if (s[k]) next[k] = true;
+  const all: EditorTracks = { ...(p.tracks ?? {}) };
+  if (Object.keys(next).length) all[t] = next;
+  else delete all[t];
+  const ordered = Object.fromEntries(TRACK_IDS.flatMap((id) => (all[id] ? [[id, all[id]]] : []))) as EditorTracks;
+  if (Object.keys(ordered).length) return { ...p, tracks: ordered };
+  const { tracks: _old, ...rest } = p;
+  return rest as P;
+}
+function validTracks(v: unknown): v is EditorTracks {
+  if (!obj(v) || Object.getPrototypeOf(v) !== Object.prototype) return false;
+  for (const [t, s] of Object.entries(v)) {
+    if (!(TRACK_IDS as readonly string[]).includes(t) || !obj(s) || Object.getPrototypeOf(s) !== Object.prototype || !Object.keys(s).length) return false;
+    const allowed: readonly string[] = isVideoTrack(t as TrackId) ? VIDEO_TRACK_FLAGS : AUDIO_TRACK_FLAGS;
+    if (!Object.entries(s).every(([k, x]) => allowed.includes(k) && x === true)) return false;
+  }
+  return true;
+}
+/** What the export renders: hidden upper tracks and muted music tracks are left out, a muted A1 silences the V1
+ * clips' own sound. Solo is preview-only and ignored here. A project without `tracks` is returned as it is (same
+ * object), so old projects render byte for byte as before. V1 hidden is read by the renderer from `tracks`. */
+export function renderedProject<P extends EditorProject>(p: P): P {
+  if (!obj(p.tracks)) return p;
+  let out: P = p;
+  const hiddenLane = (lane: number) => !!trackState(p, overlayTrack(lane)).hidden;
+  if (p.overlays?.some((o) => hiddenLane(o.lane))) out = withOverlays(out, p.overlays.filter((o) => !hiddenLane(o.lane)));
+  if (p.music?.some((m) => trackState(p, musicTrack(m)).muted)) out = withMusic(out, p.music.filter((m) => !trackState(p, musicTrack(m)).muted)) as P;
+  if (trackState(p, 'A1').muted) out = { ...out, clips: out.clips.map((c) => ({ ...c, audio: { ...(c.audio ?? {}), muted: true } })) };
+  return out;
+}
 export const OVERLAY_MIN_SCALE = 0.05;
 /** Caption translation languages (BCP 47 primary subtags). */
 export const CAPTION_LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'de', 'fr', 'vi', 'id', 'pt'] as const;
@@ -128,6 +194,8 @@ export interface EditorMusicClip {
   fadeOutMs?: number;
   /** True = lowered by DUCK_DB under speech at export. Absent = false. */
   duck?: boolean;
+  /** Audio track: 2 = A2, 3 = A3. Absent = A2 (writers omit 2). No two music clips overlap on one track. */
+  lane?: 2 | 3;
 }
 export const MAX_MUSIC = 32;
 export const MAX_MARKERS = 200;
@@ -161,6 +229,8 @@ export interface EditorProject {
   style?: EditorStyleProfile;
   /** Optional motion of the graphics: calm | standard | lively (contracts/editor-motion-fx.ts). Absent = the v1 motion. */
   motion?: ProjectMotion;
+  /** Optional track switches (eye, lock, mute, solo). Absent = every track visible, unlocked, unmuted. */
+  tracks?: EditorTracks;
 }
 export interface EditorRender {
   id: string;
@@ -290,7 +360,13 @@ const even = (n: number) => 2 * Math.round(n / 2);
 /** The overlay's rectangle in output pixels for an asset of `asset.w x asset.h`: even width
  * `scale * frame.w` (at least 2), even height from the asset's aspect, centred on (x, y). It may
  * reach past the frame; the preview and the export both clip it there. */
-export function overlayRect(o: Pick<EditorOverlay, 'x' | 'y' | 'scale'>, asset: { w: number; h: number }, frame: { w: number; h: number }) {
+export function overlayRect(o: Pick<EditorOverlay, 'x' | 'y' | 'scale'> & { fit?: OverlayFit }, asset: { w: number; h: number }, frame: { w: number; h: number }) {
+  if (o.fit === 'contain' || o.fit === 'cover') {
+    const aw = asset.w > 0 && asset.h > 0 ? asset.w : frame.w, ah = asset.w > 0 && asset.h > 0 ? asset.h : frame.h;
+    const k = o.fit === 'contain' ? Math.min(frame.w / aw, frame.h / ah) : Math.max(frame.w / aw, frame.h / ah);
+    const width = Math.max(2, even(aw * k)), height = Math.max(2, even(ah * k));
+    return { width, height, left: Math.round((frame.w - width) / 2), top: Math.round((frame.h - height) / 2) };
+  }
   const width = Math.max(2, even(o.scale * frame.w));
   const height = Math.max(2, even(asset.w > 0 && asset.h > 0 ? (width * asset.h) / asset.w : (width * frame.h) / frame.w));
   return { width, height, left: Math.round(o.x * frame.w - width / 2), top: Math.round(o.y * frame.h - height / 2) };
@@ -335,7 +411,7 @@ export function carryTranslations<P extends EditorProject>(p: P, copies?: Readon
   const { translations: _old, ...rest } = p;
   return rest as P;
 }
-const OVERLAY_KEYS = ['id', 'assetId', 'lane', 'startMs', 'inMs', 'outMs', 'x', 'y', 'scale', 'opacity', 'fadeInMs', 'fadeOutMs', 'muted'];
+const OVERLAY_KEYS = ['id', 'assetId', 'lane', 'startMs', 'inMs', 'outMs', 'x', 'y', 'scale', 'opacity', 'fadeInMs', 'fadeOutMs', 'muted', 'fit'];
 const STYLE_KEYS = ['graphics', 'graphicStyle', 'edit', 'density'];
 const STYLE_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 const unit = (v: unknown, lo = 0): v is number => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= 1;
@@ -350,7 +426,7 @@ export function validStyleProfile(v: unknown): v is EditorStyleProfile {
 }
 /** Caption translation text: a non-blank string of at most 2000 characters. */
 export const validTranslationText = (v: unknown): v is string => typeof v === 'string' && !!v.trim() && v.length <= 2000;
-const MUSIC_KEYS = ['id', 'assetId', 'startMs', 'inMs', 'outMs', 'gainDb', 'fadeInMs', 'fadeOutMs', 'duck'];
+const MUSIC_KEYS = ['id', 'assetId', 'startMs', 'inMs', 'outMs', 'gainDb', 'fadeInMs', 'fadeOutMs', 'duck', 'lane'];
 const MARKER_CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
 /** Marker label: 0..80 code points, one line, no control or bidi-override characters. */
 export function validMarkerLabel(v: unknown): v is string {
@@ -426,16 +502,17 @@ export function validateEditorProjectShape(v: unknown): v is EditorProject {
   if (v.music !== undefined) {
     if (!Array.isArray(v.music) || v.music.length > MAX_MUSIC) return false;
     const seen = new Set<string>();
-    const spans: [number, number][] = [];
+    const spans: [lane: number, start: number, end: number][] = [];
     for (const m of v.music as unknown[]) {
       if (!obj(m) || !Object.keys(m).every((k) => MUSIC_KEYS.includes(k)) || !id(m.id) || seen.has(m.id) || cs.has(m.id) || !id(m.assetId) ||
-        !ms(m.startMs) || !ms(m.inMs) || !ms(m.outMs) || m.outMs <= m.inMs || !validMusicLevels(m, m.outMs - m.inMs))
+        !ms(m.startMs) || !ms(m.inMs) || !ms(m.outMs) || m.outMs <= m.inMs || !validMusicLevels(m, m.outMs - m.inMs) ||
+        (m.lane !== undefined && m.lane !== 2 && m.lane !== 3))
         return false;
       seen.add(m.id);
-      spans.push([m.startMs, m.startMs + m.outMs - m.inMs]);
+      spans.push([m.lane === 3 ? 3 : 2, m.startMs, m.startMs + m.outMs - m.inMs]);
     }
-    spans.sort((a, b) => a[0] - b[0]);
-    if (spans.some((s, i) => i > 0 && s[0] < spans[i - 1]![1])) return false;
+    spans.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    if (spans.some((s, i) => i > 0 && s[0] === spans[i - 1]![0] && s[1] < spans[i - 1]![2])) return false;
   }
   if (v.master !== undefined && !validMaster(v.master)) return false;
   if (v.overlays !== undefined) {
@@ -445,7 +522,7 @@ export function validateEditorProjectShape(v: unknown): v is EditorProject {
     const spans: [lane: number, start: number, end: number][] = [];
     for (const o of v.overlays as unknown[]) {
       if (!obj(o) || !Object.keys(o).every((k) => OVERLAY_KEYS.includes(k)) || !id(o.id) || seen.has(o.id) || cs.has(o.id) || musicIds.has(o.id) || !id(o.assetId) ||
-        (o.lane !== 2 && o.lane !== 3) || !ms(o.startMs) || !ms(o.inMs) || !ms(o.outMs) || o.outMs <= o.inMs ||
+        (o.lane !== 2 && o.lane !== 3 && o.lane !== 4) || (o.fit !== undefined && !(OVERLAY_FITS as readonly unknown[]).includes(o.fit)) || !ms(o.startMs) || !ms(o.inMs) || !ms(o.outMs) || o.outMs <= o.inMs ||
         !unit(o.x) || !unit(o.y) || !unit(o.scale, OVERLAY_MIN_SCALE) || (o.opacity !== undefined && !unit(o.opacity)) ||
         (o.muted !== undefined && typeof o.muted !== 'boolean') ||
         !validMusicLevels({ fadeInMs: o.fadeInMs, fadeOutMs: o.fadeOutMs }, o.outMs - o.inMs))
@@ -470,5 +547,6 @@ export function validateEditorProjectShape(v: unknown): v is EditorProject {
   if (v.captionLang !== undefined && !validCaptionLang(v.captionLang)) return false;
   if (v.style !== undefined && !validStyleProfile(v.style)) return false;
   if (v.motion !== undefined && !validProjectMotion(v.motion)) return false;
+  if (v.tracks !== undefined && !validTracks(v.tracks)) return false;
   return validateEditorGraphics(v.graphics, cs);
 }

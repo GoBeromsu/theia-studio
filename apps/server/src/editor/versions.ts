@@ -283,7 +283,7 @@ export function versionTools(root: string, opts: VersionOptions = {}): VersionTo
     {
       name: 'restore_version', title: '버전 되돌리기', readOnly: false, destructive: true,
       description: 'Make an earlier version the current project again. The current state is saved as a version first (reason before-restore), so nothing is lost; the project gets a new revision. Pass the revision you last read as expected_revision.',
-      inputSchema: object({ project_id: pid, version_id: { type: 'string', minLength: 1, maxLength: 64, description: 'Version id from list_versions.' }, expected_revision: { type: 'integer', minimum: 1, description: 'Revision from get_project. A stale value fails with project_conflict.' } }, ['project_id', 'version_id', 'expected_revision']),
+      inputSchema: object({ project_id: pid, version_id: { type: 'string', minLength: 1, maxLength: 64, description: 'Version id from list_versions.' }, expected_revision: { type: 'integer', minimum: 1, maximum: 1_000_000, description: 'Revision from get_project. A stale value fails with project_conflict.' } }, ['project_id', 'version_id', 'expected_revision']),
       handler: (a) => { const r = versions.restore(String(a.project_id), String(a.version_id), a.expected_revision as number); return { project_id: r.file.id, revision: r.file.revision, restored: brief(r.restored), saved_before: brief(r.saved) }; },
     },
   ];

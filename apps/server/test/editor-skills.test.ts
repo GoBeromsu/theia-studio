@@ -53,7 +53,7 @@ describe('skill catalogue', () => {
   it('GET /editor/skills lists every skill with slash names, both languages, its tools and an args schema', async () => {
     const { status, body } = await http('GET', '/editor/skills');
     expect(status).toBe(200);
-    expect(body.skills.map((k: { id: string }) => k.id)).toEqual(['auto-edit', 'silence', 'captions', 'loudness', 'glossary', 'motion', 'review', 'shorts', 'thumbnails', 'audio-check']);
+    expect(body.skills.map((k: { id: string }) => k.id)).toEqual(['auto-edit', 'silence', 'captions', 'loudness', 'glossary', 'motion', 'review', 'shorts', 'thumbnails', 'audio-check', 'arrange']);
     const by = Object.fromEntries(body.skills.map((k: { id: string }) => [k.id, k]));
     expect(by['auto-edit']).toMatchObject({ slash: ['/자동편집', '/auto'], local: true, read_only: false, title: { ko: '자동 편집', en: 'Auto edit' },
       steps: ['create_draft', 'analyze_audio_quality', 'plan_silence_cut', 'apply_commands', 'plan_captions', 'apply_commands', 'get_project', 'apply_commands', 'plan_glossary_graphics', 'apply_commands', 'plan_graphic_placement', 'apply_commands', 'review_edit'] });
@@ -179,7 +179,7 @@ describe('skill runs', () => {
   });
   it('list_skills, run_skill and skill_status are the same runner as tools; pnpm theia skill prints the steps', async () => {
     const id = await newProject();
-    expect((await s.call('list_skills')).body.skills).toHaveLength(10);
+    expect((await s.call('list_skills')).body.skills).toHaveLength(11);
     const waited = (await s.call('run_skill', { skill: 'review', project_id: id, wait: true })).body;
     expect(waited).toMatchObject({ skill: 'review', status: 'ready' });
     const queued = (await s.call('run_skill', { skill: 'silence', project_id: id, args: { padding_ms: 200 } })).body;

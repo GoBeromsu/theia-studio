@@ -93,6 +93,8 @@ export function MediaBin({
   const [drag, setDrag] = useState(false), [grid, setGrid] = useState(true), [at, setAt] = useState(''), [query, setQuery] = useState('');
   const [dialog, setDialog] = useState<null | { kind: 'folder' } | { kind: 'import' } | { kind: 'rename'; path: string }>(null), [over, setOver] = useState<string | null>(null);
   const [mode, setMode] = useState<'name' | 'said'>('name');
+  /** Multi-selection (⌘/Ctrl-click toggles, Shift-click extends): dragging one of them carries all, in bin order, laid end to end on the track. */
+  const [picked, setPicked] = useState<string[]>([]), anchor = useRef<string | null>(null);
   const index = useSearchIndex(mode === 'said');
   const said = mode === 'said' && !index.missing;
   const folders = library?.ready ? library.folders : [];
@@ -209,12 +211,25 @@ export function MediaBin({
                 <article
                   className={'ed-asset' + (current ? ' is-current' : '')}
                   data-testid="media-item" data-asset-id={a.id} data-kind={audio ? 'audio' : 'video'}
-                  data-used={count > 0}
+                  data-used={count > 0} data-picked={picked.includes(a.id) || undefined} aria-selected={picked.includes(a.id)}
                   aria-current={current ? 'true' : undefined}
                   draggable
+                  onClickCapture={(e) => {
+                    if (!(e.metaKey || e.ctrlKey || e.shiftKey)) { if (picked.length) setPicked([]); anchor.current = a.id; return; }
+                    // A modifier click selects and never adds to the timeline.
+                    e.preventDefault(); e.stopPropagation();
+                    if (e.shiftKey && anchor.current) {
+                      const ids = shown.map((x) => x.id), i = ids.indexOf(anchor.current), j = ids.indexOf(a.id);
+                      if (i >= 0 && j >= 0) { setPicked(ids.slice(Math.min(i, j), Math.max(i, j) + 1)); return; }
+                    }
+                    anchor.current = a.id;
+                    setPicked((old) => old.includes(a.id) ? old.filter((x) => x !== a.id) : [...old, a.id]);
+                  }}
                   onDragStart={(e) => {
                     e.dataTransfer.setData(ASSET_TYPE, a.id);
                     e.dataTransfer.setData('text/plain', a.id);
+                    const group = picked.includes(a.id) && picked.length > 1 ? shown.map((x) => x.id).filter((id) => picked.includes(id)) : null;
+                    if (group) e.dataTransfer.setData('application/x-studio-assets', JSON.stringify(group));
                     e.dataTransfer.effectAllowed = 'copyMove';
                   }}
                 >

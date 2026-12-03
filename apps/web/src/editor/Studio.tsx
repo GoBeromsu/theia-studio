@@ -35,7 +35,7 @@ import { VisualReviewDialog } from './VisualReviewDialog.tsx';
 import { FinishDialog } from './FinishDialog.tsx';
 import { HistoryPopover } from './HistoryPopover.tsx';
 import { Console } from './Console.tsx';
-import { timecode } from './timelineTransport.ts';
+import { overlaySelection, timecode } from './timelineTransport.ts';
 import { ProjectSearch } from './SearchMoments.tsx';
 import { ShortsPanel } from './ShortsPanel.tsx';
 import { useLibrary } from './library.ts';
@@ -190,6 +190,13 @@ function StudioShell() {
     setPlaying(false);clearMarks();
     w.change(p);
   }
+  const [tlShown, setTlShown] = useState(0), tlObserver = useRef<ResizeObserver | null>(null);
+  /** The slot mounts once a project is open: a callback ref follows it whenever it (re)appears. */
+  const tlSlot = useCallback((el: HTMLDivElement | null) => {
+    tlObserver.current?.disconnect(); tlObserver.current = null;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setTlShown(Math.round(el.getBoundingClientRect().height))); ro.observe(el); tlObserver.current = ro;
+  }, []);
   function clearMarks() { setMarks(NO_MARKS); setRangePreview(false); }
   /** One batch through the shared command layer = one undo step. A refused batch changes nothing and
    * explains itself in the toast (`fail` keeps the wording an action already had). */
@@ -254,9 +261,16 @@ function StudioShell() {
     setSelected(id);
     setCueId(null);
   }
+  /** The selected upper-track clip (V2..V4), when one is selected: split, delete and duplicate act on it instead of V1. */
+  function pickedTrackClip(at?: number) {
+    const id = overlaySelection.get(), o = id ? project?.overlays?.find((x) => x.id === id) : undefined;
+    return o && (at === undefined || (at > o.startMs && at < o.startMs + o.outMs - o.inMs)) ? o : undefined;
+  }
   function split(at=snapFrame(time,total)) {
     if (!project || !writable) return;
     const pos=Math.round(at);
+    const ov = pickedTrackClip(pos);
+    if (ov) { if (runCommands([{ op: 'split_overlay', overlay_id: ov.id, at_ms: pos }], { fail: '트랙 클립 경계에서 한 프레임 이상 떨어진 위치를 골라 주세요.', keepMarks: true })) setMessage(`V${ov.lane} 클립을 분할했습니다.`); return; }
     const r = runCommands([{ op: 'split_clip', at_ms: pos }], { fail: '클립 경계에서 한 프레임 이상 떨어진 위치를 골라 주세요.' });
     if (!r) return;
     pauseSeek(pos);setCueId(null);
@@ -264,6 +278,8 @@ function StudioShell() {
     setMessage('이 위치에서 클립을 분할했습니다. 실행 취소로 되돌릴 수 있습니다.');
   }
   function del() {
+    const ov = pickedTrackClip();
+    if (project && ov && !current) { if (runCommands([{ op: 'delete_overlays', overlay_ids: [ov.id] }])) { overlaySelection.set(null); setMessage(`V${ov.lane} 클립을 삭제했습니다.`); } return; }
     if (!project || !selectedId || current) return;
     if (cueId && project.captions.some((c) => c.id === cueId)) {
       if (!runCommands([{ op: 'delete_captions', caption_ids: [cueId] }])) return;
@@ -288,6 +304,14 @@ function StudioShell() {
     setMessage(edge === 'start' ? '클립 앞을 재생 헤드까지 잘라냈습니다.' : '클립 뒤를 재생 헤드까지 잘라냈습니다.');
   }
   function duplicate() {
+    const ov = pickedTrackClip();
+    if (project && ov) {
+      // Right after it on the same track; when that is taken, the same time on the first free upper track.
+      const free = ([2, 3, 4] as const).find((n) => n !== ov.lane && !(project.overlays ?? []).some((x) => x.lane === n && x.startMs < ov.startMs + ov.outMs - ov.inMs && ov.startMs < x.startMs + x.outMs - x.inMs));
+      const r = runCommands([{ op: 'duplicate_overlay', overlay_id: ov.id }], { fail: '' }) ?? (free ? runCommands([{ op: 'duplicate_overlay', overlay_id: ov.id, start_ms: ov.startMs, lane: free }]) : null);
+      if (r) setMessage('트랙 클립을 복제했습니다.'); else if (!free) setMessage('복제할 빈 자리가 없습니다.');
+      return;
+    }
     if (!project || !selectedId) return;
     const r = runCommands([{ op: 'duplicate_clip', clip_id: selectedId }]);
     if (!r) return;
@@ -919,8 +943,9 @@ function StudioShell() {
               onOpenProject={(id) => void w.openProject(id).catch((e) => toast.error(errorText(e)))} />
           </div></aside>
       </div>
-      <ResizeHandle panel="timeline" value={panels.sizes.timeline} onChange={v=>panels.set('timeline',v)} onReset={()=>panels.reset('timeline')}/>
-      <div className="ed-timeline-slot">
+      {/* The slot may be taller than the saved height (it grows to fit its tracks): a resize starts from what is shown. */}
+      <ResizeHandle panel="timeline" value={Math.max(panels.sizes.timeline, tlShown)} onChange={v=>panels.set('timeline',v)} onReset={()=>panels.reset('timeline')}/>
+      <div className="ed-timeline-slot" ref={tlSlot}>
         <Timeline
           bands={dock==='shorts' ? shortBands : undefined}
           baseline={current && preview ? project : undefined}

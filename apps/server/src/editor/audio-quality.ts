@@ -310,7 +310,7 @@ async function enhance(deps: AudioDeps, assetId: string, wet: number, signal?: A
 }
 
 const refSchema = (what: string) => ({ type: 'object', additionalProperties: false, description: `${what}: exactly one of asset_id (list_media), render_id (a finished export) or project_id (source audio of its clips in timeline order).`, properties: {
-  asset_id: { type: 'string', minLength: 1, maxLength: 96 }, render_id: { type: 'string', minLength: 1, maxLength: 64 }, project_id: { type: 'string', minLength: 1, maxLength: 64 } } });
+  asset_id: { type: 'string', minLength: 1, maxLength: 96, description: 'Media id from list_media.' }, render_id: { type: 'string', minLength: 1, maxLength: 64, description: 'Id of a finished export from render.' }, project_id: { type: 'string', minLength: 1, maxLength: 64, description: 'Project id; its clips\' source audio in timeline order.' } } });
 const ms = (description: string, minimum = 0) => ({ type: 'integer', minimum, maximum: 86_400_000, description });
 export function audioQualityTools(deps: AudioDeps): EditorTool[] {
   return [{
@@ -333,7 +333,7 @@ export function audioQualityTools(deps: AudioDeps): EditorTool[] {
     inputSchema: { type: 'object', additionalProperties: false, required: ['a', 'b'], properties: {
       a: refSchema('The reference (usually the source)'), b: refSchema('The candidate (usually the processed file)'),
       offset_ms: { type: 'integer', minimum: -600_000, maximum: 600_000, description: 'How much later b starts than a, in ms (negative: a starts later). Default 0.' },
-      window_ms: { type: 'integer', minimum: 100, maximum: 10_000, description: 'Window length. Default 1000.' } } },
+      window_ms: { type: 'integer', minimum: 100, maximum: 10_000, description: 'Window length in ms. Default 1000.' } } },
     handler: (a, ctx?: ToolContext) => compareAudio(deps, a.a as AudioRef, a.b as AudioRef, { ...(a.offset_ms !== undefined ? { offsetMs: a.offset_ms as number } : {}), ...(a.window_ms !== undefined ? { windowMs: a.window_ms as number } : {}) }, ctx?.signal),
   }, {
     name: 'enhance_audio', title: '소리 정리 (로컬)', readOnly: false, destructive: false,

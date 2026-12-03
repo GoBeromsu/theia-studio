@@ -1,0 +1,38 @@
+# CI for the future public repository. UNVERIFIED on GitHub: written locally, never run there.
+# macOS because the editor uses Apple frameworks (Vision face check, VideoToolbox) and the tests render with FFmpeg.
+# Model-dependent tools (speech model, DeepFilterNet, auto-editor) are not installed on the runner; the tool check
+# is told to skip them explicitly so the result does not depend on the runner image.
+name: ci
+on:
+  push:
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4          # version comes from "packageManager" in package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0              # engines.node is >=22.18 (runs .ts files directly)
+          cache: pnpm
+      - name: Install FFmpeg
+        run: brew install ffmpeg
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Contracts tests
+        run: pnpm vitest run
+      - name: Server typecheck
+        run: pnpm --filter @studio/server exec tsc -p tsconfig.json --noEmit
+      - name: Cutroom (web) typecheck
+        run: pnpm --filter @studio/web exec tsc -p tsconfig.cutroom.json --noEmit
+      - name: CSS lint
+        run: pnpm lint:cutroom-css
+      - name: Tool quality check (model tools skipped)
+        run: pnpm theia tools check --skip-models

@@ -1,7 +1,8 @@
 /* Timeline: 30px flat toolbar, 24px ruler, lane headers, clips, playhead, In/Out range and guides.
  * Colours, radii and type come from tokens.css; the --tl-* variables below are layout only. */
 .ed-timeline {
-  --tl-gutter: 92px;
+  --tl-gutter: 146px;
+  --tl-track-thin: 18px;
   --tl-ruler-h: 24px;
   --tl-text-h: 28px;
   --tl-video-h: 76px;
@@ -122,15 +123,15 @@
   scrollbar-width: thin;
   scrollbar-color: var(--c-line-2) transparent;
 }
+.ed-tl-work {
+  --tl-wave-h: var(--tl-track-thin);
+}
 .ed-tl-work[data-wave='true'] {
   --tl-wave-h: var(--tl-audio-h);
 }
 /* G rows: 24px each, as many as overlapping graphics need. No height without graphics. */
 .ed-tl-work[data-graphics='true'] {
   --tl-graphic-h: calc(var(--tl-graphic-rows) * var(--tl-graphic-step) + 4px);
-}
-.ed-tl-work[data-overlays] {
-  --tl-overlay-h: calc(var(--tl-overlay-rows) * var(--tl-overlay-step));
 }
 .ed-tl-overlay-row {
   height: var(--tl-overlay-step);
@@ -1096,7 +1097,7 @@
 }
 @container ed-timeline (max-width: 500px) {
   .ed-tl-work {
-    --tl-gutter: 80px;
+    --tl-gutter: 104px;
   }
   .ed-timeline .ed-tl-zoom-slider,
   .ed-timeline .ed-tl-zoom .ed-tl-divider {
@@ -1107,6 +1108,11 @@
   }
   .ed-tl-gutter-row {
     padding-left: 6px;
+  }
+  /* Narrow: the level readout and the track icon give way; eye, lock, M and S stay. */
+  .ed-tl-level,
+  .ed-tl-gutter-row .ed-tl-track-icon {
+    display: none;
   }
 }
 /* Short timeline (small windows): shrink the two tall lanes before anything scrolls. */
@@ -1622,4 +1628,105 @@
   .ed-tl-audio-tag[data-long] {
     display: block;
   }
+}
+
+/* ---------- Multi-track: always-visible track headers V4..V1, A1..A3 ---------- */
+/* An empty track is a thin row; it grows to its full height when a clip lands on it. */
+.ed-tl-overlay-row[data-empty],
+.ed-tl-music-row[data-empty],
+.ed-tl-audio-row[data-empty] {
+  height: var(--tl-track-thin);
+}
+.ed-tl-gutter-row[data-empty] b {
+  color: var(--c-text-3);
+}
+.ed-tl-switches {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin-left: auto;
+}
+.ed-timeline .ed-tl-sw {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  color: var(--c-text-3);
+  font: 600 9px/1 var(--f-ui);
+  cursor: pointer;
+}
+.ed-timeline .ed-tl-sw svg {
+  width: 11px;
+  height: 11px;
+  margin: 0;
+}
+.ed-timeline .ed-tl-sw:hover:enabled {
+  background: var(--c-raise-2);
+  color: var(--c-text);
+}
+.ed-timeline .ed-tl-sw:disabled {
+  cursor: default;
+  opacity: .5;
+}
+.ed-timeline .ed-tl-sw[data-sw='hidden'][aria-pressed='true'],
+.ed-timeline .ed-tl-sw[data-sw='locked'][aria-pressed='true'] {
+  color: var(--c-text);
+}
+.ed-timeline .ed-tl-sw[data-sw='muted'][aria-pressed='true'] {
+  background: color-mix(in srgb, var(--c-danger) 70%, transparent);
+  color: var(--c-text);
+}
+.ed-timeline .ed-tl-sw[data-sw='solo'][aria-pressed='true'] {
+  background: color-mix(in srgb, var(--c-warn) 70%, transparent);
+  color: var(--c-gap);
+}
+.ed-tl-level {
+  min-width: 30px;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--c-text-3);
+  font: 9px/1 var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.ed-tl-gutter-row[data-empty] .ed-tl-track-icon {
+  display: none;
+}
+/* Locked: hatched and not draggable. Hidden: dimmed (left out of the preview and the export). */
+.ed-tl-lane[data-locked] {
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--c-line-2) 45%, transparent) 6px 7px);
+}
+.ed-tl-lane[data-locked] :is(.ed-tl-ov, .ed-tl-music) {
+  cursor: not-allowed;
+}
+.ed-tl-overlay-row[data-hidden] .ed-tl-ov,
+.ed-tl-work[data-v1-hidden] .ed-tl-video-row .ed-tl-clip {
+  opacity: .35;
+}
+/* Rows keep their height while something is dragged in: a drop target that moved under the pointer would land on the wrong track. */
+.ed-tl-drop-note[data-bad] {
+  background: color-mix(in srgb, var(--c-danger) 80%, var(--c-panel));
+  color: var(--c-text);
+}
+.ed-timeline .ed-tl-ov-sound {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--c-text-2);
+  cursor: pointer;
+}
+.ed-timeline .ed-tl-ov-sound svg {
+  margin: 0;
+}
+.ed-timeline .ed-tl-ov-sound[aria-pressed='false'] {
+  color: var(--c-danger);
 }

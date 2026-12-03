@@ -16,15 +16,17 @@ async function withMusic(page: Page, request: APIRequestContext) {
 const clip = (page: Page) => page.locator('[data-testid="tl-music"][data-music-id="mu1"]');
 const song = (page: Page) => page.getByTestId('mon-music');
 
-test('no music: the A2 lane and the music element are absent', async ({ page }) => {
+test('no music: A2 and A3 are thin empty tracks and the music element is absent', async ({ page }) => {
   await ready(page);
-  await expect(page.getByTestId('tl-music-lane')).toHaveCount(0);
+  await expect(page.getByTestId('tl-music-lane')).toHaveCount(2);
+  await expect(page.locator('[data-testid="tl-music-lane"][data-empty]')).toHaveCount(2);
+  await expect(page.getByTestId('tl-music')).toHaveCount(0);
   await expect(song(page)).toHaveCount(0);
 });
 
 test('music lane: clip shows gain, fade and duck; drag moves, edge trims, one undo step each', async ({ page, request }) => {
   const { id, project } = await withMusic(page, request);
-  await expect(page.getByRole('group', { name: 'A2 음악' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'A2 오디오 트랙' })).toBeVisible();
   const c = clip(page);
   await expect(c).toHaveAttribute('data-start-ms', '1000');
   await expect(c).toHaveAttribute('data-fade-in-ms', '500');
@@ -73,7 +75,7 @@ test('music context menu: ducking, gain, fade and delete are commands', async ({
   await c.click({ button: 'right' });
   await menu.getByRole('menuitem', { name: '삭제' }).click();
   await persisted(request, id, p => !p.music?.length);
-  await expect(page.getByTestId('tl-music-lane')).toHaveCount(0);
+  await expect(page.locator('[data-testid="tl-music-lane"][data-empty]')).toHaveCount(2);
 });
 
 test('preview: the music element follows the scrub position and plays with the transport', async ({ page, request }) => {

@@ -122,18 +122,20 @@ export function blockLevels(block: ArrayLike<number>): { peakDb: number; meanSqu
 }
 
 // ---- Scope mapping ------------------------------------------------------------------------------------------------
-export type StripId = 'clip' | 'a1' | 'a2' | 'main';
+export type StripId = 'clip' | 'a1' | 'a2' | 'a3' | 'main';
 export type ScopeKind = 'clip' | 'track' | 'programme';
 export interface StripScope { id: StripId; kind: ScopeKind; label: { ko: string; en: string }; name: string; scope: { ko: string; en: string }; controls: string[] }
 /** Which strips the console shows and what each one may change. The control ids name the command they write:
- * `set_audio.*`, `set_audio_fx.*`, `set_master.*`, `set_sequence.*`. Tracks have no per-track parameter in the
- * project model, so A1/A2 strips are meter-only. */
+ * `set_audio.*`, `set_audio_fx.*`, `set_master.*`, `set_sequence.*`, `set_track.*`. Tracks have no level in the project
+ * model (no track fader); their M and S keys are the track switches (set_track muted / solo, solo is preview-only). */
 export function consoleScopes(project: Pick<EditorProject, 'clips' | 'music'>, selected: Pick<EditorClip, 'id'> | null): StripScope[] {
   const strips: StripScope[] = [];
   strips.push({ id: 'clip', kind: 'clip', name: selected ? 'CLIP' : '—', label: { ko: '선택 클립', en: 'Selected clip' }, scope: { ko: '이 클립만', en: 'This clip only' },
     controls: selected ? ['set_audio.gain_db', 'set_audio.muted', 'set_audio.fade_in_ms', 'set_audio.fade_out_ms', 'set_audio_fx.gate_db', 'set_audio_fx.hpf_hz', 'set_audio_fx.low_shelf_db', 'set_audio_fx.presence_db', 'set_audio_fx.air_db', 'set_audio_fx.de_ess', 'set_audio_fx.denoise', 'set_audio_fx.comp_*'] : [] });
-  strips.push({ id: 'a1', kind: 'track', name: 'A1', label: { ko: '목소리', en: 'Voice' }, scope: { ko: 'A1 전체', en: 'All of A1' }, controls: [] });
-  if ((project.music?.length ?? 0) > 0) strips.push({ id: 'a2', kind: 'track', name: 'A2', label: { ko: '음악', en: 'Music' }, scope: { ko: 'A2 전체', en: 'All of A2' }, controls: [] });
+  const sw = ['set_track.muted', 'set_track.solo'];
+  strips.push({ id: 'a1', kind: 'track', name: 'A1', label: { ko: '목소리', en: 'Voice' }, scope: { ko: 'A1 전체', en: 'All of A1' }, controls: sw });
+  if (project.music?.some((m) => m.lane !== 3)) strips.push({ id: 'a2', kind: 'track', name: 'A2', label: { ko: '음악', en: 'Music' }, scope: { ko: 'A2 전체', en: 'All of A2' }, controls: sw });
+  if (project.music?.some((m) => m.lane === 3)) strips.push({ id: 'a3', kind: 'track', name: 'A3', label: { ko: '오디오', en: 'Audio' }, scope: { ko: 'A3 전체', en: 'All of A3' }, controls: sw });
   strips.push({ id: 'main', kind: 'programme', name: 'MAIN LR', label: { ko: '메인', en: 'Main' }, scope: { ko: '영상 전체', en: 'Whole video' },
     controls: ['set_master.limiter_db', 'set_master.width_pct', 'set_master.geq_bands', 'set_master.geq_bypass', 'set_sequence.loudness_lufs', 'set_sequence.muted'] });
   return strips;

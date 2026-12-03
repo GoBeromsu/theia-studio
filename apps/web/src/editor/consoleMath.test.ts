@@ -93,8 +93,8 @@ describe('scope mapping', () => {
     expect(s[0]!.scope.en).toBe('This clip only');
     expect(s[1]!.scope.en).toBe('All of A1');
     expect(s.at(-1)!.scope.en).toBe('Whole video');
-    // Tracks carry no per-track parameter in the model: meter-only.
-    expect(s[1]!.controls).toEqual([]);
+    // Tracks have no level in the model; their only controls are the track switches M and S.
+    expect(s[1]!.controls).toEqual(['set_track.muted', 'set_track.solo']);
     expect(s[0]!.controls.every((c) => c.startsWith('set_audio'))).toBe(true);
     expect(s.at(-1)!.controls.every((c) => c.startsWith('set_master') || c.startsWith('set_sequence'))).toBe(true);
   });
@@ -102,6 +102,8 @@ describe('scope mapping', () => {
     const s = consoleScopes({ clips: [], music: [{ id: 'm' }] } as never, null);
     expect(s.map((x) => x.id)).toEqual(['clip', 'a1', 'a2', 'main']);
     expect(s[0]!.controls).toEqual([]);
+    expect(consoleScopes({ clips: [], music: [{ id: 'm', lane: 3 }] } as never, null).map((x) => x.id)).toEqual(['clip', 'a1', 'a3', 'main']);
+    expect(consoleScopes({ clips: [], music: [{ id: 'm' }, { id: 'n', lane: 3 }] } as never, null).map((x) => x.id)).toEqual(['clip', 'a1', 'a2', 'a3', 'main']);
   });
   it('names the scope of a command', () => {
     expect(scopeOfCommand('set_audio')).toBe('clip');

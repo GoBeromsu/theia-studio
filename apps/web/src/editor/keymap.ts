@@ -297,6 +297,7 @@ const HINTS: Record<string, string> = {
   unknown_marker: '대상 마커를 찾을 수 없습니다.',
   unknown_asset: '원본 미디어를 찾을 수 없습니다.',
   invalid_result: '프로젝트 한도를 넘어 적용할 수 없습니다.',
+  track_locked: '잠긴 트랙입니다. 트랙 머리의 자물쇠를 풀고 다시 하세요.',
 };
 export function commandHint(error: { code: string }): string {
   return HINTS[error.code] ?? `편집을 적용할 수 없습니다 (${error.code}).`;

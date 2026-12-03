@@ -687,3 +687,8 @@
   align-items: center;
   gap: 4px;
 }
+/* Multi-selection in the media bin (⌘/Ctrl or Shift click): dragging one carries all of them. */
+.ed-app .ed-asset[data-picked] .ed-thumb {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 1px;
+}

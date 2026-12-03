@@ -49,7 +49,7 @@ CLI와 MCP는 `x-studio-client: agent`로 자신을 밝힌다. 이 신원은 편
 
 ## 에이전트와 스크립트가 쓰는 도구
 
-편집 동작은 명령 33종으로 고정돼 있고 화면, 단축키, CLI, MCP가 같은 명령을 쓴다. `pnpm cutroom tools`로 목록을 보고 `pnpm cutroom call <도구> '<json>'`으로 부른다. 쓰기는 초안에서만 되고 `dry_run`으로 먼저 확인할 수 있다. 도구 목록은 실행 중인 서버에서 확인할 수 있으며 버전 저장과 되돌리기, 말한 내용 검색, 쇼츠 묶음, 썸네일 후보도 포함한다. [도구 세트](docs/cutroom-tools.md) · [다른 편집기에서 배운 것](docs/cutroom-references.md) · [디자인 시스템](docs/cutroom-design-system.md)
+편집 동작은 명령 33종으로 고정돼 있고 화면, 단축키, CLI, MCP가 같은 명령을 쓴다. `pnpm cutroom tools`로 목록을 보고 `pnpm cutroom call <도구> '<json>'`으로 부른다. 쓰기는 초안에서만 되고 `dry_run`으로 먼저 확인할 수 있다. 도구 목록은 실행 중인 서버에서 확인할 수 있으며 버전 저장과 되돌리기, 말한 내용 검색, 쇼츠 묶음, 썸네일 후보도 포함한다. [도구 세트](docs/cutroom-tools.md) · [도구 품질 점검](docs/tool-quality.md) · [다른 편집기에서 배운 것](docs/cutroom-references.md) · [디자인 시스템](docs/cutroom-design-system.md)
 
 ## 전문 편집 도구
 

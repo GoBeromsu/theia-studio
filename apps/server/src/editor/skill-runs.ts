@@ -139,7 +139,7 @@ export function skillTools(runner: () => SkillRunner): EditorTool[] {
     inputSchema: { type: 'object', additionalProperties: false, required: ['skill', 'project_id'], properties: {
       skill: { enum: SKILLS.map((s) => s.id), description: 'Skill id from list_skills.' },
       project_id: { type: 'string', minLength: 1, maxLength: 64, description: 'Project id from list_projects.' },
-      args: { description: 'Optional object of skill arguments; checked against the args schema of that skill in list_skills.' },
+      args: { type: 'object', description: 'Optional object of skill arguments; checked against the args schema of that skill in list_skills.' },
       wait: { type: 'boolean', description: 'true = return the finished run instead of the id. Default false.' } } },
     handler: async (a) => {
       const started = runner().start(a.skill, a.project_id, a.args);
@@ -150,7 +150,7 @@ export function skillTools(runner: () => SkillRunner): EditorTool[] {
     name: 'skill_status', title: '스킬 진행 상태', readOnly: true, destructive: false,
     description: 'Read a skill run: status (running, ready, failed, cancelled), every step (tool, arguments summary, status pending|running|done|skipped|failed, result summary in Korean and English, error, ms), the draft it works on (draft_id) and the final result.',
     inputSchema: { type: 'object', additionalProperties: false, required: ['run_id'], properties: { run_id: { type: 'string', minLength: 1, maxLength: 64, description: 'Run id from run_skill.' } } },
-    handler: (a) => ({ ...runner().get(String(a.run_id)) }),
+    handler: (a) => { try { return { ...runner().get(String(a.run_id)) }; } catch (e) { if (e instanceof ToolError && e.failure.path === 'id') throw new ToolError(e.status, e.failure.code, 'run_id', e.failure.hint); throw e; } },
   }];
 }
 

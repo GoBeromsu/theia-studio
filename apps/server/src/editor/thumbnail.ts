@@ -652,7 +652,7 @@ export function thumbnailTools(root: string): EditorTool[] {
     description: 'Make a 1280x720 JPEG YouTube thumbnail from the clean source frame at time_ms on the edited timeline (no burned captions or graphics; the clip framing is kept), with a dark scrim and large title text on one side. Deterministic: the same arguments return the same thumbnail_id. Returns the local file path and an image_url under the web /api base. Never uploads anything.',
     inputSchema: obj({
       project_id: { type: 'string', minLength: 1, maxLength: 64, description: 'Project id from list_projects or create_draft.' },
-      time_ms: { type: 'integer', minimum: 0, description: 'Frame time on the edited timeline (sequence ms), inside the sequence.' },
+      time_ms: { type: 'integer', minimum: 0, maximum: 360_000_000, description: 'Frame time on the edited timeline (sequence ms), inside the sequence.' },
       title: { type: 'string', minLength: 1, maxLength: 41, description: 'Thumbnail text, 1-40 characters. Use one \\n for two lines. A long single line is split into two.' },
       kicker: { type: 'string', maxLength: 20, description: 'Optional small accent line above the title, up to 20 characters.' },
       side: { enum: [...THUMB_SIDES], description: 'Side of the frame the text sits on. Default left.' },

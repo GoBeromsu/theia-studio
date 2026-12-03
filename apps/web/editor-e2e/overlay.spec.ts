@@ -17,19 +17,21 @@ const clip = (page: Page) => page.locator('[data-testid="tl-overlay"][data-overl
 const picture = (page: Page) => page.locator('[data-testid="mon-overlay"][data-overlay-id="ov1"]');
 const ov = (p: EditorProject) => p.overlays?.find(o => o.id === 'ov1');
 
-test('no overlays: no V2/V3 lane and no overlay picture', async ({ page }) => {
+test('no overlays: V4, V3, V2 are thin empty tracks and there is no overlay picture', async ({ page }) => {
   await ready(page);
-  await expect(page.getByTestId('tl-overlay-lane')).toHaveCount(0);
+  await expect(page.getByTestId('tl-overlay-lane')).toHaveCount(3);
+  await expect(page.locator('[data-testid="tl-overlay-lane"][data-empty]')).toHaveCount(3);
+  await expect(page.getByTestId('tl-overlay')).toHaveCount(0);
   await expect(page.getByTestId('mon-overlay')).toHaveCount(0);
 });
 
 test('overlay lane: the clip sits on V2 above the graphics, moves and trims with one undo step each, Delete removes it', async ({ page, request }) => {
   const { id } = await withOverlay(page, request);
-  await expect(page.getByRole('group', { name: 'V2 오버레이' })).toBeVisible();
-  await expect(page.getByRole('group', { name: 'V3 오버레이' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'V2 비디오 트랙' })).toBeVisible();
+  await expect(page.locator('[data-testid="tl-overlay-lane"][data-lane="3"][data-empty]')).toHaveCount(1);
   const c = clip(page);
   await expect(c).toHaveAttribute('data-start-ms', '1000');
-  const lane = (await page.getByTestId('tl-overlay-lane').boundingBox())!, video = (await page.locator('.ed-tl-video-row').last().boundingBox())!;
+  const lane = (await page.locator('[data-testid="tl-overlay-lane"][data-lane="2"]').boundingBox())!, video = (await page.locator('.ed-tl-video-row').last().boundingBox())!;
   expect(lane.y).toBeLessThan(video.y);
   // Move right.
   const box = (await c.boundingBox())!, y = box.y + box.height / 2;
@@ -48,7 +50,7 @@ test('overlay lane: the clip sits on V2 above the graphics, moves and trims with
   // Delete with the keyboard.
   await c.focus(); await page.keyboard.press('Delete');
   await persisted(request, id, p => !p.overlays?.length);
-  await expect(page.getByTestId('tl-overlay-lane')).toHaveCount(0);
+  await expect(page.getByTestId('tl-overlay')).toHaveCount(0);
 });
 
 test('monitor: the overlay plays in sync; the selected one has a frame to drag, a corner to scale and arrow keys to nudge', async ({ page, request }) => {
@@ -120,7 +122,7 @@ test('monitor: grade is an SVG filter from the contract maths, a video fade dims
   await expect(video).not.toHaveAttribute('data-graded', 'true');
 });
 
-test('drop: a video dragged from the media panel onto V2 becomes an overlay at the drop time, bottom-right at 30 %', async ({ page, request }) => {
+test('drop: a video dragged from the media panel onto V2 becomes a FULL-FRAME clip at the drop time; picture-in-picture is a menu preset', async ({ page, request }) => {
   await ready(page);
   const { id } = await saved(request);
   // The lanes open while a video asset is dragged.
@@ -140,9 +142,13 @@ test('drop: a video dragged from the media panel onto V2 becomes an overlay at t
   }, { x, y: box.y + box.height / 2 });
   const next = await persisted(request, id, p => p.overlays?.length === 1);
   const o = next.overlays![0]!;
-  expect(o).toMatchObject({ assetId: 'shore-3', lane: 2, inMs: 0, scale: 0.3 });
+  expect(o).toMatchObject({ assetId: 'shore-3', lane: 2, inMs: 0, scale: 1, x: 0.5, y: 0.5, fit: 'contain' });
   expect(o.startMs).toBeGreaterThan(3000); expect(o.startMs).toBeLessThan(8000);
-  expect(o.x).toBeGreaterThan(0.8); expect(o.y).toBeGreaterThan(0.8);
   await expect(page.locator('[data-testid="tl-overlay"]')).toHaveCount(1);
   expect(next.clips).toHaveLength(3); // nothing was appended to the sequence
+  // The picture-in-picture preset from the clip menu: corner, 30 %.
+  await page.locator('[data-testid="tl-overlay"]').click({ button: 'right' });
+  await page.getByTestId('tl-overlay-pip').click();
+  const pip = (await persisted(request, id, p => p.overlays?.[0]?.scale === 0.3)).overlays![0]!;
+  expect(pip.fit).toBeUndefined(); expect(pip.x).toBeGreaterThan(0.8); expect(pip.y).toBeGreaterThan(0.8);
 });

@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change project or command formats; the notes say so when it does.
 
+## 0.9.0 - 2026-12-03
+
+### Added
+- Multi-track timeline. V1 stays the magnetic storyline; V2, V3, V4 hold freely placed video clips (no ripple, gaps allowed) and the upper track covers what is below. A clip dropped on V2..V4 is full frame (`fit` contain; cover and the 30 % corner picture-in-picture are clip-menu presets). A2 and A3 hold free audio clips, including the sound of a video asset. Project format: optional `overlays[].fit`, `overlays[].lane` 4, `music[].lane` 3 and `tracks`; old projects load and export byte for byte as before.
+- Track headers always visible (V4..V1, A1..A3, empty tracks thin): eye, lock, M, S and a level readout, stored with `set_track`. Hidden and muted tracks are left out of the preview and the export; solo is preview-only. A locked track refuses every edit and drop.
+- Commands `split_overlay`, `duplicate_overlay`, `set_track`; error code `track_locked`. Tools `place_clips` (read-only planner) and `list_tracks`; skill `/배치` (`/arrange`).
+- Media bin multi-select (⌘/Ctrl or Shift click): dragging one carries all of them onto a track end to end. Console A2/A3 strips with M and S.
+
+- `pnpm theia tools check`: one scorecard for every tool (contract, behaviour, safety, coverage); see docs/tool-quality.md.
+
 ## 0.8.0 - 2026-12-03
 
 ### Added

@@ -3,6 +3,7 @@
 //   pnpm theia doctor                        what is installed, what is missing and how to fix it
 //   pnpm theia start                         editor + API on this Mac (loopback only)
 //   pnpm theia tools | call | workflow | mcp-config   the deterministic editing tools (same as the editor uses)
+//   pnpm theia tools check [--json] [--tool name] [--skip-models]   tool quality scorecard, in-process on a temp data root (docs/tool-quality.md)
 //   pnpm theia skills | skill <id> <project> ['<json args>']   run a skill (a fixed recipe of the same tools) and print its steps
 //   pnpm theia audio capabilities            which local speech models can run here
 //   pnpm theia audio enhance IN OUT [--wet 0.7]       local noise reduction (DeepFilterNet), blended with the original
@@ -28,6 +29,7 @@ const usage = `Theia (local video editing workbench)
   pnpm theia --version
   pnpm theia tools                       list editing tools
   pnpm theia call <tool> '<json>'        run one tool
+  pnpm theia tools check [--json] [--tool name] [--skip-models]   score every tool (contract, behaviour, safety, coverage); needs no server
   pnpm theia workflow ...                plan, review and save an edit from the terminal
   pnpm theia mcp-config                  print MCP connection snippets
   pnpm theia skills                      list skills (recipes made of those tools)
@@ -92,7 +94,11 @@ else if (command === 'doctor') {
   if (rest.includes('--json')) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`); else printDoctor(result);
   process.exit(result.ready ? 0 : 1);
 } else if (command === 'start') run('studio-dev.mjs', rest);
-else if (['tools', 'call', 'workflow', 'mcp-config'].includes(command)) run('cutroom.mjs', [command, ...rest]);
+else if (command === 'tools' && rest[0] === 'check') {
+  // In-process: builds the tool registry on a temp data root, so no server (and none of the editor ports) is involved.
+  const env = { ...process.env, PATH: `${process.env.PATH ?? ''}:/opt/homebrew/bin:/usr/local/bin:${join(homedir(), '.local/bin')}` };
+  spawn(process.execPath, [join(here, '..', 'apps/server/src/editor/tool-check-cli.ts'), ...rest.slice(1)], { stdio: 'inherit', env, cwd: join(here, '..', 'apps/server') }).on('exit', (code) => process.exit(code ?? 1));
+} else if (['tools', 'call', 'workflow', 'mcp-config'].includes(command)) run('cutroom.mjs', [command, ...rest]);
 else if (command === 'skills' || command === 'skill') await skills(command, rest);
 else if (command === 'audio') {
   const [sub, ...args] = rest;

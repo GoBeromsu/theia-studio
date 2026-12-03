@@ -28,6 +28,7 @@ import {
   CAPTION_LANGS, MAX_MARKERS, MAX_MUSIC, MAX_OVERLAYS, MAX_STYLE_EDIT, OVERLAY_MIN_SCALE, STYLE_DENSITIES,
   type CaptionLang, type EditorCaption, type EditorClip, type EditorGraphic, type EditorGraphicKind, type EditorMarker, type EditorMusicClip,
   type EditorOverlay, type EditorProject, type EditorStyleProfile,
+  OVERLAY_FITS, TRACK_IDS, AUDIO_TRACK_FLAGS, VIDEO_TRACK_FLAGS, isVideoTrack, musicTrack, overlayTrack, trackState, withTrack, type OverlayFit, type TrackId,
 } from './editor.ts';
 import {
   AUDIO_CLEAN, AUDIO_FX_PRESETS, AUDIO_MAX_DB, AUDIO_MAX_FADE_MS, AUDIO_MIN_DB, AUDIO_STEP_DB, COMP_DEFAULT, COMP_RANGE, DUCK_DB, FX_RANGE, LOUDNESS_TARGETS, MASTER_RANGE,
@@ -54,8 +55,8 @@ export type EditorCommand =
   | { op: 'add_clip'; asset_id: string; in_ms?: number; out_ms?: number; index?: number }
   | { op: 'set_transform'; clip_id: string; zoom: number; x: number; y: number }
   | { op: 'set_audio'; clip_id: string; gain_db?: number; muted?: boolean; fade_in_ms?: number; fade_out_ms?: number; clean?: 'off' | EditorAudioClean }
-  | { op: 'add_music'; asset_id: string; start_ms: number; in_ms?: number; out_ms?: number; gain_db?: number; duck?: boolean }
-  | { op: 'set_music'; music_id: string; start_ms?: number; in_ms?: number; out_ms?: number; gain_db?: number; fade_in_ms?: number; fade_out_ms?: number; duck?: boolean }
+  | { op: 'add_music'; asset_id: string; start_ms: number; in_ms?: number; out_ms?: number; gain_db?: number; duck?: boolean; lane?: 2 | 3 }
+  | { op: 'set_music'; music_id: string; start_ms?: number; in_ms?: number; out_ms?: number; gain_db?: number; fade_in_ms?: number; fade_out_ms?: number; duck?: boolean; lane?: 2 | 3 }
   | { op: 'delete_music'; music_ids: string[] }
   | { op: 'add_caption'; start_ms: number; end_ms: number; text: string }
   | { op: 'edit_caption'; caption_id: string; text?: string; start_ms?: number; end_ms?: number }
@@ -73,12 +74,15 @@ export type EditorCommand =
   | { op: 'set_grade'; clip_id: string; exposure?: number; contrast?: number; saturation?: number; temperature?: number; tint?: number; lift?: number }
   | { op: 'set_look'; clip_id: string; look: string }
   | { op: 'set_video_fade'; clip_id: string; fade_in_ms?: number; fade_out_ms?: number }
-  | { op: 'add_overlay'; asset_id: string; lane: 2 | 3; start_ms: number; in_ms?: number; out_ms?: number; x?: number; y?: number; scale?: number; opacity?: number; muted?: boolean }
+  | { op: 'add_overlay'; asset_id: string; lane: 2 | 3 | 4; start_ms: number; in_ms?: number; out_ms?: number; x?: number; y?: number; scale?: number; opacity?: number; muted?: boolean; fit?: OverlayFit }
   | {
-      op: 'set_overlay'; overlay_id: string; lane?: 2 | 3; start_ms?: number; in_ms?: number; out_ms?: number; x?: number; y?: number; scale?: number; opacity?: number;
-      fade_in_ms?: number; fade_out_ms?: number; muted?: boolean;
+      op: 'set_overlay'; overlay_id: string; lane?: 2 | 3 | 4; start_ms?: number; in_ms?: number; out_ms?: number; x?: number; y?: number; scale?: number; opacity?: number;
+      fade_in_ms?: number; fade_out_ms?: number; muted?: boolean; fit?: OverlayFit | 'none';
     }
   | { op: 'delete_overlays'; overlay_ids: string[] }
+  | { op: 'split_overlay'; overlay_id: string; at_ms: number }
+  | { op: 'duplicate_overlay'; overlay_id: string; start_ms?: number; lane?: 2 | 3 | 4 }
+  | { op: 'set_track'; track: TrackId; hidden?: boolean; locked?: boolean; muted?: boolean; solo?: boolean }
   | {
       op: 'set_caption_style'; preset?: string; font?: string; size_pct?: number; position?: CaptionPosition; max_chars_per_line?: number; lines?: 1 | 2; background?: CaptionBackground;
       stroke?: number; color?: string; accent?: string; uppercase?: boolean; clear?: string[];
@@ -124,7 +128,7 @@ export const COMMAND_ERROR_CODES = [
   'not_object', 'unknown_op', 'op_not_allowed', 'unknown_key', 'missing_key', 'wrong_type', 'out_of_range', 'invalid_text', 'duplicate_id', 'empty_patch',
   'unknown_clip', 'unknown_caption', 'unknown_graphic', 'unknown_marker', 'unknown_asset', 'unknown_music', 'unknown_overlay', 'invalid_style', 'conflicting_fields',
   'invalid_range', 'outside_timeline', 'whole_timeline', 'too_close_to_edge', 'nothing_to_trim', 'outside_source', 'too_short',
-  'crosses_clips', 'overlap', 'invalid_fades', 'limit', 'invalid_result',
+  'crosses_clips', 'overlap', 'invalid_fades', 'limit', 'invalid_result', 'track_locked',
 ] as const;
 export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];
 
@@ -268,6 +272,7 @@ const DEFS: Record<CommandOp, Def> = {
       in_ms: srcMs('Source start inside the music asset, default 0.', true), out_ms: srcMs('Source end (exclusive), default the asset length.', true),
       gain_db: gainDb('Gain in dB in steps of 0.5, default 0; background music under speech usually sits around -18.'),
       duck: { k: 'bool', opt: true, d: `True lowers this music by ${DUCK_DB} dB while someone speaks.` },
+      lane: { k: 'enum', values: [2, 3], opt: true, d: 'Audio track: 2 = A2 (default), 3 = A3; clips may not overlap on one track.' },
     },
     example: { op: 'add_music', asset_id: 'bb', start_ms: 4000, in_ms: 0, out_ms: 3000, gain_db: -18, duck: true },
   },
@@ -282,6 +287,7 @@ const DEFS: Record<CommandOp, Def> = {
       fade_in_ms: fadeMs('Linear fade-in length in ms from the music start; 0 removes it.'),
       fade_out_ms: fadeMs('Linear fade-out length in ms to the music end; fade-in plus fade-out may not exceed the music length.'),
       duck: { k: 'bool', opt: true, d: `True lowers this music by ${DUCK_DB} dB while someone speaks; false plays it at a constant level.` },
+      lane: { k: 'enum', values: [2, 3], opt: true, d: 'Move to audio track 2 = A2 or 3 = A3.' },
     },
     example: { op: 'set_music', music_id: 'mu1', gain_db: -20, fade_out_ms: 1500 },
   },
@@ -430,10 +436,10 @@ const DEFS: Record<CommandOp, Def> = {
   },
   add_overlay: {
     domain: 'cut', title: '오버레이 추가', destructive: false,
-    description: 'Place a video or image from a media asset over the picture on lane 2 or 3 at start_ms; like music it keeps its timeline position when clips are cut or moved.',
+    description: 'Place a video from a media asset on upper video track V2, V3 or V4 at start_ms (the upper track covers what is below); like music it keeps its timeline position when V1 clips are cut or moved. fit contain/cover makes it full frame; without fit it is a picture-in-picture box at x/y/scale.',
     fields: {
       asset_id: idOf('a media asset from list_media'),
-      lane: { k: 'enum', values: [2, 3], d: 'Overlay lane: 2 = V2, 3 = V3 (drawn on top).' },
+      lane: { k: 'enum', values: [2, 3, 4], d: 'Video track: 2 = V2, 3 = V3, 4 = V4 (a higher track draws on top).' },
       start_ms: seqMs('Where the overlay starts, before the end of the timeline; it may not overlap another overlay on the same lane.'),
       in_ms: srcMs('Source start inside the asset, default 0.', true), out_ms: srcMs('Source end (exclusive), default the asset length.', true),
       x: unit('Horizontal centre, 0 = left edge, 1 = right edge; default 0.5.'),
@@ -441,6 +447,7 @@ const DEFS: Record<CommandOp, Def> = {
       scale: unit('Width as a fraction of the frame width, 0.05 to 1; default 0.35.', OVERLAY_MIN_SCALE),
       opacity: unit('Opacity 0 to 1; default 1.'),
       muted: { k: 'bool', opt: true, d: 'True leaves the overlay’s own sound out of the mix.' },
+      fit: { k: 'enum', values: OVERLAY_FITS, opt: true, d: 'Full frame, centred: contain shows the whole picture (letterboxed when the aspect differs), cover fills the frame (cropped). Not together with x, y or scale.' },
     },
     example: { op: 'add_overlay', asset_id: 'bb', lane: 3, start_ms: 500, in_ms: 0, out_ms: 2000, x: 0.8, y: 0.2, scale: 0.3 },
   },
@@ -449,7 +456,7 @@ const DEFS: Record<CommandOp, Def> = {
     description: 'Move, trim, resize or fade one overlay; fields left out keep their current value.',
     fields: {
       overlay_id: idOf('the overlay'),
-      lane: { k: 'enum', values: [2, 3], opt: true, d: 'Overlay lane: 2 = V2, 3 = V3 (drawn on top).' },
+      lane: { k: 'enum', values: [2, 3, 4], opt: true, d: 'Video track: 2 = V2, 3 = V3, 4 = V4 (a higher track draws on top).' },
       start_ms: optional(seqMs('New start, before the end of the timeline.')),
       in_ms: srcMs('New source start inside the asset.', true), out_ms: srcMs('New source end (exclusive), at most the asset length.', true),
       x: unit('Horizontal centre, 0 = left edge, 1 = right edge.'), y: unit('Vertical centre, 0 = top edge, 1 = bottom edge.'),
@@ -458,6 +465,7 @@ const DEFS: Record<CommandOp, Def> = {
       fade_in_ms: fadeMs('Linear fade-in of picture and sound in ms; 0 removes it.'),
       fade_out_ms: fadeMs('Linear fade-out of picture and sound in ms; both fades together may not exceed the overlay length.'),
       muted: { k: 'bool', opt: true, d: 'True leaves the overlay’s own sound out of the mix.' },
+      fit: { k: 'enum', values: [...OVERLAY_FITS, 'none'], opt: true, d: 'contain or cover = full frame (x, y and scale are reset to the centre and 1); none = back to the free x/y/scale box. Giving x, y or scale without fit also turns full frame off.' },
     },
     example: { op: 'set_overlay', overlay_id: 'ov1', x: 0.25, scale: 0.4, fade_in_ms: 200 },
   },
@@ -466,6 +474,34 @@ const DEFS: Record<CommandOp, Def> = {
     description: 'Delete overlays by id.',
     fields: { overlay_ids: idsOf('the overlays to delete', MAX_OVERLAYS) },
     example: { op: 'delete_overlays', overlay_ids: ['ov1'] },
+  },
+  split_overlay: {
+    domain: 'cut', title: '트랙 클립 분할', destructive: false,
+    description: 'Split one clip on an upper video track at the sequence time at_ms into two clips on the same track; nothing ripples.',
+    fields: { overlay_id: idOf('the overlay'), at_ms: seqMs('Where to cut; at least 34 ms from both edges of the clip.') },
+    example: { op: 'split_overlay', overlay_id: 'ov1', at_ms: 200 },
+  },
+  duplicate_overlay: {
+    domain: 'cut', title: '트랙 클립 복제', destructive: false,
+    description: 'Copy one upper-track clip with all its settings; default right after it on the same track, or at start_ms / on lane when given; it may not overlap a clip on that track.',
+    fields: {
+      overlay_id: idOf('the overlay'),
+      start_ms: optional(seqMs('Where the copy starts; default the end of the original.')),
+      lane: { k: 'enum', values: [2, 3, 4], opt: true, d: 'Video track of the copy; default the same track.' },
+    },
+    example: { op: 'duplicate_overlay', overlay_id: 'ov1', start_ms: 1000 },
+  },
+  set_track: {
+    domain: 'project', title: '트랙 설정', destructive: false, patch: true,
+    description: 'Switch a track’s eye (hidden, video tracks), lock, mute or solo (audio tracks); hidden and muted tracks are left out of the preview and the export, solo is preview-only, a locked track refuses every edit.',
+    fields: {
+      track: { k: 'enum', values: TRACK_IDS, d: 'Track: V1 (main storyline), V2, V3, V4, A1 (sound of V1), A2, A3.' },
+      hidden: { k: 'bool', opt: true, d: 'Video tracks only: true hides the track in the preview and the export.' },
+      locked: { k: 'bool', opt: true, d: 'True refuses every edit of the track’s clips.' },
+      muted: { k: 'bool', opt: true, d: 'Audio tracks only: true silences the track in the preview and the export.' },
+      solo: { k: 'bool', opt: true, d: 'Audio tracks only, preview only: while any track is soloed only soloed tracks are heard.' },
+    },
+    example: { op: 'set_track', track: 'V2', hidden: true },
   },
   set_caption_style: {
     domain: 'caption', title: '자막 스타일', destructive: false, patch: true,
@@ -793,13 +829,39 @@ function musicStart(p: EditorProject, start: number) {
   if (!total) throw fail('outside_timeline', 'start_ms', 'the timeline is empty; add a clip first');
   if (start >= total) throw fail('outside_timeline', 'start_ms', `start_ms must be between 0 and ${total - 1} (the timeline is ${total} ms long)`);
 }
-/** The music lane holds one piece at a time. */
+/** An audio track (A2, A3) holds one piece at a time. */
 function musicFree(list: readonly EditorMusicClip[], m: EditorMusicClip) {
-  const end = m.startMs + m.outMs - m.inMs;
-  const hit = list.find((x) => x.id !== m.id && x.startMs < end && m.startMs < x.startMs + x.outMs - x.inMs);
+  const end = m.startMs + m.outMs - m.inMs, lane = m.lane ?? 2;
+  const hit = list.find((x) => x.id !== m.id && (x.lane ?? 2) === lane && x.startMs < end && m.startMs < x.startMs + x.outMs - x.inMs);
   if (!hit) return;
   const a = hit.startMs, b = hit.startMs + hit.outMs - hit.inMs;
-  throw fail('overlap', 'start_ms', `the music would cover ${m.startMs}..${end} and overlap music ${hit.id} at ${a}..${b}; end before ${a} (shorten it with out_ms), start at or after ${b}, or change that one first`);
+  throw fail('overlap', 'start_ms', `the music would cover ${m.startMs}..${end} on A${lane} and overlap music ${hit.id} at ${a}..${b}; end before ${a} (shorten it with out_ms), start at or after ${b}, use lane ${lane === 2 ? 3 : 2}, or change that one first`);
+}
+/** Which tracks a command edits (set_track is never refused, so a track can always be unlocked). */
+const V1_OPS: readonly CommandOp[] = ['split_clip', 'ripple_delete', 'ripple_trim', 'trim_clip', 'delete_clips', 'move_clip', 'duplicate_clip', 'add_clip', 'set_transform', 'set_grade', 'set_look', 'set_video_fade'];
+const A1_OPS: readonly CommandOp[] = ['set_audio', 'set_audio_fx'];
+function touchedTracks(p: EditorProject, c: EditorCommand): { track: TrackId; path: string }[] {
+  const ov = (id: string) => (p.overlays ?? []).find((o) => o.id === id), mu = (id: string) => (p.music ?? []).find((m) => m.id === id);
+  if (V1_OPS.includes(c.op)) return [{ track: 'V1', path: 'op' }];
+  if (A1_OPS.includes(c.op)) return [{ track: 'A1', path: 'clip_id' }];
+  switch (c.op) {
+    case 'add_overlay': return [{ track: overlayTrack(c.lane), path: 'lane' }];
+    case 'set_overlay': case 'split_overlay': case 'duplicate_overlay': {
+      const o = ov(c.overlay_id);
+      const to = c.op === 'split_overlay' ? undefined : c.lane;
+      return [...(o ? [{ track: overlayTrack(o.lane), path: 'overlay_id' }] : []), ...(to !== undefined ? [{ track: overlayTrack(to), path: 'lane' }] : [])];
+    }
+    case 'delete_overlays': return c.overlay_ids.flatMap((id, i) => { const o = ov(id); return o ? [{ track: overlayTrack(o.lane), path: `overlay_ids[${i}]` }] : []; });
+    case 'add_music': return [{ track: musicTrack(c), path: 'lane' }];
+    case 'set_music': { const m = mu(c.music_id); return [...(m ? [{ track: musicTrack(m), path: 'music_id' }] : []), ...(c.lane !== undefined ? [{ track: musicTrack(c), path: 'lane' }] : [])]; }
+    case 'delete_music': return c.music_ids.flatMap((id, i) => { const m = mu(id); return m ? [{ track: musicTrack(m), path: `music_ids[${i}]` }] : []; });
+    default: return [];
+  }
+}
+function lockCheck(p: EditorProject, c: EditorCommand) {
+  if (!p.tracks) return;
+  for (const t of touchedTracks(p, c))
+    if (trackState(p, t.track).locked) throw fail('track_locked', t.path, `track ${t.track} is locked; unlock it first with {"op":"set_track","track":"${t.track}","locked":false}`);
 }
 /** A `clear` list may not name a field the same command also sets. */
 function cleared(c: { clear?: string[] }, given: (name: string) => boolean): Set<string> {
@@ -814,7 +876,8 @@ function overlayFree(list: readonly EditorOverlay[], o: EditorOverlay, path: str
   const hit = list.find((x) => x.id !== o.id && x.lane === o.lane && x.startMs < end && o.startMs < x.startMs + x.outMs - x.inMs);
   if (!hit) return;
   const a = hit.startMs, b = hit.startMs + hit.outMs - hit.inMs;
-  throw fail('overlap', path, `the overlay would cover ${o.startMs}..${end} on lane ${o.lane} and overlap overlay ${hit.id} at ${a}..${b}; end before ${a}, start at or after ${b}, or use lane ${o.lane === 2 ? 3 : 2}`);
+  const free = ([2, 3, 4] as const).filter((n) => n !== o.lane && !list.some((x) => x.id !== o.id && x.lane === n && x.startMs < end && o.startMs < x.startMs + x.outMs - x.inMs));
+  throw fail('overlap', path, `the overlay would cover ${o.startMs}..${end} on lane ${o.lane} and overlap overlay ${hit.id} at ${a}..${b}; end before ${a}, start at or after ${b}${free.length ? `, or use lane ${free.join(' or ')}` : ''}`);
 }
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 function noOverlap(items: readonly { id: string; clipId: string; startMs: number; endMs: number }[], at: ReturnType<typeof place>, what: string, skipId?: string) {
@@ -934,7 +997,7 @@ const HANDLERS: { [K in CommandOp]: (p: EditorProject, c: Extract<EditorCommand,
     if (outMs - inMs < MIN_CLIP_MS) throw fail('too_short', 'out_ms', `music must last at least ${MIN_CLIP_MS} ms`);
     musicStart(p, c.start_ms);
     const music: EditorMusicClip = {
-      id: mint('music', `_n${index}`), assetId: c.asset_id, startMs: c.start_ms, inMs, outMs,
+      id: mint('music', `_n${index}`), assetId: c.asset_id, startMs: c.start_ms, inMs, outMs, ...(c.lane === 3 ? { lane: 3 as const } : {}),
       ...(c.gain_db ? { gainDb: c.gain_db } : {}), ...(c.duck ? { duck: true } : {}),
     };
     musicFree(list, music);
@@ -964,10 +1027,10 @@ const HANDLERS: { [K in CommandOp]: (p: EditorProject, c: Extract<EditorCommand,
     if (given > span || (c.fade_in_ms ?? 0) > span || (c.fade_out_ms ?? 0) > span)
       throw fail('invalid_fades', c.fade_out_ms !== undefined ? 'fade_out_ms' : 'fade_in_ms',
         `fade-in (${c.fade_in_ms ?? 0}) plus fade-out (${c.fade_out_ms ?? 0}) must fit the music length ${span} ms; shorten one of them`);
-    const gain = c.gain_db ?? old.gainDb ?? 0, duck = c.duck ?? old.duck ?? false;
+    const gain = c.gain_db ?? old.gainDb ?? 0, duck = c.duck ?? old.duck ?? false, lane = c.lane ?? old.lane ?? 2;
     const next: EditorMusicClip = {
       id: old.id, assetId: old.assetId, startMs: c.start_ms ?? old.startMs, inMs, outMs,
-      ...(gain ? { gainDb: gain } : {}), ...fades, ...(duck ? { duck: true } : {}),
+      ...(gain ? { gainDb: gain } : {}), ...fades, ...(duck ? { duck: true } : {}), ...(lane === 3 ? { lane: 3 as const } : {}),
     };
     musicFree(list, next);
     const parts = [
@@ -977,6 +1040,7 @@ const HANDLERS: { [K in CommandOp]: (p: EditorProject, c: Extract<EditorCommand,
       ...(c.fade_in_ms !== undefined ? [`페이드 인 ${sec(c.fade_in_ms)}`] : []),
       ...(c.fade_out_ms !== undefined ? [`페이드 아웃 ${sec(c.fade_out_ms)}`] : []),
       ...(c.duck !== undefined ? [c.duck ? '말소리에 낮춤' : '낮춤 해제'] : []),
+      ...(c.lane !== undefined ? [`A${c.lane}`] : []),
     ];
     return { project: withMusic(p, list.map((m) => (m === old ? next : m))), summary: `음악: ${parts.join(' · ')}` };
   },
@@ -1143,12 +1207,17 @@ const HANDLERS: { [K in CommandOp]: (p: EditorProject, c: Extract<EditorCommand,
     if (outMs > length) throw fail('outside_source', 'out_ms', `out_ms must be at most ${length} (the length of the media)`);
     if (outMs - inMs < MIN_CLIP_MS) throw fail('too_short', 'out_ms', `an overlay must last at least ${MIN_CLIP_MS} ms`);
     musicStart(p, c.start_ms);
+    if (c.fit !== undefined) {
+      const box = (['x', 'y', 'scale'] as const).find((k) => c[k] !== undefined);
+      if (box) throw fail('conflicting_fields', box, `fit ${c.fit} places the clip full frame; leave out ${box} or leave out fit for a free box`);
+    }
     const overlay: EditorOverlay = {
-      id: mint('overlay', `_n${index}`), assetId: c.asset_id, lane: c.lane, startMs: c.start_ms, inMs, outMs, x: c.x ?? 0.5, y: c.y ?? 0.5, scale: c.scale ?? 0.35,
-      ...(c.opacity !== undefined && c.opacity !== 1 ? { opacity: c.opacity } : {}), ...(c.muted ? { muted: true } : {}),
+      id: mint('overlay', `_n${index}`), assetId: c.asset_id, lane: c.lane, startMs: c.start_ms, inMs, outMs,
+      x: c.fit ? 0.5 : c.x ?? 0.5, y: c.fit ? 0.5 : c.y ?? 0.5, scale: c.fit ? 1 : c.scale ?? 0.35,
+      ...(c.opacity !== undefined && c.opacity !== 1 ? { opacity: c.opacity } : {}), ...(c.muted ? { muted: true } : {}), ...(c.fit ? { fit: c.fit } : {}),
     };
     overlayFree(list, overlay, 'start_ms');
-    return { project: withOverlays(p, [...list, overlay]), summary: `${sec(c.start_ms)}에 오버레이 추가 (V${c.lane}, ${sec(outMs - inMs)})` };
+    return { project: withOverlays(p, [...list, overlay]), summary: `${sec(c.start_ms)}에 오버레이 추가 (V${c.lane}, ${sec(outMs - inMs)}${c.fit ? ', 전체 화면' : ''})` };
   },
   set_overlay(p, c, { ctx }) {
     const list = p.overlays ?? [];
@@ -1170,9 +1239,15 @@ const HANDLERS: { [K in CommandOp]: (p: EditorProject, c: Extract<EditorCommand,
       ? clampFades(Math.min(old.fadeInMs ?? 0, span - c.fade_out_ms), c.fade_out_ms, span)
       : clampFades(c.fade_in_ms ?? old.fadeInMs, c.fade_out_ms ?? old.fadeOutMs, span);
     const opacity = c.opacity ?? old.opacity ?? 1, muted = c.muted ?? old.muted ?? false;
+    const boxKey = (['x', 'y', 'scale'] as const).find((k) => c[k] !== undefined);
+    if (boxKey && (c.fit === 'contain' || c.fit === 'cover')) throw fail('conflicting_fields', boxKey, `fit ${c.fit} places the clip full frame; leave out ${boxKey}, or send fit "none" with it`);
+    // A full-frame fit resets the box to the centre; a box field (or fit none) turns full frame off.
+    const fit = c.fit === 'contain' || c.fit === 'cover' ? c.fit : c.fit === 'none' || boxKey ? undefined : old.fit;
+    const full = c.fit === 'contain' || c.fit === 'cover';
     const next: EditorOverlay = {
-      id: old.id, assetId: old.assetId, lane: c.lane ?? old.lane, startMs: c.start_ms ?? old.startMs, inMs, outMs, x: c.x ?? old.x, y: c.y ?? old.y, scale: c.scale ?? old.scale,
-      ...(opacity !== 1 ? { opacity } : {}), ...fades, ...(muted ? { muted: true } : {}),
+      id: old.id, assetId: old.assetId, lane: c.lane ?? old.lane, startMs: c.start_ms ?? old.startMs, inMs, outMs,
+      x: full ? 0.5 : c.x ?? old.x, y: full ? 0.5 : c.y ?? old.y, scale: full ? 1 : c.scale ?? old.scale,
+      ...(opacity !== 1 ? { opacity } : {}), ...fades, ...(muted ? { muted: true } : {}), ...(fit ? { fit } : {}),
     };
     overlayFree(list, next, c.start_ms !== undefined || c.lane === undefined ? 'start_ms' : 'lane');
     const parts = [
@@ -1182,8 +1257,47 @@ const HANDLERS: { [K in CommandOp]: (p: EditorProject, c: Extract<EditorCommand,
       ...(c.opacity !== undefined ? [`불투명도 ${Math.round(c.opacity * 100)}%`] : []),
       ...(c.fade_in_ms !== undefined ? [`페이드 인 ${sec(c.fade_in_ms)}`] : []), ...(c.fade_out_ms !== undefined ? [`페이드 아웃 ${sec(c.fade_out_ms)}`] : []),
       ...(c.muted !== undefined ? [c.muted ? '음소거' : '음소거 해제'] : []),
+      ...(c.fit !== undefined ? [c.fit === 'none' ? '화면 속 화면' : `전체 화면 (${c.fit})`] : []),
     ];
     return { project: withOverlays(p, list.map((o) => (o === old ? next : o))), summary: `오버레이: ${parts.join(' · ')}` };
+  },
+  split_overlay(p, c, { mint }) {
+    const list = p.overlays ?? [];
+    const old = list.find((o) => o.id === c.overlay_id);
+    if (!old) throw fail('unknown_overlay', 'overlay_id', `overlay_id must be one of: ${listed(list.map((o) => o.id))}`);
+    if (list.length >= MAX_OVERLAYS) throw fail('limit', '', `a project holds at most ${MAX_OVERLAYS} overlays; delete one with delete_overlays first`);
+    const end = old.startMs + old.outMs - old.inMs;
+    if (c.at_ms - old.startMs < MIN_CLIP_MS || end - c.at_ms < MIN_CLIP_MS)
+      throw fail('too_close_to_edge', 'at_ms', `at_ms must be inside ${old.id} at least ${MIN_CLIP_MS} ms from both edges: ${old.startMs + MIN_CLIP_MS}..${end - MIN_CLIP_MS}`);
+    const cut = old.inMs + c.at_ms - old.startMs;
+    const { fadeInMs, fadeOutMs, ...rest } = old;
+    const head: EditorOverlay = { ...rest, outMs: cut, ...(fadeInMs ? clampFades(fadeInMs, 0, cut - old.inMs) : {}) };
+    const tail: EditorOverlay = { ...rest, id: mint(old.id, `_c${cut}`), startMs: c.at_ms, inMs: cut, ...(fadeOutMs ? clampFades(0, fadeOutMs, old.outMs - cut) : {}) };
+    const next = list.flatMap((o) => (o === old ? [head, tail] : [o]));
+    return { project: withOverlays(p, next), summary: `V${old.lane} 클립 분할 (${sec(c.at_ms)})` };
+  },
+  duplicate_overlay(p, c, { index, mint }) {
+    const list = p.overlays ?? [];
+    const old = list.find((o) => o.id === c.overlay_id);
+    if (!old) throw fail('unknown_overlay', 'overlay_id', `overlay_id must be one of: ${listed(list.map((o) => o.id))}`);
+    if (list.length >= MAX_OVERLAYS) throw fail('limit', '', `a project holds at most ${MAX_OVERLAYS} overlays; delete one with delete_overlays first`);
+    const start = c.start_ms ?? old.startMs + old.outMs - old.inMs;
+    if (start >= durationOf(p)) throw fail('outside_timeline', 'start_ms', `the copy would start at ${start}, at or after the end of the timeline (${durationOf(p)} ms); give start_ms`);
+    const copy: EditorOverlay = { ...old, id: mint(old.id, `_d${index}`), lane: c.lane ?? old.lane, startMs: start };
+    overlayFree(list, copy, c.start_ms === undefined && c.lane !== undefined ? 'lane' : 'start_ms');
+    return { project: withOverlays(p, [...list, copy]), summary: `V${copy.lane} 클립 복제 (${sec(start)})` };
+  },
+  set_track(p, c) {
+    const video = isVideoTrack(c.track), allowed: readonly string[] = video ? VIDEO_TRACK_FLAGS : AUDIO_TRACK_FLAGS;
+    for (const k of ['hidden', 'locked', 'muted', 'solo'] as const)
+      if (c[k] !== undefined && !allowed.includes(k)) throw fail('out_of_range', k, `${c.track} is ${video ? 'a video' : 'an audio'} track and takes only ${allowed.join(', ')}`);
+    const old = trackState(p, c.track);
+    const next = { hidden: c.hidden ?? !!old.hidden, locked: c.locked ?? !!old.locked, muted: c.muted ?? !!old.muted, solo: c.solo ?? !!old.solo };
+    const parts = [
+      ...(c.hidden !== undefined ? [c.hidden ? '숨김' : '보임'] : []), ...(c.locked !== undefined ? [c.locked ? '잠금' : '잠금 해제'] : []),
+      ...(c.muted !== undefined ? [c.muted ? '음소거' : '음소거 해제'] : []), ...(c.solo !== undefined ? [c.solo ? '솔로' : '솔로 해제'] : []),
+    ];
+    return { project: withTrack(p, c.track, next), summary: `${c.track}: ${parts.join(' · ')}` };
   },
   delete_overlays(p, c) {
     const gone = known(c.overlay_ids, p.overlays ?? [], 'unknown_overlay', 'overlay_ids');
@@ -1276,6 +1390,7 @@ export function applyCommands(project: EditorProject, commands: readonly unknown
   for (const [index, raw] of commands.entries()) {
     try {
       const command = parse(raw, env.allow);
+      lockCheck(p, command);
       const run = HANDLERS[command.op] as (p: EditorProject, c: EditorCommand, env: Env) => Applied;
       const done = run(p, command, { ctx: { assets: env.assets }, index, mint: minter(p) });
       if (done.project !== p) {

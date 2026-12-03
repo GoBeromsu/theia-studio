@@ -96,7 +96,7 @@ describe('overlays', () => {
     expect(withList([o1, { ...o1, id: 'o2', startMs: 2500 }])).toBe(true); // touching
     expect(withList([{ ...o1, opacity: 0, muted: false, fadeInMs: 0, fadeOutMs: 2000 }])).toBe(true);
     const bad: unknown[] = [
-      {}, [o1, o1], [o1, { ...o1, id: 'o2', startMs: 2499 }], [{ ...o1, id: 'a' }], [{ ...o1, lane: 1 }], [{ ...o1, lane: 4 }], [{ ...o1, lane: '2' }], [{ ...o1, x: -0.1 }], [{ ...o1, y: 1.1 }],
+      {}, [o1, o1], [o1, { ...o1, id: 'o2', startMs: 2499 }], [{ ...o1, id: 'a' }], [{ ...o1, lane: 1 }], [{ ...o1, lane: 5 }], [{ ...o1, lane: '2' }], [{ ...o1, fit: 'stretch' }], [{ ...o1, x: -0.1 }], [{ ...o1, y: 1.1 }],
       [{ ...o1, scale: 0.04 }], [{ ...o1, scale: 1.01 }], [{ ...o1, opacity: 1.5 }], [{ ...o1, muted: 1 }], [{ ...o1, inMs: 2000 }], [{ ...o1, startMs: -1 }], [{ ...o1, startMs: 1.5 }],
       [{ ...o1, fadeInMs: 1500, fadeOutMs: 600 }], [{ ...o1, fadeInMs: 10_001 }], [{ ...o1, z: 1 }], [{ ...o1, assetId: '' }], [null],
       Array.from({ length: 65 }, (_, i) => ({ ...o1, id: `o${i}`, startMs: i * 2000 })),

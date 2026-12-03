@@ -348,3 +348,7 @@ section.ed-monitor.ed-mon.ed-monitor-local-full {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* V1 eye off: the main track is black under the upper tracks, as in the export. */
+.ed-mon .ed-mon-video[data-v1-hidden] {
+  visibility: hidden;
+}

@@ -28,6 +28,7 @@ Rules every skill follows:
 | `shorts` | `/쇼츠` `/shorts` | `recommend_shorts` → (`create_short` only with `pick`) | recommendations shown in the Shorts tab; one draft only when `pick` is given |
 | `thumbnails` | `/썸네일` `/thumbnails` | `recommend_thumbnails` | three typed recommendations shown in the Thumbnails tab (never uploaded) |
 | `audio-check` | `/소리점검` `/audio` | `analyze_audio_quality` → `compare_audio` (source vs the previous export, when one exists) | nothing (read-only) |
+| `arrange` | `/배치` `/arrange` | `list_media` → `create_draft` → `place_clips` → `apply_commands` | a draft with the media on V1 (appended), V2..V4 (full frame, no ripple) or A2/A3, in the given order; args `items`, `asset_ids`+`track`, or `order` text "A then B on V2 over C" |
 
 Arguments (all optional): `auto-edit` and `silence` take `min_silence_ms` (default 850) and `padding_ms` (default 120);
 `auto-edit` and `captions` take `language` (`ko` | `en`); `shorts` takes `count` (1..3); `thumbnails` takes `title` and `count`.

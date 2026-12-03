@@ -26,6 +26,7 @@ import { searchTools } from './search.ts';
 import { snapshotProject, versionTools } from './versions.ts';
 import { audioQualityTools } from './audio-quality.ts';
 import { cutTools } from './cut-tools.ts';
+import { trackTools } from './track-tools.ts';
 import { createSkillRunner, registerSkillRoutes, skillTools, type SkillRunner } from './skill-runs.ts';
 
 export interface ToolFailure { code: string; path: string; hint: string; [extra: string]: unknown }
@@ -86,7 +87,8 @@ function check(schema: JsonSchema, value: unknown, path: string): void {
       if (!plain(value)) throw invalid(path, `${at} must be a JSON object`);
       const props = (schema.properties ?? {}) as Record<string, JsonSchema>;
       const names = Object.keys(props);
-      for (const key of Object.keys(value))
+      // An object schema with no `properties` at all is a free-form object (its handler validates it); only declared shapes reject unknown keys.
+      for (const key of schema.properties === undefined ? [] : Object.keys(value))
         if (!Object.hasOwn(props, key)) throw invalid(path ? `${path}.${key}` : key, `unknown key "${key.slice(0, 40)}"; allowed keys: ${names.join(', ') || '(none)'}`);
       for (const key of (schema.required ?? []) as string[])
         if (value[key] === undefined) throw invalid(path ? `${path}.${key}` : key, `${key} is required`);
@@ -140,10 +142,11 @@ export function createEditorTools(app: FastifyInstance, root: string, services: 
   const lengths = (project: EditorProject, commands: readonly unknown[] = []): CommandContext['assets'] => {
     // Clips need a video asset (resolveEditorAsset refuses audio-only items); music may be any library item with sound.
     const ids = new Set(project.clips.map((c) => c.assetId));
-    const music = new Set((project.music ?? []).map((m) => m.assetId));
+    // Upper-track clips (overlays) are video; their length comes from the media library like music.
+    const music = new Set([...(project.music ?? []), ...(project.overlays ?? [])].map((m) => m.assetId));
     for (const c of commands) if (plain(c) && typeof c.asset_id === 'string') {
       if (c.op === 'add_clip') ids.add(c.asset_id);
-      else if (c.op === 'add_music') music.add(c.asset_id);
+      else if (c.op === 'add_music' || c.op === 'add_overlay') music.add(c.asset_id);
     }
     const out: CommandContext['assets'] = {};
     for (const id of ids) {
@@ -290,7 +293,7 @@ export function createEditorTools(app: FastifyInstance, root: string, services: 
       description: 'Apply a batch of edit commands (see list_commands) to a draft, all or nothing, and save it as revision + 1. Pass the revision you last read as expected_revision. dry_run true validates and returns the same result without saving. Only drafts made by create_draft are accepted unless allow_original is true.',
       inputSchema: object({
         project_id: projectId,
-        expected_revision: { type: 'integer', minimum: 1, description: 'Revision from get_project / create_draft / the previous apply_commands. A stale value fails with stale_revision.' },
+        expected_revision: { type: 'integer', minimum: 1, maximum: 1_000_000, description: 'Revision from get_project / create_draft / the previous apply_commands. A stale value fails with stale_revision.' },
         commands: { ...commandListSchema(commandsForDomain('all')), description: `1..${MAX_COMMANDS} commands, applied in order. Each later command sees the result of the earlier ones.` },
         dry_run: { type: 'boolean', description: 'true = validate and report, save nothing. Default false.' },
         allow_original: { type: 'boolean', description: 'true = allow editing a project that is not a draft. Default false; prefer create_draft.' },
@@ -352,7 +355,7 @@ export function createEditorTools(app: FastifyInstance, root: string, services: 
       },
     },
     ...libraryTools(root, services.driveHome ? { home: services.driveHome } : {}).map((t): EditorTool => ({ ...t, inputSchema: t.inputSchema as JsonSchema, handler: t.handler as EditorTool['handler'] })),
-    ...shortsTools(root, services),
+    ...shortsTools(root, services).map((t): EditorTool => ({ ...t, handler: async (a, ctx) => { try { return await t.handler(a, ctx); } catch (e) { throw asToolError(e, e instanceof HttpError && e.code === 'not_found' ? 'project_id' : ''); } } })),
     ...[...thumbnailTools(root), ...recommendTools(root, services)].map((t): EditorTool => ({ ...t, handler: async (a) => { try { return await t.handler(a); } catch (e) { throw asToolError(e, e instanceof HttpError && e.code === 'not_found' ? 'project_id' : ''); } } })),
     ...versionTools(root).map((t): EditorTool => {
       const fail = (e: unknown) => asToolError(e, e instanceof HttpError && e.code === 'not_found' ? 'project_id' : e instanceof HttpError && e.code === 'version_not_found' ? 'version_id' : e instanceof HttpError && e.code === 'project_conflict' ? 'expected_revision' : '');
@@ -384,6 +387,7 @@ export function createEditorTools(app: FastifyInstance, root: string, services: 
     }}),
     ...audioQualityTools({ root, open }),
     ...cutTools({ root, open, assist: (body) => self('POST', '/editor/assist', body), analyzeSilence: services.analyzeSilence, lengths }),
+    ...trackTools({ root, open, fail: (status, code, path, hint) => new ToolError(status, code, path, hint) }),
     ...skillTools(() => skills),
   ];
   const byName = new Map(tools.map((t) => [t.name, t]));

@@ -4,7 +4,7 @@ import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/p
 import { availableParallelism, totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import { durationOf, sequenceMusic, validateEditorProjectShape, type EditorClip, type EditorProject, type EditorRender, type SequencedMusic } from '../../../../contracts/editor.ts';
+import { durationOf, renderedProject, sequenceMusic, trackState, validateEditorProjectShape, type EditorClip, type EditorProject, type EditorRender, type SequencedMusic } from '../../../../contracts/editor.ts';
 import { resolveEditorAsset, resolveEditorMedia } from './media.ts';
 import { registerMediaErrors, storageError, interruptedRender, savedFailureMessage } from './media-errors.ts';
 import { editorJson, invalidRecord, ffBase, localFile, localInput, mediaError, mediaTool, safeId, sendEditorFile } from './media-tools.ts';
@@ -305,6 +305,8 @@ export function clipPictureFilters(x: ClipContext): string[] {
     // Static per-clip punch-in: crop the padded OUTPUT frame, then scale back, before any overlay is drawn.
     ...framingFilters(c,p.aspect), 'format=yuv420p',
     ...gradeAndFadeFilters(x), // RENDER-AV: grade, look, video fade (render-grade.ts); [] when the clip has none
+    // V1 eye off: the main track is black under the upper tracks (graphics and captions still draw).
+    ...(trackState(p,'V1').hidden ? ['drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill'] : []),
   ];
 }
 /** The burn-ins above the overlays: graphics, then captions. */
@@ -383,7 +385,9 @@ async function renderSegment(root: string, work: string, p: EditorProject, i: nu
   return { video: video ? v : null, audio: a, cachedVideo, cachedAudio, fallback };
 }
 
-async function encode(root: string, dir: string, p: EditorProject, options: RenderOptions, progress: (n:number)=>void, outer: AbortSignal): Promise<{ loudness?: LoudnessReport; render: RenderStats }> {
+async function encode(root: string, dir: string, saved: EditorProject, options: RenderOptions, progress: (n:number)=>void, outer: AbortSignal): Promise<{ loudness?: LoudnessReport; render: RenderStats }> {
+  // Track switches: hidden video tracks and muted audio tracks are left out (the same object when there are none).
+  const p = renderedProject(saved);
   const began = Date.now(); const work = join(dir,'work'); await mkdir(work);
   const total = durationOf(p); const graphics = sequenceGraphics(p);
   const encoder = await chooseEncoder(options), tool = await ffmpegVersion();

@@ -1,8 +1,8 @@
 import { memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type PointerEvent as PE, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, BookOpen, Captions, Magnet, MousePointer2, MoveHorizontal, Pencil, Plus, Redo2, Repeat1, Scissors, SquareSplitHorizontal, Trash2, Undo2, Volume2, VolumeX, X, ZoomIn, ZoomOut, ListX, Blend, Bookmark, Languages, Layers, MessageSquare, MousePointerClick, PanelBottom, Quote, Type, Zap, ArrowUpDown, AudioLines, Film, Music, Shapes } from 'lucide-react';
+import { ArrowDown, BookOpen, Captions, Magnet, MousePointer2, MoveHorizontal, Pencil, Plus, Redo2, Repeat1, Scissors, SquareSplitHorizontal, Trash2, Undo2, Volume2, VolumeX, X, ZoomIn, ZoomOut, ListX, Blend, Bookmark, Languages, Layers, MessageSquare, MousePointerClick, PanelBottom, Quote, Type, Zap, ArrowUpDown, AudioLines, Film, Music, Shapes, Eye, EyeOff, Lock, LockOpen, Copy, PictureInPicture2, Maximize } from 'lucide-react';
 import { frameShownAt } from '../../../../contracts/editor-motion.ts';
-import { CAPTION_LANGS, sequenceCaptions, sequenceMarkers, sequenceMusic, sequenceOverlays, type CaptionLang, type EditorAsset, type EditorClip, type EditorMusicClip, type EditorOverlay, type EditorProject } from '../../../../contracts/editor.ts';
+import { CAPTION_LANGS, sequenceCaptions, sequenceMarkers, sequenceMusic, sequenceOverlays, trackState, type CaptionLang, type EditorAsset, type EditorClip, type EditorMusicClip, type EditorOverlay, type EditorProject, type TrackId } from '../../../../contracts/editor.ts';
 import type { EditorGraphicKind } from '../../../../contracts/editor-motion.ts';
 import type { EditorCommand } from '../../../../contracts/editor-commands.ts';
 import { activeAudio, gainLinear } from '../../../../contracts/editor-audio.ts';
@@ -69,9 +69,25 @@ const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
 const MUSIC_GAINS = [0, -6, -12, -18, -24], MUSIC_FADES = [0, 500, 1000, 2000], MUSIC_MIN_MS = 100;
 const fadeName = (ms: number) => ms ? `${ms / 1000}초` : '없음';
 type MusicDraft = { id: string; startMs: number; inMs: number; outMs: number };
-/** A clip placed in sequence time that does not ripple: music (A2) or an overlay (V2/V3). */
-type Placed = Pick<EditorMusicClip, 'id' | 'assetId' | 'startMs' | 'inMs' | 'outMs'> & { lane?: 2 | 3 };
-type MusicGesture = { pid: number; kind: 'music' | 'overlay'; mode: 'move' | 'in' | 'out'; x: number; moved: boolean; touch: boolean; clip: Placed; draft: MusicDraft; el: HTMLElement; lane?: 2 | 3 };
+/** A clip placed in sequence time that does not ripple: music (A2/A3) or an upper-track video clip (V2..V4). */
+type Placed = Pick<EditorMusicClip, 'id' | 'assetId' | 'startMs' | 'inMs' | 'outMs'> & { lane?: number };
+type MusicGesture = { pid: number; kind: 'music' | 'overlay'; mode: 'move' | 'in' | 'out'; x: number; moved: boolean; touch: boolean; clip: Placed; draft: MusicDraft; el: HTMLElement; lane?: number };
+/** Upper video tracks top to bottom, and the free audio tracks. */
+const UPPER = [4, 3, 2] as const, AUDIO_LANES = [2, 3] as const;
+const musicLane = (m: { lane?: number }) => (m.lane === 3 ? 3 : 2);
+/** Track header switches: eye and lock for video tracks, M, S and lock for audio tracks. Every switch is one set_track. */
+function TrackSwitches({ track, project, run, level }: { track: TrackId; project: EditorProject; run?: (c: EditorCommand[]) => void; level?: string }) {
+  const s = trackState(project, track), video = track[0] === 'V', off = !run;
+  const set = (k: 'hidden' | 'locked' | 'muted' | 'solo') => run?.([{ op: 'set_track', track, [k]: !s[k] } as EditorCommand]);
+  const btn = (k: 'hidden' | 'locked' | 'muted' | 'solo', label: string, body: ReactNode) => <Tip key={k} label={label}><button type="button" className="ed-tl-sw" data-sw={k} data-testid={`tl-track-${k}-${track}`} aria-label={`${track} ${label}`} aria-pressed={!!s[k]} disabled={off} onPointerDown={stop} onClick={() => set(k)}>{body}</button></Tip>;
+  return <span className="ed-tl-switches">
+    {video && btn('hidden', s.hidden ? tr('보이기', 'Show track') : tr('숨기기 (미리보기·내보내기에서 뺌)', 'Hide (left out of preview and export)'), s.hidden ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>)}
+    {!video && btn('muted', s.muted ? tr('음소거 해제', 'Unmute') : tr('음소거 (미리보기·내보내기)', 'Mute (preview and export)'), 'M')}
+    {!video && btn('solo', s.solo ? tr('솔로 해제', 'Unsolo') : tr('솔로 · 미리보기 전용, 내보내기에는 적용되지 않음', 'Solo · preview only, not applied to the export'), 'S')}
+    {btn('locked', s.locked ? tr('잠금 해제', 'Unlock') : tr('잠그기 (편집·놓기 막음)', 'Lock (no edits or drops)'), s.locked ? <Lock aria-hidden="true"/> : <LockOpen aria-hidden="true"/>)}
+    {level !== undefined && <small className="ed-tl-level" data-testid={`tl-track-level-${track}`} title={tr('재생 헤드 아래 클립의 음량', 'Level of the clip under the playhead')}>{level}</small>}
+  </span>;
+}
 type GraphicGesture = { pid: number; id: string; mode: 'move' | 'in' | 'out'; x: number; moved: boolean; touch: boolean; start: number; end: number; lo: number; hi: number; el: HTMLElement; dStart: number; dEnd: number };
 /** Sequence time as a CSS length: the plane carries --tl-s (px per ms), so a zoom is one property write, not a re-render. */
 const at = (ms: number) => `calc(var(--tl-s) * ${Math.round(ms * 1000) / 1000}px)`;
@@ -269,13 +285,20 @@ export function Timeline(p: TimelineProps) {
   const [musicDraft, setMusicDraft] = useState<MusicDraft | null>(null), [assetDrag, setAssetDrag] = useState<'audio' | 'video' | null>(null);
   // The media panel sets application/x-studio-asset on dragstart; its kind decides whether the music lane opens.
   const assetsRef = useRef(assetById); assetsRef.current = assetById;
+  /** The media being dragged in (several when the media panel has a multi-selection), read at dragstart: during dragover the data is not readable. */
+  const dragIds = useRef<string[]>([]);
+  const [dropNote, setDropNote] = useState<{ text: string; bad: boolean } | null>(null);
   useEffect(() => {
     const begin = (e: globalThis.DragEvent) => {
       const id = e.dataTransfer?.getData('application/x-studio-asset') || e.dataTransfer?.getData('application/x-editor-asset');
-      const asset = id ? assetsRef.current.get(id) : undefined;
-      setAssetDrag(asset ? (asset.kind === 'audio' ? 'audio' : 'video') : null);
+      let ids: string[] = [];
+      try { const list = JSON.parse(e.dataTransfer?.getData('application/x-studio-assets') || '[]'); if (Array.isArray(list)) ids = list.filter((x): x is string => typeof x === 'string' && assetsRef.current.has(x)); } catch { /* single item */ }
+      if (!ids.length && id) ids = [id];
+      dragIds.current = ids;
+      const asset = ids.length ? assetsRef.current.get(ids[0]!) : undefined;
+      setAssetDrag(asset ? (ids.every(x => assetsRef.current.get(x)?.kind === 'audio') ? 'audio' : 'video') : null);
     };
-    const done = () => setAssetDrag(null);
+    const done = () => { setAssetDrag(null); setDropNote(null); };
     window.addEventListener('dragstart', begin); window.addEventListener('dragend', done); window.addEventListener('drop', done);
     return () => { window.removeEventListener('dragstart', begin); window.removeEventListener('dragend', done); window.removeEventListener('drop', done); };
   }, []);
@@ -303,9 +326,19 @@ export function Timeline(p: TimelineProps) {
     const packed = packRows(clusterChips(items, dScale), (CHIP_W + 2) / dScale);
     return { items, drawn: packed.items, rows: packed.rows };
   }, [lane, chipMs, dScale]);
-  const showMusic = music.length > 0 || (assetDrag === 'audio' && canCommand && total > 0);
-  const overlayDrop = assetDrag === 'video' && canCommand && total > 0;
-  const overlayLanes = ([3, 2] as const).filter(n => overlayDrop || overlays.some(o => o.lane === n));
+  // Every track has a header; an empty one is a thin row that grows when a clip lands on it.
+  const overlayDrop = assetDrag === 'video' && canCommand && total > 0, musicDrop = !!assetDrag && canCommand && total > 0;
+  const laneUsed = (n: number) => overlays.some(o => o.lane === n) || musicDraft !== null && musicGesture.current?.kind === 'overlay' && musicGesture.current.lane === n;
+  const musicUsed = (n: number) => music.some(m => musicLane(m) === n) || musicDraft !== null && musicGesture.current?.kind === 'music' && musicGesture.current.lane === n;
+  const usedUpper = UPPER.filter(laneUsed).length, usedAudio = AUDIO_LANES.filter(musicUsed).length;
+  const sw = (t: TrackId) => trackState(project, t), runTrack = canCommand && p.onCommands ? (c: EditorCommand[]) => { p.onCommands?.(c); } : undefined;
+  /** Gain of the clip under the playhead on a track, for the header's level readout. */
+  const levelOf = (t: 'A1' | 'A2' | 'A3') => {
+    if (sw(t).muted || project.muted) return '−∞';
+    if (t === 'A1') { const a = active ? activeAudio(active.clip) : null; return active ? (a?.muted ? '−∞' : gainLabel(a?.gainDb ?? 0)) : '—'; }
+    const m = music.find(x => musicLane(x) === (t === 'A3' ? 3 : 2) && now >= x.seqStartMs && now < x.seqEndMs);
+    return m ? gainLabel(m.gainDb ?? 0) : '—';
+  };
   const langs = CAPTION_LANGS.filter(l => l === project.captionLang || Object.keys(project.translations?.[l] ?? {}).length > 0);
   const setLang = (lang: CaptionLang | 'original') => { if (p.onCommands) p.onCommands([{ op: 'set_caption_lang', lang }]); else studio.setCaptionLang(lang === 'original' ? null : lang); };
   const canAddGraphic = canCommand && editable && total > 0, graphicRows = Math.max(graphics.rows, canAddGraphic ? 1 : 0), graphicRoom = active ? Math.max(0, active.end - now) : 0;
@@ -334,7 +367,9 @@ export function Timeline(p: TimelineProps) {
     if(!editable)return;
     seekGraphic(g,false);setEditing({project,id:g.id});
   }
-  const canSplit = !locked && !!active && now - active.start >= 34 && active.end - now >= 34;
+  const pickedHere = overlays.find(o => o.id === pickedOverlay && now - o.seqStartMs >= 34 && o.seqEndMs - now >= 34);
+  const canSplit = !locked && (!!pickedHere || (!!active && now - active.start >= 34 && active.end - now >= 34));
+  const splitHere = () => { if (pickedHere) p.onCommands?.([{ op: 'split_overlay', overlay_id: pickedHere.id, at_ms: Math.round(now) }]); else p.onSplit(); };
   const range = wb ? usableRange(wb.marks, total) : null;
   const markAt = (ms: number | null | undefined) => ms === null || ms === undefined || !Number.isFinite(ms) || !total ? null : clamp(Math.round(ms), 0, total);
   const inAt = markAt(wb?.marks.inMs), outAt = markAt(wb?.marks.outMs);
@@ -534,34 +569,62 @@ export function Timeline(p: TimelineProps) {
     else if(g.mode==='move') { p.onSelect(s.clip.id); p.onSeek(clamp(Math.round(px/scale),s.start,s.end-1)); }
     else if(!locked) { const {cut}=trimAt(g,px); if(cut.inMs!==s.clip.inMs||cut.outMs!==s.clip.outMs) p.onTrim(s.clip.id,cut.inMs,cut.outMs); }
   }
+  /** What a drop at (clientX, target) would do: the commands, and a note for the ghost (refusals say why). */
+  function dropPlan(target: Element | null, clientX: number, ids: readonly string[]): { commands: EditorCommand[]; note: string; bad: boolean } | null {
+    const items = ids.map(id => assetById.get(id)).filter((a): a is EditorAsset => !!a);
+    if (!items.length) return null;
+    const row = target?.closest?.<HTMLElement>('.ed-tl-overlay-row,.ed-tl-music-row,.ed-tl-video-row'), at = clamp(Math.round(snapAt(point(clientX)/scale,{},false).ms),0,Math.max(0,total-1));
+    const kind = row?.classList.contains('ed-tl-overlay-row') ? 'V' : row?.classList.contains('ed-tl-music-row') ? 'A' : items.every(a => a.kind === 'audio') ? 'A' : 'V1';
+    const lane = Number(row?.dataset.lane) || 2, track = (kind === 'V1' ? 'V1' : `${kind}${lane}`) as TrackId;
+    if (!canCommand && kind !== 'V1') return { commands: [], note: tr('읽기 전용', 'Read only'), bad: true };
+    if (sw(track).locked) return { commands: [], note: `${track} ${tr('잠김 · 놓을 수 없음', 'locked · cannot drop here')}`, bad: true };
+    if (kind === 'V1') return { commands: items.filter(a => a.kind !== 'audio').map(a => ({ op: 'add_clip', asset_id: a.id }) as EditorCommand), note: tr(items.length > 1 ? `V1 끝에 ${items.length}개 이어 붙이기` : '시퀀스 끝에 추가', items.length > 1 ? `append ${items.length} to V1` : 'append to the sequence'), bad: false };
+    if (!total) return { commands: [], note: tr('V1에 먼저 클립을 놓으세요', 'put a clip on V1 first'), bad: true };
+    // End to end from the drop point; an item that would overlap a clip on the track is refused with the reason.
+    const commands: EditorCommand[] = []; let t = at;
+    const list: EditorOverlay[] = [...rawOverlays], tune: EditorMusicClip[] = rawMusic.filter(m => musicLane(m) === lane);
+    for (const a of items) {
+      if (t >= total) return { commands: [], note: tr('타임라인 끝을 넘습니다', 'past the end of the timeline'), bad: true };
+      if (kind === 'V') {
+        if (a.kind === 'audio') return { commands: [], note: tr('오디오는 A2·A3에 놓으세요', 'put audio on A2 or A3'), bad: true };
+        const slot = overlaySlot(list, lane as 2 | 3 | 4, t, a.durationMs, total);
+        if (!slot || slot.outMs < Math.min(a.durationMs, total - t)) return { commands: [], note: `${track} ${tr('겹침 · 이 자리에 다른 클립이 있습니다', 'overlap · another clip is here')}`, bad: true };
+        commands.push({ op: 'add_overlay', asset_id: a.id, lane: lane as 2 | 3 | 4, start_ms: t, fit: 'contain' });
+        list.push({ id: `drop${commands.length}`, assetId: a.id, lane: lane as 2 | 3 | 4, startMs: t, inMs: 0, outMs: a.durationMs, x: .5, y: .5, scale: 1 });
+      } else {
+        if (!a.hasAudio) return { commands: [], note: tr('소리가 없는 미디어입니다', 'this media has no sound'), bad: true };
+        if (tune.some(m => m.startMs < t + a.durationMs && t < m.startMs + m.outMs - m.inMs)) return { commands: [], note: `${track} ${tr('겹침 · 이 자리에 다른 소리가 있습니다', 'overlap · another clip is here')}`, bad: true };
+        commands.push({ op: 'add_music', asset_id: a.id, start_ms: t, ...(lane === 3 ? { lane: 3 as const } : {}) });
+        tune.push({ id: `drop${commands.length}`, assetId: a.id, startMs: t, inMs: 0, outMs: a.durationMs });
+      }
+      t += a.durationMs;
+    }
+    return { commands, note: `${track} · ${timecode(at)}${items.length > 1 ? ` · ${items.length}${tr('개 이어서', ' end to end')}` : ''}${kind === 'V' ? tr(' · 전체 화면', ' · full frame') : ''}`, bad: false };
+  }
+  function dragOver(e: DragEvent) {
+    if (!accepted(e)) return;
+    e.preventDefault();
+    const plan = dropPlan(e.target as Element, e.clientX, dragIds.current);
+    e.dataTransfer.dropEffect = plan?.bad ? 'none' : 'copy'; setDragIn(true);
+    setDropNote(plan ? { text: plan.note, bad: plan.bad } : null);
+  }
   function drop(e: DragEvent) {
-    if(!accepted(e)) return; e.preventDefault(); setDragIn(false);
+    if(!accepted(e)) return; e.preventDefault(); setDragIn(false); setDropNote(null);
+    let ids: string[] = [];
+    try { const list = JSON.parse(e.dataTransfer.getData('application/x-studio-assets') || '[]'); if (Array.isArray(list)) ids = list.filter((x): x is string => typeof x === 'string'); } catch { /* single */ }
     const id=e.dataTransfer.getData('application/x-studio-asset')||e.dataTransfer.getData('application/x-editor-asset')||e.dataTransfer.getData('text/plain');
-    const asset=assetById.get(id); if(!asset) return;
-    // Audio anywhere on the timeline, or anything dropped on A2, becomes music at the drop time.
-    const onMusic=!!(e.target as Element).closest?.('.ed-tl-music-row'), row=(e.target as Element).closest?.<HTMLElement>('.ed-tl-overlay-row');
-    // A picture dropped on V2/V3 becomes an overlay at the drop time: 30 % wide, bottom-right.
-    if(row && asset.kind!=='audio') {
-      if(!canCommand || !total) return;
-      const lane=row.dataset.lane==='3'?3:2, at=clamp(Math.round(snapAt(point(e.clientX)/scale,{},false).ms),0,Math.max(0,total-1));
-      const slot=overlaySlot(project.overlays ?? [],lane,at,asset.durationMs,total);
-      if(slot) p.onCommands?.([{op:'add_overlay',asset_id:id,lane,start_ms:slot.startMs,in_ms:0,out_ms:slot.outMs,...overlayDefault(asset,project.aspect)}]);
-      return;
-    }
-    if(asset.kind==='audio' || onMusic) {
-      if(!canCommand || !total) return;
-      const at=snapAt(point(e.clientX)/scale,{},false).ms;
-      p.onCommands?.([{op:'add_music',asset_id:id,start_ms:clamp(Math.round(at),0,Math.max(0,total-1))}]);
-      return;
-    }
-    p.onAddAsset(id);
+    if (!ids.length && id) ids = [id];
+    const plan = dropPlan(e.target as Element, e.clientX, ids); if (!plan || plan.bad || !plan.commands.length) return;
+    // V1 keeps the old path for one item (append as before); several items are one batch, one undo step.
+    if (plan.commands.length === 1 && plan.commands[0]!.op === 'add_clip') { p.onAddAsset((plan.commands[0] as { asset_id: string }).asset_id); return; }
+    p.onCommands?.(plan.commands);
   }
   // ---- Music lane (A2): move, trim and level one clip; every gesture is one set_music.
   const rawMusic = project.music ?? [];
   const rawOverlays = project.overlays ?? [];
-  function musicRoom(clip: Placed, kind: 'music' | 'overlay' = 'music', lane?: 2 | 3) {
-    if (kind === 'overlay') return overlayRoom(rawOverlays, { id: clip.id, lane: clip.lane ?? 2, startMs: clip.startMs }, lane ?? clip.lane ?? 2);
-    const others = rawMusic.filter(m => m.id !== clip.id);
+  function musicRoom(clip: Placed, kind: 'music' | 'overlay' = 'music', lane?: number) {
+    if (kind === 'overlay') return overlayRoom(rawOverlays, { id: clip.id, lane: (clip.lane ?? 2) as 2 | 3 | 4, startMs: clip.startMs }, (lane ?? clip.lane ?? 2) as 2 | 3 | 4);
+    const others = rawMusic.filter(m => m.id !== clip.id && musicLane(m) === (lane ?? musicLane(clip)));
     const prevEnd = Math.max(0, ...others.filter(m => m.startMs < clip.startMs).map(m => m.startMs + m.outMs - m.inMs));
     const nextStart = Math.min(Infinity, ...others.filter(m => m.startMs > clip.startMs).map(m => m.startMs));
     return { prevEnd, nextStart };
@@ -597,18 +660,21 @@ export function Timeline(p: TimelineProps) {
     if (e.button !== 0 || !e.isPrimary || musicGesture.current || gesture.current) return;
     e.stopPropagation();
     if (blading || !canCommand) return;
+    if (sw((kind === 'overlay' ? `V${clip.lane ?? 2}` : `A${musicLane(clip)}`) as TrackId).locked) return; // a locked track takes no gesture
     const el = e.currentTarget as HTMLElement;
-    musicGesture.current = { pid: e.pointerId, kind, lane: clip.lane, mode, x: e.clientX, moved: false, touch: e.pointerType === 'touch', clip, draft: { id: clip.id, startMs: clip.startMs, inMs: clip.inMs, outMs: clip.outMs }, el };
+    musicGesture.current = { pid: e.pointerId, kind, lane: kind === 'overlay' ? clip.lane : musicLane(clip), mode, x: e.clientX, moved: false, touch: e.pointerType === 'touch', clip, draft: { id: clip.id, startMs: clip.startMs, inMs: clip.inMs, outMs: clip.outMs }, el };
     try { el.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
   }
   function musicMove(e: PE) {
     const g = musicGesture.current; if (!g || g.pid !== e.pointerId) return;
     if (Math.abs(e.clientX - g.x) > 3) g.moved = true;
     if (!g.moved) return;
-    if (g.kind === 'overlay' && g.mode === 'move') {
-      // Dragged over the other overlay row: the clip changes lane when it fits there.
-      const row = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.classList.contains('ed-tl-overlay-row')) as HTMLElement | undefined;
-      g.lane = row ? (row.dataset.lane === '3' ? 3 : 2) : g.lane;
+    if (g.mode === 'move') {
+      // Dragged vertically over another track of the same kind: the clip changes track when it fits there and the track is not locked.
+      const cls = g.kind === 'overlay' ? 'ed-tl-overlay-row' : 'ed-tl-music-row';
+      const row = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.classList.contains(cls) && n.classList.contains('ed-tl-lane')) as HTMLElement | undefined;
+      const lane = row ? Number(row.dataset.lane) : NaN;
+      if (lane && !sw((g.kind === 'overlay' ? `V${lane}` : `A${lane}`) as TrackId).locked) g.lane = lane;
     }
     const r = musicEdit(g, e.clientX); g.draft = r.draft; setMusicDraft(r.draft); setPreview(r.guide);
   }
@@ -621,16 +687,18 @@ export function Timeline(p: TimelineProps) {
     if (g.kind === 'overlay') overlaySelection.set(c.id);
     if (!g.moved) { if (g.mode === 'move') p.onSeek(clamp(Math.round(point(e.clientX) / scale), 0, total)); return; }
     if (g.kind === 'overlay') {
-      const lane = g.lane ?? c.lane ?? 2, room = overlayRoom(rawOverlays, { id: c.id, lane, startMs: d.startMs }, lane), fits = d.startMs >= room.prevEnd && d.startMs + d.outMs - d.inMs <= room.nextStart;
+      const lane = (g.lane ?? c.lane ?? 2) as 2 | 3 | 4, room = overlayRoom(rawOverlays, { id: c.id, lane, startMs: d.startMs }, lane), fits = d.startMs >= room.prevEnd && d.startMs + d.outMs - d.inMs <= room.nextStart;
       const moved = d.startMs !== c.startMs || d.inMs !== c.inMs || d.outMs !== c.outMs;
       if ((moved || lane !== c.lane) && (fits || lane === c.lane)) p.onCommands?.([{ op: 'set_overlay', overlay_id: c.id, ...(lane !== c.lane && fits ? { lane } : {}), ...(d.startMs !== c.startMs ? { start_ms: d.startMs } : {}), ...(d.inMs !== c.inMs ? { in_ms: d.inMs } : {}), ...(d.outMs !== c.outMs ? { out_ms: d.outMs } : {}) }]);
       return;
     }
-    if (d.startMs === c.startMs && d.inMs === c.inMs && d.outMs === c.outMs) return;
+    const toLane = (g.lane ?? musicLane(c)) as 2 | 3, laneFits = toLane === musicLane(c) || (() => { const r = musicRoom({ ...c, startMs: d.startMs }, 'music', toLane); return d.startMs >= r.prevEnd && d.startMs + d.outMs - d.inMs <= r.nextStart; })();
+    const newLane = toLane !== musicLane(c) && laneFits ? toLane : undefined;
+    if (d.startMs === c.startMs && d.inMs === c.inMs && d.outMs === c.outMs && newLane === undefined) return;
     if (!('gainDb' in c) && !rawMusic.some(m => m.id === c.id)) return;
     const mc = c as EditorMusicClip, len = d.outMs - d.inMs, fi = mc.fadeInMs ?? 0, fo = mc.fadeOutMs ?? 0, over = fi + fo > len;
     const fadeIn = over ? Math.min(fi, Math.floor(len / 2)) : fi, fadeOut = over ? Math.min(fo, len - fadeIn) : fo;
-    p.onCommands?.([{ op: 'set_music', music_id: c.id, ...(d.startMs !== c.startMs ? { start_ms: d.startMs } : {}), ...(d.inMs !== c.inMs ? { in_ms: d.inMs } : {}), ...(d.outMs !== c.outMs ? { out_ms: d.outMs } : {}),
+    p.onCommands?.([{ op: 'set_music', music_id: c.id, ...(newLane !== undefined ? { lane: newLane } : {}), ...(d.startMs !== c.startMs ? { start_ms: d.startMs } : {}), ...(d.inMs !== c.inMs ? { in_ms: d.inMs } : {}), ...(d.outMs !== c.outMs ? { out_ms: d.outMs } : {}),
       ...(fadeIn !== fi ? { fade_in_ms: fadeIn } : {}), ...(fadeOut !== fo ? { fade_out_ms: fadeOut } : {}) }]);
   }
   const setMusic = (id: string, change: Omit<Extract<EditorCommand, { op: 'set_music' }>, 'op' | 'music_id'>) => { p.onCommands?.([{ op: 'set_music', music_id: id, ...change }]); };
@@ -650,15 +718,27 @@ export function Timeline(p: TimelineProps) {
         <ContextMenuItem icon={<Trash2/>} danger onSelect={() => { p.onCommands?.([{ op: 'delete_music', music_ids: [m.id] }]); }}>삭제</ContextMenuItem>
       </ContextMenuContent></ContextMenu>;
   }
+  /** Upper-track clip menu: move to another track, full frame or picture-in-picture, its own sound, split, duplicate, delete. */
   function overlayMenu(o: EditorOverlay, body: ReactNode) {
     if (!canCommand) return body;
-    const other = o.lane === 2 ? 3 : 2, room = overlayRoom(rawOverlays, o, other), fits = o.startMs >= room.prevEnd && o.startMs + o.outMs - o.inMs <= room.nextStart;
+    const run = (c: EditorCommand[]) => { p.onCommands?.(c); }, asset = assetById.get(o.assetId);
+    const lockedHere = !!sw(`V${o.lane}` as TrackId).locked, len = o.outMs - o.inMs, inside = now - o.startMs >= 34 && o.startMs + len - now >= 34;
+    const fitsOn = (n: 2 | 3 | 4) => { const r = overlayRoom(rawOverlays, o, n); return o.startMs >= r.prevEnd && o.startMs + len <= r.nextStart && !sw(`V${n}` as TrackId).locked; };
+    const free = ([2, 3, 4] as const).find(n => n !== o.lane && fitsOn(n));
+    const pip = overlayDefault(asset, project.aspect);
     return <ContextMenu key={o.id}><ContextMenuTrigger asChild>{body}</ContextMenuTrigger>
       <ContextMenuContent data-testid="tl-overlay-menu" onPointerDown={stop} onPointerMove={stop} onPointerUp={stop} onClick={stop}>
-        <ContextMenuItem icon={<ArrowUpDown/>} disabled={!fits} onSelect={() => { p.onCommands?.([{ op: 'set_overlay', overlay_id: o.id, lane: other }]); }}>{`V${other}로 이동`}</ContextMenuItem>
-        <ContextMenuItem icon={o.muted ? <Volume2/> : <VolumeX/>} onSelect={() => { p.onCommands?.([{ op: 'set_overlay', overlay_id: o.id, muted: !o.muted }]); }}>{o.muted ? '소리 켜기' : '소리 끄기'}</ContextMenuItem>
+        {([4, 3, 2] as const).filter(n => n !== o.lane).map(n => <ContextMenuItem key={n} icon={<ArrowUpDown/>} disabled={lockedHere || !fitsOn(n)} data-testid={`tl-overlay-to-V${n}`} onSelect={() => run([{ op: 'set_overlay', overlay_id: o.id, lane: n }])}>{`V${n}${tr('로 이동', ': move here')}`}</ContextMenuItem>)}
         <ContextMenuSeparator/>
-        <ContextMenuItem icon={<Trash2/>} danger onSelect={() => { p.onCommands?.([{ op: 'delete_overlays', overlay_ids: [o.id] }]); }}>삭제</ContextMenuItem>
+        <ContextMenuItem icon={<Maximize/>} disabled={lockedHere || o.fit === 'contain'} data-testid="tl-overlay-fit" onSelect={() => run([{ op: 'set_overlay', overlay_id: o.id, fit: 'contain' }])}>{tr('전체 화면 (맞춤)', 'Full frame (fit)')}</ContextMenuItem>
+        <ContextMenuItem icon={<Maximize/>} disabled={lockedHere || o.fit === 'cover'} data-testid="tl-overlay-fill" onSelect={() => run([{ op: 'set_overlay', overlay_id: o.id, fit: 'cover' }])}>{tr('전체 화면 (채움)', 'Full frame (fill)')}</ContextMenuItem>
+        <ContextMenuItem icon={<PictureInPicture2/>} disabled={lockedHere} data-testid="tl-overlay-pip" onSelect={() => run([{ op: 'set_overlay', overlay_id: o.id, fit: 'none', ...pip }])}>{tr('화면 속 화면 (오른쪽 아래 30%)', 'Picture in picture (corner, 30 %)')}</ContextMenuItem>
+        <ContextMenuSeparator/>
+        <ContextMenuItem icon={o.muted ? <Volume2/> : <VolumeX/>} disabled={lockedHere} onSelect={() => run([{ op: 'set_overlay', overlay_id: o.id, muted: !o.muted }])}>{o.muted ? tr('소리 켜기', 'Unmute its sound') : tr('소리 끄기', 'Mute its sound')}</ContextMenuItem>
+        <ContextMenuItem icon={<Scissors/>} disabled={lockedHere || !inside} onSelect={() => run([{ op: 'split_overlay', overlay_id: o.id, at_ms: Math.round(now) }])}>{tr('재생 헤드에서 분할', 'Split at playhead')}</ContextMenuItem>
+        <ContextMenuItem icon={<Copy/>} disabled={lockedHere} onSelect={() => { const after = o.startMs + len, r = overlayRoom(rawOverlays, { ...o, startMs: after }, o.lane); run(after < total && after + len <= r.nextStart && after >= r.prevEnd ? [{ op: 'duplicate_overlay', overlay_id: o.id }] : free ? [{ op: 'duplicate_overlay', overlay_id: o.id, start_ms: o.startMs, lane: free }] : [{ op: 'duplicate_overlay', overlay_id: o.id }]); }}>{tr('복제', 'Duplicate')}</ContextMenuItem>
+        <ContextMenuSeparator/>
+        <ContextMenuItem icon={<Trash2/>} danger disabled={lockedHere} onSelect={() => run([{ op: 'delete_overlays', overlay_ids: [o.id] }])}>{tr('삭제', 'Delete')}</ContextMenuItem>
       </ContextMenuContent></ContextMenu>;
   }
   // ---- Graphics rows: drag a block to move it, an edge to trim it; it stays inside its clip.
@@ -767,7 +847,8 @@ export function Timeline(p: TimelineProps) {
             {(width>=56 || mark) && <span className="ed-tl-clip-title">{mark && <ReviewBadge mark={mark}/>}{width>=56 && <span>{name}</span>}</span>}<Filmstrip span={s} width={width} from={part.from} to={part.to}/></button>
           {!locked && (tool==='select'||tool==='ripple') && (['in','out'] as const).map(edge=><span key={edge} className={`ed-tl-handle ed-tl-handle-${edge}`} data-trim={edge} onPointerDown={e=>h.current.start(e,edge,s)}/>)}
         </div></TimelineItemMenu>;})}{!spans.length && <span className="ed-tl-empty">미디어 드래그</span>}</div>, [spans, videoLod, win, wScale, selectedId, marks, movingId, locked, blading, tool]);
-  const audioLane = useMemo(() => hasWave && <div className={'ed-tl-lane ed-tl-audio-row'+(project.muted?' ed-tl-muted':'')} onPointerDown={e=>h.current.laneDown(e)}>{spans.filter(s=>(s.asset?.hasAudio || s.asset?.peaks?.length) && inWin(s.start,s.end)).map(s=>{
+  const a1Muted = !!trackState(project, 'A1').muted;
+  const audioLane = useMemo(() => <div className={'ed-tl-lane ed-tl-audio-row'+(project.muted || a1Muted ?' ed-tl-muted':'')} data-empty={!hasWave || undefined} onPointerDown={e=>h.current.laneDown(e)}>{spans.filter(s=>(s.asset?.hasAudio || s.asset?.peaks?.length) && inWin(s.start,s.end)).map(s=>{
           const a=activeAudio(s.clip), db=a?.gainDb ?? 0, muted=!!a?.muted, length=s.end-s.start, part=visiblePart(s.start,s.end,win);
           const fadeIn=Math.min(a?.fadeInMs ?? 0,length), fadeOut=Math.min(a?.fadeOutMs ?? 0,length-fadeIn);
           return <div key={s.clip.id} className={'ed-tl-audio'+(muted?' ed-tl-audio-muted':'')} title={`원음 파형 · ${muted?"음소거":gainLabel(db)} · ${timecode(length)}`} data-audio-clip-id={s.clip.id} data-muted={muted || undefined} data-gain-db={db} data-fade-in-ms={fadeIn || undefined} data-fade-out-ms={fadeOut || undefined}
@@ -777,7 +858,7 @@ export function Timeline(p: TimelineProps) {
             {fadeOut>0 && <svg className="ed-tl-fade ed-tl-fade-out" style={{width:at(fadeOut)}} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,0 100,0 100,100"/><path d="M0 0L100 100" vectorEffect="non-scaling-stroke"/></svg>}
             {(muted || Math.abs(db)>=0.05) && length*wScale>=30 && <span className="ed-tl-audio-tag" data-long={(!muted && gainLabel(db).length>5) || undefined}>{muted ? '음소거' : gainLabel(db)}</span>}
           </div>;
-        })}</div>, [hasWave, spans, win, wScale, project.muted]);
+        })}</div>, [hasWave, spans, win, wScale, project.muted, a1Muted]);
   // The timeline slot grows with the lanes (CSS clamps it between 306 px and 46vh): with V2/V3 and several
   // G rows, A1 and A2 stay on screen without scrolling. The need is measured, not computed, so the lane CSS stays the one truth.
   useLayoutEffect(() => {
@@ -786,7 +867,7 @@ export function Timeline(p: TimelineProps) {
     const lanes = parseFloat(getComputedStyle(gutter).minHeight) || 0;
     const chrome = (sec as HTMLElement).offsetHeight - w.clientHeight;
     slot.style.setProperty('--tl-need', `${Math.ceil(chrome + lanes + 1)}px`);
-  }, [graphicRows, overlayLanes.length, hasWave, showMusic]);
+  }, [graphicRows, usedUpper, hasWave, usedAudio]);
   return <section className="ed-timeline" aria-label="타임라인" data-zoom={Math.round(zoom*1000)/1000} data-tool={tool} data-snap={snap ? 'on' : 'off'} data-locked={locked || undefined}>
     <header className="ed-tl-toolbar"><h2 className="ed-tl-sr">타임라인</h2>
       <div className="ed-tl-tools">
@@ -794,7 +875,7 @@ export function Timeline(p: TimelineProps) {
         {wb && <><span className="ed-tl-divider"/><div className="ed-tl-group ed-tl-group-tools" role="group" aria-label={tr('편집 도구', 'Edit tools')}>
           <ToolModes tool={tool} disabled={!wb.editable || !total} onTool={m=>{setTool(m);setPreview(null);}}/></div></>}
         <span className="ed-tl-divider"/>
-        <div className="ed-tl-group" role="group" aria-label={tr('클립 편집', 'Clip edit')}><IconButton label={tr('클립 분할', 'Split clip')} action="edit.split" disabled={!canSplit} onClick={p.onSplit}><SquareSplitHorizontal/></IconButton><IconButton label={tr('선택 항목 삭제', 'Delete selection')} action="edit.delete" disabled={!selectedId || locked} onClick={p.onDelete}><Trash2/></IconButton><IconButton label={tr('자막 추가', 'Add caption')} action="caption.add" disabled={!total || locked} onClick={p.onAddCaption}><Captions/></IconButton></div>
+        <div className="ed-tl-group" role="group" aria-label={tr('클립 편집', 'Clip edit')}><IconButton label={tr('클립 분할', 'Split clip')} action="edit.split" disabled={!canSplit} onClick={splitHere}><SquareSplitHorizontal/></IconButton><IconButton label={tr('선택 항목 삭제', 'Delete selection')} action="edit.delete" disabled={!selectedId || locked} onClick={p.onDelete}><Trash2/></IconButton><IconButton label={tr('자막 추가', 'Add caption')} action="caption.add" disabled={!total || locked} onClick={p.onAddCaption}><Captions/></IconButton></div>
         {wb && <><span className="ed-tl-divider"/><div className="ed-tl-group ed-tl-group-range" role="group" aria-label={tr('범위 편집', 'Range edit')}>
           <TextTool name="In 지정" label="In" action="mark.in" testId="tl-set-in" disabled={!wb.editable || !total} onClick={()=>wb.onMark('in')}/>
           <TextTool name="Out 지정" label="Out" action="mark.out" testId="tl-set-out" disabled={!wb.editable || !total} onClick={()=>wb.onMark('out')}/>
@@ -804,18 +885,21 @@ export function Timeline(p: TimelineProps) {
       </div>
       <div className="ed-tl-zoom"><IconButton label={tr('스냅', 'Snap')} action="snap.toggle" pressed={snap} onClick={()=>setSnap(!snap)}><Magnet/></IconButton><span className="ed-tl-divider"/><IconButton label={tr('타임라인 축소', 'Zoom out')} action="zoom.out" disabled={zoom<=1} onClick={()=>zoomTo(zoom/2)}><ZoomOut/></IconButton><span className="ed-tl-zoom-slider"><Slider min={0} max={Math.max(.1,Math.ceil(Math.log2(zMax)*10)/10)} step={.1} value={Math.log2(zoom)} onValueChange={v=>zoomTo(2 ** v)} resetTo={0} aria-label={tr('타임라인 배율', 'Timeline zoom')} aria-valuetext={`${Math.round(zoom*100)}%`}/></span><IconButton label={tr('타임라인 확대', 'Zoom in')} action="zoom.in" disabled={zoom>=zMax} onClick={()=>zoomTo(zoom*2)}><ZoomIn/></IconButton><IconButton label={tr('전체 구간 맞춤', 'Zoom to fit')} action="zoom.fit" pressed={zoom===1} onClick={()=>zoomTo(1)}><MoveHorizontal/></IconButton></div>
     </header>
-    <div ref={work} className={'ed-tl-work'+(dragIn?' ed-tl-drop':'')} data-wave={hasWave} data-graphics={graphicRows ? 'true' : undefined} data-music={showMusic || undefined} data-overlays={overlayLanes.length || undefined} style={{...(graphicRows ? {'--tl-graphic-rows':graphicRows} : {}), ...(showMusic ? {'--tl-music-h':'var(--tl-music-row-h)'} : {}), ...(overlayLanes.length ? {'--tl-overlay-rows':overlayLanes.length} : {})} as CSSProperties} onDragOver={e=>{if(accepted(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';setDragIn(true);}}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node | null))setDragIn(false);}} onDrop={drop}>
+    <div ref={work} className={'ed-tl-work'+(dragIn?' ed-tl-drop':'')} data-wave={hasWave} data-graphics={graphicRows ? 'true' : undefined} data-music="true" data-overlays="true" data-v1-locked={sw('V1').locked || undefined} data-v1-hidden={sw('V1').hidden || undefined} style={{...(graphicRows ? {'--tl-graphic-rows':graphicRows} : {}),
+        // Track heights: a used track is full height, an empty one is a thin header row.
+        '--tl-music-h':`calc(${usedAudio} * var(--tl-music-row-h) + ${2 - usedAudio} * var(--tl-track-thin))`, '--tl-overlay-h':`calc(${usedUpper} * var(--tl-overlay-step) + ${3 - usedUpper} * var(--tl-track-thin))`} as CSSProperties}
+      onDragOver={dragOver} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node | null)){setDragIn(false);setDropNote(null);}}} onDrop={drop}>
       <div className="ed-tl-gutter"><div className="ed-tl-gutter-top" title="현재 재생 위치">{timecode(now)}</div>
-        {overlayLanes.map(n => <div key={n} className="ed-tl-gutter-row ed-tl-overlay-row" title={`V${n} 오버레이`}><Layers className="ed-tl-track-icon" aria-hidden="true"/><b>V{n}</b><span className="ed-tl-sr">오버레이</span></div>)}
+        {UPPER.map(n => <div key={n} className="ed-tl-gutter-row ed-tl-overlay-row" data-lane={n} data-empty={!laneUsed(n) || undefined} data-testid={`tl-track-head-V${n}`} title={`V${n} ${tr('비디오 트랙 · 위 트랙이 아래를 덮습니다', 'video track · an upper track covers what is below')}`}><Layers className="ed-tl-track-icon" aria-hidden="true"/><b>V{n}</b><span className="ed-tl-sr">{tr('비디오 트랙', 'video track')}</span><TrackSwitches track={`V${n}` as TrackId} project={project} run={runTrack}/></div>)}
         {!!graphicRows && <div className="ed-tl-gutter-row ed-tl-graphics-row" title="G1 모션 그래픽"><Shapes className="ed-tl-track-icon" aria-hidden="true"/><b>G1</b><span className="ed-tl-sr">모션 그래픽</span><span className="ed-tl-gutter-tools">{editable && gutterGraphic && <IconButton label={`G1 그래픽 편집: ${gutterGraphic.text}`} onClick={()=>editGraphic(gutterGraphic)}><Pencil/></IconButton>}{canAddGraphic && <GraphicAdd aspect={project.aspect} room={graphicRoom} onInsert={insertGraphic}/>}</span></div>}
         <div className="ed-tl-gutter-row ed-tl-text-row"><Captions className="ed-tl-track-icon" aria-hidden="true"/><b title="C1 자막">C1</b><span className="ed-tl-sr">자막</span>
           {langs.length > 0 && <span className="ed-tl-gutter-tools"><DropdownMenu><Tip label="자막 언어"><DropdownMenuTrigger asChild><Button variant="ghost" className="ed-tl-lang" data-testid="tl-caption-lang" aria-label={`자막 언어: ${project.captionLang ? LANG_NAMES[project.captionLang] : '원문'}`} disabled={!canCommand && !studio.writable}>{project.captionLang ? project.captionLang.toUpperCase() : <Languages/>}</Button></DropdownMenuTrigger></Tip>
             <DropdownMenuContent data-testid="tl-caption-lang-menu" onPointerDown={stop}><DropdownMenuRadioGroup value={project.captionLang ?? 'original'} onValueChange={v => setLang(v as CaptionLang | 'original')}>
               <DropdownMenuRadioItem value="original">원문</DropdownMenuRadioItem>{langs.map(l => <DropdownMenuRadioItem key={l} value={l}>{LANG_NAMES[l]}</DropdownMenuRadioItem>)}
             </DropdownMenuRadioGroup></DropdownMenuContent></DropdownMenu></span>}
-        </div><div className="ed-tl-gutter-row ed-tl-video-row" title="V1 비디오"><Film className="ed-tl-track-icon" aria-hidden="true"/><b>V1</b><span className="ed-tl-sr">비디오</span></div>
-        {hasWave && <div className="ed-tl-gutter-row ed-tl-audio-row" title="A1 오디오"><Tip label={tr('오디오 콘솔 열기','Open audio console')}><span className="inline-flex"><Button variant="ghost" className="ed-mix-trigger" aria-label={tr('오디오 콘솔','Audio console')} data-testid="tl-mix-desk" onClick={()=>window.dispatchEvent(new Event('theia:console'))}><AudioLines className="ed-tl-track-icon" aria-hidden="true"/><b>A1</b></Button></span></Tip></div>}
-        {showMusic && <div className="ed-tl-gutter-row ed-tl-music-row" title="A2 음악"><Music className="ed-tl-track-icon" aria-hidden="true"/><b>A2</b><span className="ed-tl-sr">음악</span></div>}
+        </div><div className="ed-tl-gutter-row ed-tl-video-row" data-testid="tl-track-head-V1" title={tr('V1 비디오 · 메인 스토리라인 (자석, 리플)', 'V1 video · main storyline (magnetic, ripples)')}><Film className="ed-tl-track-icon" aria-hidden="true"/><b>V1</b><span className="ed-tl-sr">비디오</span><TrackSwitches track="V1" project={project} run={runTrack}/></div>
+        <div className="ed-tl-gutter-row ed-tl-audio-row" data-testid="tl-track-head-A1" data-empty={!hasWave || undefined} title={tr('A1 오디오 · V1의 소리', 'A1 audio · the sound of V1')}><Tip label={tr('오디오 콘솔 열기','Open audio console')}><span className="inline-flex"><Button variant="ghost" className="ed-mix-trigger" aria-label={tr('오디오 콘솔','Audio console')} data-testid="tl-mix-desk" onClick={()=>window.dispatchEvent(new Event('theia:console'))}><AudioLines className="ed-tl-track-icon" aria-hidden="true"/><b>A1</b></Button></span></Tip><TrackSwitches track="A1" project={project} run={runTrack} level={levelOf('A1')}/></div>
+        {AUDIO_LANES.map(n => <div key={n} className="ed-tl-gutter-row ed-tl-music-row" data-lane={n} data-empty={!musicUsed(n) || undefined} data-testid={`tl-track-head-A${n}`} title={`A${n} ${tr('오디오 트랙 · 음악, 내레이션, 효과음', 'audio track · music, voice-over, effects')}`}><Music className="ed-tl-track-icon" aria-hidden="true"/><b>A{n}</b><span className="ed-tl-sr">{tr('오디오 트랙', 'audio track')}</span><TrackSwitches track={`A${n}` as TrackId} project={project} run={runTrack} level={levelOf(n === 3 ? 'A3' : 'A2')}/></div>)}
       </div>
       <div className="ed-tl-col">
       <div className="ed-tl-overview" ref={overview} data-testid="tl-overview" aria-hidden="true" onPointerDown={overviewDown} onPointerMove={e=>{const d=overviewDrag.current;if(d && d.pid===e.pointerId)overviewAt(e,d.grab);}} onPointerUp={()=>{overviewDrag.current=null;}} onPointerCancel={()=>{overviewDrag.current=null;}}>
@@ -832,22 +916,30 @@ export function Timeline(p: TimelineProps) {
               onPointerDown={e=>e.stopPropagation()} onClick={()=>{if(p.onMarkerSeek)p.onMarkerSeek(m);else p.onSeek(m.seqMs);}}/>;
           })}
         </div>
-        {overlayLanes.map(n => <div key={n} className="ed-tl-lane ed-tl-overlay-row" role="group" aria-label={`V${n} 오버레이`} data-testid="tl-overlay-lane" data-lane={n} data-drop={overlayDrop || undefined} onPointerDown={laneDown}>{overlays.filter(o => (musicDraft?.id===o.id && musicGesture.current?.lane ? musicGesture.current.lane : o.lane)===n).map(o=>{
+        {UPPER.map(n => { const tsw = sw(`V${n}` as TrackId), items = overlays.filter(o => (musicDraft?.id===o.id && musicGesture.current?.kind==='overlay' && musicGesture.current.lane ? musicGesture.current.lane : o.lane)===n);
+          // Level of detail as on V1: clips narrower than 12 px join one calm run (the picked and the dragged one stay clips).
+          const lod = lodRuns(items, o => [o.seqStartMs, o.seqEndMs], dScale, { minPx: CLIP_LOD_PX, gapMs: 0, keep: o => o.id === pickedOverlay || o.id === musicDraft?.id });
+          return <div key={n} className="ed-tl-lane ed-tl-overlay-row" role="group" aria-label={`V${n} ${tr('비디오 트랙', 'video track')}`} data-testid="tl-overlay-lane" data-lane={n} data-empty={!laneUsed(n) || undefined} data-hidden={tsw.hidden || undefined} data-locked={tsw.locked || undefined} data-drop={overlayDrop && !tsw.locked || undefined} onPointerDown={laneDown}>
+          {lod.runs.filter(r=>inWin(r.start,r.end)).map(r=><MergedRun key={'run:'+r.items[0]!.id} kind="clip" name={`V${n}`} start={r.start} end={r.end} items={r.items.map(o=>({start:o.seqStartMs,end:o.seqEndMs,label:assetById.get(o.assetId)?.name ?? o.id}))} label={false} ticks={false} onZoom={onRunZoom}><i className="ed-tl-run-cuts" aria-hidden="true" style={{backgroundImage:cutMarks(r.items.slice(1).map(o=>o.seqStartMs),r.start,r.end,dScale)}}/></MergedRun>)}
+          {lod.clips.map(o=>{
           const raw=rawOverlays.find(x=>x.id===o.id) ?? o, d=musicDraft?.id===o.id ? musicDraft : null, asset=assetById.get(o.assetId), name=asset?.name ?? '연결되지 않은 미디어';
-          const startMs=d?.startMs ?? o.seqStartMs, inMs=d?.inMs ?? o.inMs, outMs=d ? d.outMs : o.outMs, length=Math.max(1,Math.min(outMs-inMs,total-startMs));
-          return overlayMenu(raw, <div key={o.id} className={'ed-tl-ov'+(d?' ed-tl-music-dragging':'')+(pickedOverlay===o.id?' ed-tl-ov-selected':'')} tabIndex={0} role="group" aria-label={`오버레이: ${name}`} data-testid="tl-overlay" data-overlay-id={o.id} data-lane={n} data-start-ms={startMs} data-in-ms={inMs} data-out-ms={inMs+length} data-muted={o.muted || undefined}
-            style={{left:at(startMs),width:at(length)}} title={`${name} · ${timecode(length)}`}
-            onPointerDown={e=>{if(blading)laneDown(e);else musicDown(e,{...raw,lane:raw.lane},'move','overlay');}} onPointerMove={musicMove} onPointerUp={e=>musicUp(e)} onPointerCancel={e=>musicUp(e,true)} onFocus={()=>overlaySelection.set(o.id)}
-            onKeyDown={e=>{if((e.key==='Delete'||e.key==='Backspace') && canCommand){e.preventDefault();e.stopPropagation();p.onCommands?.([{op:'delete_overlays',overlay_ids:[o.id]}]);}}}>
-            {asset?.posterUrl && <img src={asset.posterUrl} alt="" draggable={false}/>}<span className="ed-tl-ov-name">{name}</span>{o.muted && <VolumeX size={12} strokeWidth={1.75} aria-hidden="true"/>}
-            {canCommand && !blading && (['in','out'] as const).map(edge=><span key={edge} className={`ed-tl-handle ed-tl-handle-${edge}`} data-overlay-trim={edge} onPointerDown={e=>musicDown(e,{...raw,lane:raw.lane},edge,'overlay')}/>)}
+          const startMs=d?.startMs ?? o.seqStartMs, inMs=d?.inMs ?? o.inMs, outMs=d ? d.outMs : o.outMs, length=Math.max(1,Math.min(outMs-inMs,total-startMs)), edit=canCommand && !blading && !tsw.locked;
+          return overlayMenu(raw, <div key={o.id} className={'ed-tl-ov'+(d?' ed-tl-music-dragging':'')+(pickedOverlay===o.id?' ed-tl-ov-selected':'')} tabIndex={0} role="group" aria-label={`V${n} ${tr('클립', 'clip')}: ${name}`} data-testid="tl-overlay" data-overlay-id={o.id} data-lane={n} data-start-ms={startMs} data-in-ms={inMs} data-out-ms={inMs+length} data-muted={o.muted || undefined} data-fit={o.fit ?? 'pip'}
+            style={{left:at(startMs),width:at(length)}} title={`${name} · ${timecode(length)}${o.fit ? '' : ` · ${tr('화면 속 화면', 'picture in picture')}`}`}
+            onPointerDown={e=>{
+              if(blading){ e.stopPropagation(); if(e.button!==0||tsw.locked||!canCommand)return; const ms=Math.round(snapAt(point(e.clientX)/scale,{},false).ms); if(ms-o.seqStartMs>=34 && o.seqEndMs-ms>=34) p.onCommands?.([{op:'split_overlay',overlay_id:o.id,at_ms:ms}]); return; }
+              overlaySelection.set(o.id); musicDown(e,{...raw,lane:raw.lane},'move','overlay');}} onPointerMove={musicMove} onPointerUp={e=>musicUp(e)} onPointerCancel={e=>musicUp(e,true)} onFocus={()=>overlaySelection.set(o.id)}
+            onKeyDown={e=>{if((e.key==='Delete'||e.key==='Backspace') && canCommand && !tsw.locked){e.preventDefault();e.stopPropagation();p.onCommands?.([{op:'delete_overlays',overlay_ids:[o.id]}]);}}}>
+            {asset?.posterUrl && <img src={asset.posterUrl} alt="" draggable={false}/>}<span className="ed-tl-ov-name">{name}</span>
+            {asset?.hasAudio && <button type="button" className="ed-tl-ov-sound" data-testid="tl-overlay-sound" aria-pressed={!o.muted} aria-label={o.muted ? tr('이 클립 소리 켜기', 'Unmute this clip') : tr('이 클립 소리 끄기', 'Mute this clip')} title={o.muted ? tr('소리 꺼짐 · 눌러 켜기', 'Sound off · press to turn on') : tr('자기 소리 재생 중 · 눌러 끄기', 'Plays its own sound · press to mute')} disabled={!canCommand || tsw.locked} onPointerDown={stop} onClick={()=>p.onCommands?.([{op:'set_overlay',overlay_id:o.id,muted:!o.muted}])}>{o.muted ? <VolumeX size={12} strokeWidth={1.75} aria-hidden="true"/> : <Volume2 size={12} strokeWidth={1.75} aria-hidden="true"/>}</button>}
+            {edit && (['in','out'] as const).map(edge=><span key={edge} className={`ed-tl-handle ed-tl-handle-${edge}`} data-overlay-trim={edge} onPointerDown={e=>musicDown(e,{...raw,lane:raw.lane},edge,'overlay')}/>)}
           </div>);
-        })}{overlayDrop && !overlays.some(o=>o.lane===n) && <span className="ed-tl-empty"><Layers size={13} strokeWidth={1.75} aria-hidden="true"/></span>}</div>)}
+        })}</div>; })}
         {graphicsLane}
         {captionLane}
         {videoLane}
         {audioLane}
-        {showMusic && <div className={'ed-tl-lane ed-tl-music-row'+(project.muted?' ed-tl-muted':'')} role="group" aria-label="A2 음악" data-testid="tl-music-lane" data-drop={assetDrag==='audio' || undefined} onPointerDown={laneDown}>{music.map(m=>{
+        {AUDIO_LANES.map(n => { const tsw = sw(`A${n}` as TrackId); return <div key={n} className={'ed-tl-lane ed-tl-music-row'+(project.muted || tsw.muted ?' ed-tl-muted':'')} role="group" aria-label={`A${n} ${tr('오디오 트랙', 'audio track')}`} data-testid="tl-music-lane" data-lane={n} data-empty={!musicUsed(n) || undefined} data-locked={tsw.locked || undefined} data-drop={musicDrop && !tsw.locked || undefined} onPointerDown={laneDown}>{music.filter(m=>(musicDraft?.id===m.id && musicGesture.current?.kind==='music' && musicGesture.current.lane ? musicGesture.current.lane : musicLane(m))===n).map(m=>{
           const raw=rawMusic.find(x=>x.id===m.id) ?? m, d=musicDraft?.id===m.id ? musicDraft : null, asset=assetById.get(m.assetId);
           const startMs=d?.startMs ?? m.seqStartMs, inMs=d?.inMs ?? m.inMs, outMs=d ? d.outMs : m.outMs, length=Math.max(1,Math.min(outMs-inMs,total-startMs));
           const db=m.gainDb ?? 0, fadeIn=Math.min(m.fadeInMs ?? 0,length), fadeOut=Math.min(m.fadeOutMs ?? 0,length-fadeIn), name=asset?.name ?? '연결되지 않은 음악';
@@ -855,16 +947,16 @@ export function Timeline(p: TimelineProps) {
           const wave=(asset?.hasAudio || asset?.peaks?.length) && part.to > part.from ? {clip:{inMs,outMs:inMs+length} as EditorClip,asset,start:startMs,end:startMs+length} : null;
           return musicMenu(raw, <div key={m.id} className={'ed-tl-music'+(d?' ed-tl-music-dragging':'')} tabIndex={0} role="group" aria-label={`음악: ${name}`} data-testid="tl-music" data-music-id={m.id} data-start-ms={startMs} data-in-ms={inMs} data-out-ms={outMs} data-gain-db={db} data-duck={m.duck || undefined} data-fade-in-ms={fadeIn || undefined} data-fade-out-ms={fadeOut || undefined}
             style={{left:at(startMs),width:at(length),'--tl-gain':Math.min(4,gainLinear(db))} as CSSProperties}
-            onPointerDown={e=>{if(blading)laneDown(e);else musicDown(e,raw,'move');}} onPointerMove={musicMove} onPointerUp={e=>musicUp(e)} onPointerCancel={e=>musicUp(e,true)}
-            onKeyDown={e=>{if((e.key==='Delete'||e.key==='Backspace') && canCommand){e.preventDefault();e.stopPropagation();p.onCommands?.([{op:'delete_music',music_ids:[m.id]}]);}}}>
+            onPointerDown={e=>{if(blading)laneDown(e);else musicDown(e,raw,'move');}} data-lane={n} onPointerMove={musicMove} onPointerUp={e=>musicUp(e)} onPointerCancel={e=>musicUp(e,true)}
+            onKeyDown={e=>{if((e.key==='Delete'||e.key==='Backspace') && canCommand && !tsw.locked){e.preventDefault();e.stopPropagation();p.onCommands?.([{op:'delete_music',music_ids:[m.id]}]);}}}>
             {wave && <Wave span={wave} width={length*wScale} from={part.from} to={part.to} gain={gainLinear(db)}/>}
             {fadeIn>0 && <svg className="ed-tl-fade ed-tl-fade-in" style={{width:at(fadeIn)}} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,0 100,0 0,100"/><path d="M0 100L100 0" vectorEffect="non-scaling-stroke"/></svg>}
             {fadeOut>0 && <svg className="ed-tl-fade ed-tl-fade-out" style={{width:at(fadeOut)}} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,0 100,0 100,100"/><path d="M0 0L100 100" vectorEffect="non-scaling-stroke"/></svg>}
             <span className="ed-tl-music-title"><span className="ed-tl-music-name">{name}</span>{db!==0 && <span className="ed-tl-music-gain">{gainLabel(db)}</span>}
               {m.duck && <Tip label={p.silence ? '말소리 아래로 낮춤' : '내보내기에 적용'} side="top"><span className="ed-tl-music-duck" data-testid="tl-music-duck" role="img" aria-label="덕킹"><ArrowDown size={12} strokeWidth={2} aria-hidden="true"/></span></Tip>}</span>
-            {canCommand && !blading && (['in','out'] as const).map(edge=><span key={edge} className={`ed-tl-handle ed-tl-handle-${edge}`} data-music-trim={edge} onPointerDown={e=>musicDown(e,raw,edge)}/>)}
+            {canCommand && !blading && !tsw.locked && (['in','out'] as const).map(edge=><span key={edge} className={`ed-tl-handle ed-tl-handle-${edge}`} data-music-trim={edge} onPointerDown={e=>musicDown(e,raw,edge)}/>)}
           </div>);
-        })}</div>}
+        })}</div>; })}
         <div className="ed-tl-bed" onPointerDown={laneDown}/>
         {p.bands?.filter(b=>b.endMs>b.startMs && b.startMs<total).map(b=><div key={b.id} className="ed-tl-band" data-testid="tl-band" data-band={b.id} data-active={b.active || undefined} data-start-ms={b.startMs} data-end-ms={b.endMs} title={b.label} style={{left:at(b.startMs),width:`max(1px, ${at(Math.min(total,b.endMs)-b.startMs)})`}} aria-hidden="true"/>)}
         {range && <div className="ed-tl-range" data-testid="tl-range" data-in-ms={range.startMs} data-out-ms={range.endMs} data-duration-ms={range.endMs-range.startMs} data-previewing={wb?.previewing || undefined} style={{left:at(range.startMs),width:`max(1px, ${at(range.endMs-range.startMs)})`}} aria-hidden="true"/>}
@@ -872,7 +964,7 @@ export function Timeline(p: TimelineProps) {
         <AgentPresence project={project} agents={p.presence} enabled={p.showAgentsAtWork !== false} scale={scale} plane={plane}/>
         <div className="ed-tl-head" data-testid="tl-playhead" style={{left:`min(calc(100% - 1px), ${at(now)})`}} data-time-ms={now}><div className="ed-tl-head-grab" title={`재생 헤드 ${timecode(now)}`} onPointerDown={e=>start(e,'seek')}><i/></div></div>
       </div></div></div>
-      {dragIn && <div className="ed-tl-drop-note">{assetDrag==='audio' ? '음악으로 추가' : '시퀀스 끝에 추가'}</div>}
+      {dragIn && <div className="ed-tl-drop-note" data-testid="tl-drop-note" data-bad={dropNote?.bad || undefined} role="status">{dropNote?.text ?? (assetDrag==='audio' ? '음악으로 추가' : '시퀀스 끝에 추가')}</div>}
     </div>
     <footer className="ed-tl-footer" data-comparison={marks ? 'proposal' : undefined}><span>클립 {spans.length}개<span className="ed-tl-dot">·</span>자막 {captions.length}개{!!graphics.rows && <><span className="ed-tl-dot">·</span>그래픽 {graphics.items.length}개</>}{!!markers.length && <><span className="ed-tl-dot">·</span>마커 {markers.length}개</>}</span>{marks ? <ReviewLegend marks={marks} graphics={graphicsReview} hasGraphics={!!graphics.rows}/> : <><span className="ed-tl-selection">{preview?preview.label:selected?`선택: ${selected.asset?.name ?? '클립'}`:''}</span>{rangeText && <span className="ed-tl-range-readout" role="status" aria-label={`범위 ${rangeText}`}>{rangeText}</span>}</>}<span className="ed-tl-duration">시퀀스 길이 <b>{timecode(total)}</b></span></footer>
     {editingGraphic && <GraphicInspector key={editingGraphic.id} graphic={editingGraphic} onClose={()=>setEditing(null)} onApply={draft=>{

@@ -220,17 +220,17 @@ export function libraryTools(root: string, opts: LibraryOptions = {}): LibraryTo
     },
     {
       name: 'move_media', title: '미디어 옮기기', readOnly: false, destructive: false,
-      description: 'Move media items into a library folder (created implicitly when new). Projects keep working: clips refer to asset ids, not folders.',
-      inputSchema: object({ asset_ids: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 500 }, folder: folderSchema }, ['asset_ids', 'folder']),
+      description: 'Move media items into a library folder (created implicitly when new). Projects keep working: clips refer to asset ids, not folders. Returns the moved items (asset_id, name, folder).',
+      inputSchema: object({ asset_ids: { type: 'array', items: { type: 'string', maxLength: 96 }, minItems: 1, maxItems: 500, description: 'Media ids from list_media to move.' }, folder: folderSchema }, ['asset_ids', 'folder']),
       handler: (a) => ({ moved: moveAssets(root, a.asset_ids, a.folder).map(m => ({ asset_id: m.id, name: m.name, folder: m.folder ?? '' })) }),
     },
     {
       name: 'copy_to_drive', title: 'Drive로 복사', readOnly: false, destructive: false,
-      description: 'Copy a finished render (MP4 + SRT) or a project (project JSON + OpenTimelineIO) into the local Google Drive for desktop folder, under Cutroom/<title>/. Local file copy only: nothing is uploaded through an API, shared, or overwritten (a taken name gets " (2)"). Give exactly one of render_id or project_id. If several Drive accounts are mounted, pass mount_id from the error or from drive status.',
+      description: 'Copy a finished render (MP4 + SRT) or a project (project JSON + OpenTimelineIO) into the local Google Drive for desktop folder, under Cutroom/<title>/. Returns the mount label (account masked), the target folder and each copied file (name, relative path, bytes). Local file copy only: nothing is uploaded through an API, shared, or overwritten (a taken name gets " (2)"). Give exactly one of render_id or project_id. If several Drive accounts are mounted, pass mount_id from the error or from drive status.',
       inputSchema: object({
-        render_id: { type: 'string', description: 'Id of a ready render (from the render tool).' },
-        project_id: { type: 'string' },
-        mount_id: { type: 'string', description: 'Opaque Drive mount id. Needed only when more than one account is mounted.' },
+        render_id: { type: 'string', minLength: 1, maxLength: 64, description: 'Id of a ready render (from the render tool).' },
+        project_id: { type: 'string', minLength: 1, maxLength: 64, description: 'Project id from list_projects; copies its project JSON and OpenTimelineIO.' },
+        mount_id: { type: 'string', minLength: 1, maxLength: 128, description: 'Opaque Drive mount id. Needed only when more than one account is mounted.' },
         folder: { type: 'string', maxLength: 80, description: 'Folder name under Cutroom/. Defaults to the project title.' },
       }),
       handler: async (a) => {

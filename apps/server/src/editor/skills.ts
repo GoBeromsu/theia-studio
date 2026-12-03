@@ -113,10 +113,43 @@ async function placement(ctx: SkillContext, n: number, draft: string) {
   await apply(ctx, n + 1, draft, plan, t('옮길 그래픽이 없어 건너뜀', 'no graphic to move'));
   return plan;
 }
+/** `/배치` text: "A then B on V2 over C" (also "A, B on V3", "A 다음 B on V2 위에 C"). Names are media names (with or
+ * without extension, case-insensitive, or a unique prefix) or asset ids. Left of "over" goes on the named track (V2 when
+ * none is named but "over" is used), right of it on V1, each side end to end in order. Returns items or an error text. */
+export function parseArrangement(order: string, media: readonly { asset_id: string; name: string }[]): { items: { asset_id: string; track: string }[] } | { error: string } {
+  const lower = (x: string) => x.trim().toLowerCase(), bare = (x: string) => lower(x).replace(/\.[a-z0-9]{2,4}$/, '');
+  const find = (name: string) => {
+    const n = lower(name);
+    const exact = media.filter((m) => m.asset_id === name.trim() || lower(m.name) === n || bare(m.name) === n);
+    if (exact.length === 1) return exact[0]!;
+    const pre = media.filter((m) => lower(m.name).startsWith(n));
+    return pre.length === 1 ? pre[0]! : null;
+  };
+  const [top, under] = order.split(/\s+(?:over|위에)\s+/i, 2) as [string, string | undefined];
+  const side = (text: string, fallback: string) => {
+    const m = /^(.*?)(?:\s+(?:on|에)\s+|\s*:\s*)?\b(V[1-4]|A[23])\s*$/i.exec(text.trim());
+    const track = m ? m[2]!.toUpperCase() : fallback, list = (m ? m[1]! : text).split(/\s*(?:,|\bthen\b|다음|→|->)\s*/i).map((x) => x.trim()).filter(Boolean);
+    return list.map((name) => ({ name, track }));
+  };
+  const parts = [...side(top, under === undefined ? 'V1' : 'V2'), ...(under === undefined ? [] : side(under, 'V1'))];
+  if (!parts.length) return { error: 'no media named' };
+  const items: { asset_id: string; track: string }[] = [];
+  for (const p of parts) {
+    const hit = find(p.name);
+    if (!hit) return { error: `no single media item is called "${p.name}"` };
+    items.push({ asset_id: hit.asset_id, track: p.track });
+  }
+  return { items };
+}
 const reviewOf = (r: Result) => ({ errors: Number(r.errors) || 0, warnings: Number(r.warnings) || 0, notes: Number(r.notes) || 0 });
 const reviewText = (r: Result) => { const v = reviewOf(r); return t(`오류 ${v.errors} · 경고 ${v.warnings} · 참고 ${v.notes}`, `${v.errors} errors, ${v.warnings} warnings, ${v.notes} notes`); };
 const qualityText = (r: Result) => { const f = Array.isArray(r.findings) ? (r.findings as { code: string }[]) : []; return t(`${r.integrated_lufs ?? '?'} LUFS · 문제 ${f.length}건${f.length ? ` (${f.map((x) => x.code).join(', ')})` : ''}`, `${r.integrated_lufs ?? '?'} LUFS, ${f.length} finding${f.length === 1 ? '' : 's'}${f.length ? ` (${f.map((x) => x.code).join(', ')})` : ''}`); };
 
+const placeItem = { type: 'object', additionalProperties: false, required: ['asset_id', 'track'], properties: {
+  asset_id: { type: 'string', minLength: 1, maxLength: 96, description: 'Asset id from list_media.' },
+  track: { enum: ['V1', 'V2', 'V3', 'V4', 'A2', 'A3'], description: 'Target track.' },
+  start_ms: { type: 'integer', minimum: 0, maximum: 86_400_000, description: 'Sequence ms (not for V1). Default right after the previous item.' },
+} } satisfies JsonSchema;
 export const SKILLS: Skill[] = [
   {
     id: 'auto-edit', slash: ['/자동편집', '/auto'], local: true, readOnly: false,
@@ -218,6 +251,32 @@ export const SKILLS: Skill[] = [
       const cmp = await ctx.call(1, { a: { project_id: ctx.projectId }, b: { render_id: prev.render_id } }, (r) => { const k = Array.isArray(r.flags) ? r.flags.length : 0; return t(k ? `차이 ${k}건` : '원본과 큰 차이 없음', k ? `${k} flag${k === 1 ? '' : 's'}` : 'no notable difference from the source'); });
       const flags = Array.isArray(cmp.flags) ? cmp.flags.length : 0, s = qualityText(q);
       return { quality: q, comparison: cmp, summary: t(`${s.ko} · 이전 내보내기와 차이 ${flags}건`, `${s.en}; ${flags} difference flags against the previous export`) };
+    },
+  },
+  {
+    id: 'arrange', slash: ['/배치', '/arrange'], local: true, readOnly: false, title: t('트랙에 배치', 'Arrange on tracks'),
+    description: t('고른 미디어(또는 "A then B on V2 over C")를 순서대로 트랙에 놓은 초안을 만듭니다. V1은 이어 붙이고, 위 트랙은 전체 화면으로 덮습니다.', 'Makes a draft with the chosen media laid on tracks in order ("A then B on V2 over C"): V1 is appended end to end, an upper track covers the picture full frame.'),
+    steps: [{ tool: 'list_media', title: t('미디어 찾기', 'Find the media') }, S.draft, { tool: 'place_clips', title: t('배치 계획', 'Plan the placement') }, { tool: 'apply_commands', title: t('트랙에 놓기', 'Place on the tracks') }],
+    args: schema({
+      items: { type: 'array', minItems: 1, maxItems: 64, items: placeItem, description: 'Media in order with their tracks.' },
+      asset_ids: { type: 'array', minItems: 1, maxItems: 64, items: { type: 'string', minLength: 1, maxLength: 96 }, description: 'Selected media in order, all on `track`.' },
+      track: { enum: ['V1', 'V2', 'V3', 'V4', 'A2', 'A3'], description: 'Track for asset_ids. Default V1.' },
+      order: { type: 'string', minLength: 1, maxLength: 500, description: 'Plain order, e.g. "intro then demo on V2 over talk": names left of "over" go on the named track (V2 by default), names right of it on V1.' },
+      fit: { enum: ['contain', 'cover', 'pip'], description: 'Upper video tracks: contain (default), cover or pip (30 % bottom-right).' },
+    }),
+    run: async (ctx) => {
+      const lib = await ctx.call(0, {}, (r) => t(`미디어 ${Array.isArray(r.media) ? r.media.length : 0}개`, `${Array.isArray(r.media) ? r.media.length : 0} media items`));
+      let items: Result[] | null = Array.isArray(ctx.args.items) ? ctx.args.items as Result[] : Array.isArray(ctx.args.asset_ids) ? (ctx.args.asset_ids as string[]).map((asset_id) => ({ asset_id, track: (ctx.args.track as string | undefined) ?? 'V1' })) : null;
+      if (!items && typeof ctx.args.order === 'string') {
+        const parsed = parseArrangement(ctx.args.order, (Array.isArray(lib.media) ? lib.media : []) as { asset_id: string; name: string }[]);
+        if ('error' in parsed) { [1, 2, 3].forEach((n) => ctx.skip(n, t(`순서를 읽지 못함: ${parsed.error}`, `could not read the order: ${parsed.error}`))); return { summary: t(`배치하지 않았습니다: ${parsed.error}`, `nothing placed: ${parsed.error}`) }; }
+        items = parsed.items;
+      }
+      if (!items?.length) { [1, 2, 3].forEach((n) => ctx.skip(n, t('배치할 미디어가 없음', 'no media to place'))); return { summary: t('items, asset_ids 또는 order로 미디어를 고르세요.', 'choose media with items, asset_ids or order') }; }
+      const draft = await makeDraft(ctx, 1);
+      const plan = await ctx.call(2, { project_id: draft, items, ...pick(ctx.args, ['fit']) }, (r) => text(r, t('배치 계획', 'placement plan')));
+      await apply(ctx, 3, draft, plan, t('놓을 것이 없어 건너뜀', 'nothing to place'));
+      return { placements: plan.placements, summary: text(plan, t('배치 완료', 'placed')) };
     },
   },
 ];

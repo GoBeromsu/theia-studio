@@ -472,8 +472,8 @@ export function shortsTools(root: string, services: Pick<ShortsServices, 'analyz
       description: 'Cut the sequence range [start_ms, end_ms) of a project into a NEW 9:16 draft project titled "<title> · 쇼츠" and return its id. Clips, captions, graphics, markers, clip audio and music inside the range are carried over. The source project is never changed. Edit the result with apply_commands and export it with render.',
       inputSchema: obj({
         project_id: projectId,
-        start_ms: { type: 'integer', minimum: 0, description: 'Start on the edited timeline (sequence ms), inclusive.' },
-        end_ms: { type: 'integer', minimum: 1, description: 'End on the edited timeline (sequence ms), exclusive. Must be inside the sequence.' },
+        start_ms: { type: 'integer', minimum: 0, maximum: 360_000_000, description: 'Start on the edited timeline (sequence ms), inclusive.' },
+        end_ms: { type: 'integer', minimum: 1, maximum: 360_000_000, description: 'End on the edited timeline (sequence ms), exclusive. Must be inside the sequence.' },
         title: { type: 'string', minLength: 1, maxLength: 120, description: 'Title before the " · 쇼츠" suffix. Default: the source title.' },
         zoom: { type: 'number', minimum: FRAMING_MIN_ZOOM, maximum: FRAMING_MAX_ZOOM, description: 'Centred punch-in applied to every clip. Omit to keep each clip\'s framing.' },
         template: { enum: [...SHORT_TEMPLATE_IDS], description: 'Optional look from list_short_templates, applied as ordinary edit commands. Omit for the plain cut-down.' },
@@ -492,9 +492,9 @@ export function shortsTools(root: string, services: Pick<ShortsServices, 'analyz
         project_id: projectId,
         count: { type: 'integer', minimum: 1, maximum: BATCH_LIMITS.maxCount, description: `How many shorts to make. Default ${SHORT_DEFAULTS.count}.` },
         template: { enum: [...SHORT_TEMPLATE_IDS], description: `Look of every short. Default ${DEFAULT_SHORT_TEMPLATE}.` },
-        min_ms: { type: 'integer', minimum: BATCH_LIMITS.minMs, maximum: BATCH_LIMITS.maxMs, description: `Shortest short. Default ${SHORT_DEFAULTS.minMs}.` },
-        max_ms: { type: 'integer', minimum: BATCH_LIMITS.minMs, maximum: BATCH_LIMITS.maxMs, description: `Longest short, not below min_ms. Default ${SHORT_DEFAULTS.maxMs}.` },
-        titles: { type: 'array', items: { type: 'string' }, description: `Optional titles, best short first, each one line of 1..${BATCH_LIMITS.titleChars} characters; used before the " · 쇼츠 n" suffix and as the opening card text. At most count items.` },
+        min_ms: { type: 'integer', minimum: BATCH_LIMITS.minMs, maximum: BATCH_LIMITS.maxMs, description: `Shortest short in ms. Default ${SHORT_DEFAULTS.minMs}.` },
+        max_ms: { type: 'integer', minimum: BATCH_LIMITS.minMs, maximum: BATCH_LIMITS.maxMs, description: `Longest short in ms, not below min_ms. Default ${SHORT_DEFAULTS.maxMs}.` },
+        titles: { type: 'array', maxItems: BATCH_LIMITS.maxCount, items: { type: 'string', maxLength: 200 }, description: `Optional titles, best short first, each one line of 1..${BATCH_LIMITS.titleChars} characters; used before the " · 쇼츠 n" suffix and as the opening card text. At most count items.` },
         batch_id: { type: 'string', minLength: 8, maxLength: 64, description: 'Your own id for this batch (letters, digits, _ and -). Makes the call idempotent.' },
       }, ['project_id']),
       handler: async (a) => {

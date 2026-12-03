@@ -43,13 +43,13 @@ describe('Cutroom MCP endpoint', () => {
   });
   it('lists tools with input schemas and readOnly / destructive annotations', async () => {
     const { tools } = (await rpc('tools/list')).result;
-    expect(tools).toHaveLength(49);
-    expect(tools.map((t: { name: string }) => t.name).slice(11)).toEqual(['list_folders', 'move_media', 'copy_to_drive', 'suggest_shorts', 'create_short', 'create_shorts', 'list_short_templates', 'make_thumbnail', 'thumbnail_candidates', 'recommend_shorts', 'recommend_thumbnails', 'use_thumbnail', 'list_versions', 'save_version', 'restore_version', 'search_moments', 'plan_glossary_graphics', 'search_icons', 'crew_capabilities', 'route_crew_prompt', 'list_crew_presets', 'apply_crew_preset', 'save_crew_preset', 'delete_crew_preset', 'run_crew_command', 'plan_graphic_placement', 'review_edit', 'preview_edit_plan', 'save_edit_plan', 'analyze_audio_quality', 'compare_audio', 'enhance_audio', 'plan_silence_cut', 'plan_captions', 'plan_cuts_external', 'list_skills', 'run_skill', 'skill_status']);
+    expect(tools).toHaveLength(51);
+    expect(tools.map((t: { name: string }) => t.name).slice(11)).toEqual(['list_folders', 'move_media', 'copy_to_drive', 'suggest_shorts', 'create_short', 'create_shorts', 'list_short_templates', 'make_thumbnail', 'thumbnail_candidates', 'recommend_shorts', 'recommend_thumbnails', 'use_thumbnail', 'list_versions', 'save_version', 'restore_version', 'search_moments', 'plan_glossary_graphics', 'search_icons', 'crew_capabilities', 'route_crew_prompt', 'list_crew_presets', 'apply_crew_preset', 'save_crew_preset', 'delete_crew_preset', 'run_crew_command', 'plan_graphic_placement', 'review_edit', 'preview_edit_plan', 'save_edit_plan', 'analyze_audio_quality', 'compare_audio', 'enhance_audio', 'plan_silence_cut', 'plan_captions', 'plan_cuts_external', 'list_tracks', 'place_clips', 'list_skills', 'run_skill', 'skill_status']);
     const by = Object.fromEntries(tools.map((t: { name: string }) => [t.name, t]));
     expect(by.get_project).toMatchObject({ title: '프로젝트 읽기', inputSchema: { type: 'object', required: ['project_id'] }, annotations: { readOnlyHint: true, destructiveHint: false, title: '프로젝트 읽기' } });
     expect(by.apply_commands.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     expect(by.create_draft.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
-    expect(by.apply_commands.inputSchema.properties.commands.items.anyOf).toHaveLength(34);
+    expect(by.apply_commands.inputSchema.properties.commands.items.anyOf).toHaveLength(37);
   });
   it('round trip: draft -> analyze_silence -> dry run -> apply -> read back', async () => {
     const id = (await app.inject({ method: 'POST', url: '/editor/projects', payload: { project } })).json().id as string;

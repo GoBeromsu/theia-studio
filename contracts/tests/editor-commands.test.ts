@@ -54,19 +54,19 @@ const OPS = Object.keys(COMMANDS) as CommandOp[];
 
 describe('command registry', () => {
   const ajv = new Ajv2020({ strict: true, allowUnionTypes: true, allErrors: true });
-  it('lists the thirty-four ops, each in exactly one domain', () => {
+  it('lists the thirty-seven ops, each in exactly one domain', () => {
     expect(OPS).toEqual(['split_clip', 'ripple_delete', 'ripple_trim', 'trim_clip', 'delete_clips', 'move_clip', 'duplicate_clip', 'add_clip',
       'set_transform', 'set_audio', 'add_music', 'set_music', 'delete_music', 'add_caption', 'edit_caption', 'delete_captions', 'add_graphic', 'delete_graphics', 'set_graphic', 'set_marker', 'delete_markers',
-      'set_audio_fx', 'set_master', 'set_grade', 'set_look', 'set_video_fade', 'add_overlay', 'set_overlay', 'delete_overlays',
+      'set_audio_fx', 'set_master', 'set_grade', 'set_look', 'set_video_fade', 'add_overlay', 'set_overlay', 'delete_overlays', 'split_overlay', 'duplicate_overlay', 'set_track',
       'set_caption_style', 'set_translations', 'set_caption_lang', 'set_style', 'set_sequence']);
-    expect(OPS).toHaveLength(34);
+    expect(OPS).toHaveLength(37);
     expect(commandsForDomain('all')).toEqual(OPS);
-    expect(commandsForDomain('cut')).toEqual(['split_clip', 'ripple_delete', 'ripple_trim', 'trim_clip', 'delete_clips', 'move_clip', 'duplicate_clip', 'add_clip', 'add_overlay', 'set_overlay', 'delete_overlays']);
+    expect(commandsForDomain('cut')).toEqual(['split_clip', 'ripple_delete', 'ripple_trim', 'trim_clip', 'delete_clips', 'move_clip', 'duplicate_clip', 'add_clip', 'add_overlay', 'set_overlay', 'delete_overlays', 'split_overlay', 'duplicate_overlay']);
     expect(commandsForDomain('audio')).toEqual(['set_audio', 'add_music', 'set_music', 'delete_music', 'set_audio_fx', 'set_master']);
     expect(commandsForDomain('caption')).toEqual(['add_caption', 'edit_caption', 'delete_captions', 'set_caption_style', 'set_translations', 'set_caption_lang']);
     expect(commandsForDomain('motion')).toEqual(['set_transform', 'add_graphic', 'delete_graphics', 'set_graphic']);
     expect(commandsForDomain('color')).toEqual(['set_grade', 'set_look', 'set_video_fade']);
-    expect(commandsForDomain('project')).toEqual(['set_marker', 'delete_markers', 'set_style', 'set_sequence']);
+    expect(commandsForDomain('project')).toEqual(['set_marker', 'delete_markers', 'set_track', 'set_style', 'set_sequence']);
     expect(COMMAND_DOMAINS).toEqual(['cut', 'audio', 'caption', 'motion', 'color', 'project']);
     expect(COMMAND_DOMAINS.flatMap(commandsForDomain).sort()).toEqual([...OPS].sort());
     expect(OPS.filter((op) => COMMANDS[op].destructive)).toEqual(['ripple_delete', 'ripple_trim', 'trim_clip', 'delete_clips', 'delete_music', 'delete_captions', 'delete_graphics', 'delete_markers', 'delete_overlays']);
@@ -97,7 +97,7 @@ describe('command registry', () => {
     const cut = commandListSchema(commandsForDomain('cut'));
     expect(cut.type).toBe('array');
     expect(cut.maxItems).toBe(MAX_COMMANDS);
-    expect((cut.items as { anyOf: unknown[] }).anyOf).toHaveLength(11);
+    expect((cut.items as { anyOf: unknown[] }).anyOf).toHaveLength(13);
     const validate = ajv.compile(cut);
     expect(validate([COMMANDS.split_clip.example, COMMANDS.add_clip.example])).toBe(true);
     expect(validate([COMMANDS.set_audio.example])).toBe(false);
@@ -499,6 +499,7 @@ describe('errors: every code, with index, path and a fixing hint', () => {
     ['limit', '', [{ op: 'add_graphic', kind: 'title', start_ms: 0, end_ms: 100, text: 'x' }], full],
     ['limit', '', [{ op: 'set_marker', at_ms: 0, label: 'x' }], marked],
     ['invalid_result', '', [{ op: 'split_clip', at_ms: 50 }], many(500)],
+    ['track_locked', 'op', [{ op: 'split_clip', at_ms: 2000 }], { ...base(), tracks: { V1: { locked: true } } }],
     ['invalid_result', '', [{ op: 'ripple_delete', start_ms: 40, end_ms: 60 }], many(500)],
     ['invalid_result', '', [{ op: 'duplicate_clip', clip_id: 'k0' }], many(500)],
     ['invalid_result', '', [{ op: 'add_clip', asset_id: 'aa' }], many(500)],

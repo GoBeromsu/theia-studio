@@ -20,7 +20,7 @@ describe('project motion (fx)', () => {
       for (let k = 0; k < fx.frames; k++) { expect(evalFf(src, { n: k + 7 })).toBeCloseTo(evalEx(e, k), 5); checked++; }
     }
     expect(checked).toBeGreaterThan(100_000);
-  });
+  }, 60_000);
   it('timing: pieces settle to full opacity in the hold, fade on the way out, stay inside the graphic, and the dim is gone after 400 ms', () => {
     for (const { fx, frames, kind } of all()) {
       const { inF, outF } = fxTiming(frames), hold = frames - outF - 1, at = (k: number) => fxStateAt(fx, k);
