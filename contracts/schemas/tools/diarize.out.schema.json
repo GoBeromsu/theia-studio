@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/diarize.out.schema.json",
+  "title": "ToolDiarizeOut",
+  "description": "C9 media tool `diarize` output (--out out.json). Speaker diarization. Invoked as `uv run --directory tools/media studio-tool diarize --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "turns"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.diarize.out/1"
+    },
+    "turns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "speaker",
+          "start_ms",
+          "end_ms"
+        ],
+        "properties": {
+          "speaker": {
+            "type": "string"
+          },
+          "start_ms": {
+            "$ref": "../common.schema.json#/$defs/Milliseconds"
+          },
+          "end_ms": {
+            "$ref": "../common.schema.json#/$defs/Milliseconds"
+          }
+        }
+      }
+    }
+  }
+}

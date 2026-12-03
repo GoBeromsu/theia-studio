@@ -1,0 +1,29 @@
+{
+  "output": {
+    "corrections": [],
+    "styles": [
+      {
+        "label": "Clean white",
+        "preset": "cs_clean",
+        "rationale": "neutral, reads on any frame"
+      },
+      {
+        "label": "Bold yellow",
+        "preset": "cs_bold",
+        "rationale": "high contrast on a bright room"
+      },
+      {
+        "label": "Middle",
+        "preset": "cs_middle",
+        "rationale": "short punchy lines"
+      }
+    ]
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

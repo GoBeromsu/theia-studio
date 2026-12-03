@@ -1,0 +1,73 @@
+{
+  "description": "V1 after approval: the publish card sets privacy public and pins the comment through Studio.",
+  "schema": "fake-sse-script/1",
+  "steps": [
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "gate": "approval",
+        "state": "approved",
+        "type": "gate.state",
+        "video_id": "vid_01JW0B00000000000000000000"
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "attempt": 1,
+        "card": "publish",
+        "from": "blocked",
+        "to": "running",
+        "type": "card.state",
+        "video_id": "vid_01JW0B00000000000000000000"
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "action_id": "act_01JW0B00000000000000000001",
+        "at": "2026-11-14T10:32:00Z",
+        "kind": "set_privacy",
+        "status": "pending",
+        "type": "publish.action",
+        "video_id": "vid_01JW0B00000000000000000000"
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "action_id": "act_01JW0B00000000000000000001",
+        "at": "2026-11-14T10:32:00Z",
+        "kind": "set_privacy",
+        "status": "done",
+        "type": "publish.action",
+        "video_id": "vid_01JW0B00000000000000000000"
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "action_id": "act_01JW0B00000000000000000002",
+        "at": "2026-11-14T10:33:00Z",
+        "kind": "studio_pin_comment",
+        "status": "done",
+        "type": "publish.action",
+        "video_id": "vid_01JW0B00000000000000000000"
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "at": "2026-11-14T10:34:00Z",
+        "attempt": 1,
+        "card": "publish",
+        "from": "running",
+        "to": "done",
+        "type": "card.state",
+        "video_id": "vid_01JW0B00000000000000000000"
+      }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "edl-captions/1",
+  "language": "ko",
+  "cues": [
+    {
+      "id": "cue_0",
+      "start_ms": 0,
+      "end_ms": 1800,
+      "text": "안녕하세요"
+    }
+  ],
+  "styles": [
+    {
+      "id": "cs_bold",
+      "label": "bold",
+      "font": "Pretendard",
+      "size_px": 48,
+      "color": "#FFFFFF",
+      "outline_color": "#000000",
+      "position": "bottom"
+    },
+    {
+      "id": "cs_clean",
+      "label": "clean",
+      "font": "Pretendard",
+      "size_px": 52,
+      "color": "#FFFFFF",
+      "outline_color": "#000000",
+      "position": "bottom"
+    }
+  ],
+  "default_style": "cs_clean"
+}

@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/worker.schema.json",
+  "title": "Worker",
+  "description": "C3 WorkerAdapter data shapes, settled by spikes S1 and S7 through change 001 (contracts/changes/001-c3-worker-adapter-s1-s7.md). Still PROVISIONAL: the dedicated OS user fallback (untested) and the shape of a rate-limited call (never observed). Codex sub-agents (collaboration.*) run under the same `worker` profile (WS2, change 008). Changes only through contracts/changes (5.2). In-process contract, so field names are camelCase as in the plan; the method signature is contracts/src/worker.ts. Container only.",
+  "$defs": {
+    "WorkerAdapterId": {
+      "description": "C3 adapter id: claude-cli, codex-cli, fake, or api-<name>.",
+      "type": "string",
+      "pattern": "^(claude-cli|codex-cli|fake|api-[a-z0-9-]+)$"
+    },
+    "WorkerCapabilities": {
+      "description": "C3. Each flag is asserted by the adapter, not assumed: sandbox=false means the adapter cannot map WorkerSandbox onto its CLI (for claude with shell=true: ~/Library/Keychains is missing from denyRead) and the engine must not use it. webSearch is false for every adapter the engine uses: claude by the --tools list and the init event, codex by -c web_search=\"disabled\"; the adapter fails closed if a WebSearch/WebFetch tool appears in claude's init or a web_search item appears in the codex stream (S7: the codex sandbox does not stop server-side search).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["structuredOutput", "images", "sandbox", "webSearch"],
+      "properties": {
+        "structuredOutput": { "type": "boolean" },
+        "images": { "type": "boolean" },
+        "sandbox": { "type": "boolean" },
+        "webSearch": { "type": "boolean" }
+      }
+    },
+    "WorkerSandbox": {
+      "description": "C3 (S7). Reads are an allowlist: the work folder (writeRoot) plus readRoots; denyRead is a second layer. network is always none. claude-cli: shell=false is the v1 default (--tools \"Read,Write,Edit,Glob,Grep\" --permission-mode acceptEdits --permission-prompts none); shell=true needs the Claude sandbox settings with this denyRead and permissions.allow [\"Bash\"]. codex-cli: the custom worker permission profile (:minimal read, writeRoot write, :slash_tmp and :tmpdir deny, denyRead deny, network disabled) passed with -c and no --sandbox flag, plus -c web_search=\"disabled\"; the profile also opens for reading the folder of the codex launcher on PATH and the install folder of the resolved binary (dirname(dirname(realpath(bin)))), which apply_patch needs, and the adapter reports capabilities.sandbox = false if one of those folders is /, the home folder or an ancestor of it, or overlaps a mandatory denyRead entry (change 008). Sub-agents (collaboration.*) run under the same worker profile (WS2, change 008).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["network", "shell", "writeRoot", "readRoots", "denyRead"],
+      "properties": {
+        "network": { "const": "none" },
+        "shell": {
+          "description": "Whether the worker gets a shell tool. The engine uses false in v1.",
+          "type": "boolean"
+        },
+        "writeRoot": {
+          "description": "Absolute path of the only folder the worker may write; equals the request cwd.",
+          "type": "string",
+          "minLength": 1
+        },
+        "readRoots": {
+          "description": "Extra absolute read-only input folders outside writeRoot (claude --add-dir, codex workspace_roots set to read). Default [].",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "denyRead": {
+          "description": "Paths the worker must never read. Always contains the home credential paths (~/Library/Keychains, ~/.codex, ~/.claude, ~/.ssh, ~/.aws, ~/.config/gcloud, ~/.config/gh, ~/.netrc, ~/.docker/config.json), the system keychain folder /Library/Keychains, the app secrets folder and the dedicated Chrome profile (mandatoryDenyRead in contracts/src/worker.ts); ~ is expanded by the adapter.",
+          "type": "array",
+          "minItems": 12,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "WorkerRunRequest": {
+      "description": "C3 WorkerAdapter.run request without the AbortSignal (added in TS).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["prompt", "briefPath", "cwd", "outputSchema", "sandbox", "timeoutMs"],
+      "properties": {
+        "prompt": { "type": "string", "minLength": 1 },
+        "briefPath": { "type": "string", "minLength": 1 },
+        "cwd": { "type": "string", "minLength": 1 },
+        "outputSchema": {
+          "description": "Self-contained JSON Schema (local #/$defs refs only) the worker output must satisfy. It must be OpenAI strict-mode compatible: root type object, every object has additionalProperties false and lists every property in required (optional values are nullable instead), no free-form objects, no allOf/oneOf/not/if/then/else. Adapters reject a request whose schema has strictModeViolations (contracts/src/strict-output.ts); codex otherwise fails the call with HTTP 400 before any work (S1).",
+          "type": "object",
+          "tsType": "Record<string, unknown>"
+        },
+        "sandbox": { "$ref": "#/$defs/WorkerSandbox" },
+        "timeoutMs": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "WorkerUsage": {
+      "description": "C3 (S1). What the CLIs report. claude: result.usage and result.modelUsage (cache_read_input_tokens -> cachedInputTokens, thinking tokens -> reasoningTokens, total_cost_usd -> costUsd). codex: turn.completed.usage (cached_input_tokens, reasoning_output_tokens) and model from the session rollout turn_context. costUsd is claude's list-price estimate (costBasis list), not money spent.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["calls", "inputTokens", "outputTokens"],
+      "properties": {
+        "calls": { "type": "integer", "minimum": 0 },
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "cachedInputTokens": { "type": "integer", "minimum": 0 },
+        "reasoningTokens": { "type": "integer", "minimum": 0 },
+        "costUsd": { "type": "number", "minimum": 0 },
+        "model": { "type": "string", "minLength": 1 }
+      }
+    },
+    "WorkerRateLimit": {
+      "description": "C3 (S1). claude: the rate_limit_event of the stream-json output (status, resetsAt, rateLimitType -> window, unifiedWindows utilization x 100 -> usedPercent). codex: rate_limits in the session rollout (resets_at, window_minutes, used_percent), so the codex adapter does not pass --ephemeral. The engine waits without counting an attempt (C5) when status is not \"allowed\", until resetsAt. PROVISIONAL: only status \"allowed\" was observed; the shape of a rejected call is unknown.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "type": "string", "minLength": 1 },
+        "resetsAt": {
+          "description": "Epoch seconds when the window resets.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "window": {
+          "description": "Window name as reported, e.g. seven_day or 10080m.",
+          "type": "string",
+          "minLength": 1
+        },
+        "usedPercent": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "WorkerRunResult": {
+      "description": "C3 run result. A failure is thrown, never returned: claude exit 0 with is_error true, and codex error or turn.failed events, are failures (S1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["output", "usage"],
+      "properties": {
+        "output": { "$ref": "common.schema.json#/$defs/JsonValue" },
+        "usage": { "$ref": "#/$defs/WorkerUsage" },
+        "rateLimit": { "$ref": "#/$defs/WorkerRateLimit" }
+      }
+    }
+  }
+}

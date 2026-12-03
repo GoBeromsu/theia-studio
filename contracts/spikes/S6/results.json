@@ -1,0 +1,67 @@
+{
+  "machine": {
+    "cpu": "Apple M3 Max",
+    "cores": 14,
+    "ram_gb": 36,
+    "node": "v24.22.3",
+    "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers"
+  },
+  "hyperframes": "0.9.42",
+  "single": {
+    "lower_third": {
+      "size": "960x172",
+      "frames": 120,
+      "wall_ms": {
+        "n": 3,
+        "min": 5824,
+        "median": 6011,
+        "max": 6316
+      },
+      "deterministic": true,
+      "asset_kb": 9707
+    },
+    "keyword_pop": {
+      "size": "730x216",
+      "frames": 120,
+      "wall_ms": {
+        "n": 3,
+        "min": 6153,
+        "median": 6212,
+        "max": 6835
+      },
+      "deterministic": true,
+      "asset_kb": 13608
+    },
+    "callout": {
+      "size": "730x216",
+      "frames": 120,
+      "wall_ms": {
+        "n": 3,
+        "min": 5313,
+        "median": 5613,
+        "max": 6418
+      },
+      "deterministic": true,
+      "asset_kb": 8939
+    }
+  },
+  "six_renders_wall_ms": {
+    "concurrency_1": 35392,
+    "concurrency_2": 33443,
+    "concurrency_3": 32379,
+    "concurrency_6": 32558
+  },
+  "motion_card": {
+    "segments": 3,
+    "candidates": 6,
+    "wall_ms": 32343,
+    "same_inputs_again_ms": 147
+  },
+  "composite": {
+    "render_proxy_10s_ms": 2012,
+    "frames": [
+      "media/s6/composite/frame-1.5s.png (no overlay)",
+      "media/s6/composite/frame-5s.png (overlay)"
+    ]
+  }
+}

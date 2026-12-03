@@ -1,0 +1,10 @@
+{
+  "schema": "tool.detect-pauses.out/1",
+  "silences": [
+    { "start_ms": 4200, "end_ms": 5100 },
+    { "start_ms": 12400, "end_ms": 13050 }
+  ],
+  "fillers": [
+    { "start_ms": 2310, "end_ms": 2520, "text": "um" }
+  ]
+}

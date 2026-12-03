@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/events/attempt.usage.schema.json",
+  "title": "SseAttemptUsage",
+  "description": "C7 SSE event sse-attempt.usage/1. Worker usage after a call; order and video totals drive budget alarms (C11). Common header {type, video_id, at, seq}; payload fields sit next to the header.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "video_id",
+    "at",
+    "seq",
+    "card",
+    "attempt",
+    "order_id",
+    "calls",
+    "wait_ms",
+    "order_calls",
+    "video_calls"
+  ],
+  "properties": {
+    "type": {
+      "const": "attempt.usage"
+    },
+    "video_id": {
+      "$ref": "../common.schema.json#/$defs/VideoId"
+    },
+    "at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Server-wide monotonic sequence; also the SSE id used for Last-Event-ID replay."
+    },
+    "card": {
+      "$ref": "../common.schema.json#/$defs/CardName"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "order_id": {
+      "$ref": "../common.schema.json#/$defs/EntityId"
+    },
+    "calls": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "wait_ms": {
+      "$ref": "../common.schema.json#/$defs/Milliseconds"
+    },
+    "order_calls": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "video_calls": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "input_tokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "output_tokens": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

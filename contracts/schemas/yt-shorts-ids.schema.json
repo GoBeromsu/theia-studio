@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/yt-shorts-ids.schema.json",
+  "title": "YtShortsIdsFile",
+  "description": "yt-shorts-ids/1 (WS4b): the role file of yt.shorts_ids, one private upload per shorts window. file_sha256 equals the shorts-files/1 file.sha256 of the same window; an unchanged file keeps its YouTube id (no new videos.insert).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "shorts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "yt-shorts-ids/1"
+    },
+    "shorts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "window_id",
+          "youtube_video_id",
+          "file_sha256"
+        ],
+        "properties": {
+          "window_id": {
+            "type": "string",
+            "pattern": "^sw_[0-9]+$"
+          },
+          "youtube_video_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{11}$"
+          },
+          "file_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

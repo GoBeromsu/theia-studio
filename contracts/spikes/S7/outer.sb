@@ -1,0 +1,6 @@
+; Outer sandbox-exec profile tried around the whole worker CLI process (S7).
+; Allows everything except reading the fake secrets folder and the keychain folder.
+(version 1)
+(allow default)
+(deny file-read* file-write* (subpath "/private/tmp/s1s7/secrets"))
+(deny file-read* file-write* (subpath (string-append (param "HOME") "/Library/Keychains")))

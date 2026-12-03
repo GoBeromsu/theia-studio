@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/yt-listing.schema.json",
+  "title": "YtListingFile",
+  "description": "yt-listing/1 (change 006): the role file of yt.listing, written by listing after it applied title, description, tags, localizations, thumbnail and caption tracks. digest_input is the bundle-digest-input/1 object with shorts = [] (listing does not receive the shorts roles); WS5a fills shorts from shorts-meta/1 + shorts-files/1 (joined by window_id) and builds the ApprovalBundle and the digest from these three role files only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "youtube_video_id", "digest_input", "final_video", "thumbnails"],
+  "properties": {
+    "schema": { "const": "yt-listing/1" },
+    "youtube_video_id": { "$ref": "common.schema.json#/$defs/YouTubeVideoId" },
+    "digest_input": { "$ref": "bundle-digest-input.schema.json" },
+    "final_video": { "$ref": "api/publishing.schema.json#/$defs/ApprovalBundleFinalVideo" },
+    "thumbnails": { "type": "array", "minItems": 1, "items": { "$ref": "api/publishing.schema.json#/$defs/ApprovalBundleThumbnail" } }
+  }
+}

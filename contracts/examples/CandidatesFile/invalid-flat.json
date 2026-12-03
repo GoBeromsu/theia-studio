@@ -1,0 +1,6 @@
+{
+  "schema": "candidates/1",
+  "card": "thumbnail",
+  "candidates": [{ "slot": "thumbnail.pick", "candidate_id": "thumb-1", "label": "Close-up", "path": "cards/thumbnail/thumb-1.jpg", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }],
+  "payload": null
+}

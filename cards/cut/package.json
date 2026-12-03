@@ -1,0 +1,21 @@
+{
+  "name": "@studio/card-cut",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WS4a cut card (C8 CardRunner, C11): transcript.raw, pause and filler candidates, worker cut decisions, owner edits (restore, rerequest), edl.base and audio.preview.",
+  "exports": {
+    ".": "./run.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@studio/workers-fake": "workspace:*",
+    "vitest": "^5.1.0"
+  }
+}

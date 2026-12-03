@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/yt-published.schema.json",
+  "title": "YtPublishedFile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "video", "shorts", "pinned_comment", "studio", "stopped"],
+  "$defs": {
+    "PublishedVideo": {
+      "type": "object", "additionalProperties": false,
+      "required": ["youtube_video_id", "privacy"],
+      "properties": {
+        "youtube_video_id": { "$ref": "common.schema.json#/$defs/YouTubeVideoId" },
+        "privacy": { "anyOf": [{ "$ref": "common.schema.json#/$defs/PrivacyStatus" }, { "type": "null" }] }
+      }
+    }
+  },
+  "properties": {
+    "schema": { "const": "yt-published/1" },
+    "video": { "$ref": "#/$defs/PublishedVideo" },
+    "shorts": { "type": "array", "items": { "$ref": "#/$defs/PublishedVideo" } },
+    "pinned_comment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["text", "present", "pinned"],
+      "properties": {
+        "text": { "type": ["string", "null"] },
+        "present": { "type": "boolean" },
+        "pinned": { "type": ["boolean", "null"] }
+      }
+    },
+    "studio": {
+      "type": "array", "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["kind", "status", "readback", "instructions", "reverted_video_ids"],
+        "properties": {
+          "kind": { "enum": ["end_screen", "pin_comment", "related_video", "translated_thumbnail", "test_compare", "auto_dub_read", "auto_dub_change"] },
+          "status": { "enum": ["done", "fallback_done", "handed_to_owner", "refused", "owner"] },
+          "readback": { "$ref": "common.schema.json#/$defs/JsonValue" },
+          "instructions": { "type": ["string", "null"] },
+          "reverted_video_ids": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/YouTubeVideoId" } }
+        }
+      }
+    },
+    "stopped": { "type": ["string", "null"] }
+  }
+}

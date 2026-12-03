@@ -1,0 +1,8 @@
+{
+  "schema": "tool.probe.out/1",
+  "sha256": "d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3",
+  "duration_ms": 60033,
+  "container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "video": { "width": 1280, "height": 720, "fps": 49.869, "codec": "h264" },
+  "audio": { "sample_rate": 48000, "channels": 1, "codec": "aac" }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "publish.action",
+  "video_id": "vid_01JCZ0000000000000000000AB",
+  "at": "2026-11-14T01:00:00Z",
+  "seq": 1,
+  "action_id": "act_01JCZ000000000000000000001",
+  "kind": "insert_video",
+  "status": "pending"
+}

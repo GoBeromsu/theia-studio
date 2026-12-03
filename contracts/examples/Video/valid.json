@@ -1,0 +1,26 @@
+{
+  "id": "vid_01JCZ0000000000000000000AB",
+  "title": null,
+  "status": "awaiting_draft",
+  "source": {
+    "path": "~/Movies/rec.mov",
+    "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "created_at": "2026-11-14T01:00:00Z",
+  "current_order_id": "ord_01JCZ000000000000000000001",
+  "draft_gate": {
+    "state": "counting",
+    "started_at": "2026-11-14T01:00:00Z",
+    "deadline_at": "2026-11-14T03:00:00Z",
+    "remaining_ms": 7200000,
+    "timeout_ms": 7200000,
+    "opened_at": null,
+    "opened_by": null
+  },
+  "approval_gate": "waiting",
+  "calls": {
+    "order": 12,
+    "video": 12
+  },
+  "transcribe_language": "en"
+}

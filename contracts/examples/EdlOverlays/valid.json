@@ -1,0 +1,35 @@
+{
+  "schema": "edl-overlays/1",
+  "segments": [
+    {
+      "seg": 0,
+      "start_ms": 5000,
+      "end_ms": 9000,
+      "box": {
+        "x": 0.6,
+        "y": 0.1,
+        "w": 0.35,
+        "h": 0.2
+      },
+      "reason": "숫자 강조",
+      "candidates": [
+        {
+          "candidate_id": "mc_0_a",
+          "label": "a",
+          "composition": {
+            "path": "cards/motion/seg-0-a.html",
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        {
+          "candidate_id": "mc_0_b",
+          "label": "b",
+          "composition": {
+            "path": "cards/motion/seg-0-b.html",
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        }
+      ]
+    }
+  ]
+}

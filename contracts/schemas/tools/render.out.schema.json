@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/render.out.schema.json",
+  "title": "ToolRenderOut",
+  "description": "C9 media tool `render` output (--out out.json). Render edl.resolved with ffmpeg (-map_metadata -1 -fflags +bitexact). mode proxy = 960px fast encode (assemble), final = full quality (render). Same input gives the same bytes. Invoked as `uv run --directory tools/media studio-tool render --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "video",
+    "duration_ms",
+    "width",
+    "height",
+    "integrated_lufs",
+    "frame_count"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.render.out/1"
+    },
+    "video": {
+      "$ref": "../common.schema.json#/$defs/FileRef"
+    },
+    "duration_ms": {
+      "$ref": "../common.schema.json#/$defs/Milliseconds"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "integrated_lufs": {
+      "type": "number"
+    },
+    "frame_count": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

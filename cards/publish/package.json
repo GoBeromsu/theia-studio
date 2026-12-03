@@ -1,0 +1,22 @@
+{
+  "name": "@studio/card-publish",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "publish card (C8 CardRunner, C11, WS5b): approval-gated Studio steps then public, with readbacks.",
+  "exports": {
+    ".": "./run.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*",
+    "@studio/youtube": "workspace:*"
+  },
+  "devDependencies": {
+    "@studio/workers-fake": "workspace:*",
+    "vitest": "^5.1.0"
+  }
+}

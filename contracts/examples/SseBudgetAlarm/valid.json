@@ -1,0 +1,9 @@
+{
+  "type": "budget.alarm",
+  "video_id": "vid_01JCZ0000000000000000000AB",
+  "at": "2026-11-14T01:00:00Z",
+  "seq": 1,
+  "order_id": "ord_01JCZ000000000000000000001",
+  "calls": 30,
+  "threshold": 30
+}

@@ -1,0 +1,6 @@
+{
+  "integrated_lufs": -14,
+  "lra": 6.2,
+  "schema": "tool.loudness-measure.out/1",
+  "true_peak_dbtp": -1.6
+}

@@ -1,0 +1,35 @@
+{
+  "output": {
+    "shorts": [
+      {
+        "description": "The opening of the studio loop.",
+        "end_ms": 0,
+        "start_ms": 0,
+        "tags": [
+          "agent studio",
+          "editing"
+        ],
+        "title": "One recording, one loop (opening)",
+        "window_id": "sw_1"
+      },
+      {
+        "description": "The part the owner picked.",
+        "end_ms": 35000,
+        "start_ms": 20000,
+        "tags": [
+          "agent studio",
+          "editing"
+        ],
+        "title": "One recording, one loop (the owner's pick)",
+        "window_id": null
+      }
+    ]
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1900,
+    "model": "fake",
+    "outputTokens": 170
+  }
+}

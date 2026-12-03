@@ -1,0 +1,13 @@
+{
+  "output": {
+    "corrections": [],
+    "summary": "Spelling and punctuation checked; cue count and timing unchanged."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/shorts-windows.schema.json",
+  "title": "ShortsWindowsFile",
+  "description": "shorts-windows/1 (WS4b): the role file of shorts.windows. Windows are ranges of video.final (the edited timeline). inputs pins the sha256 of the three roles the windows depend on (C11 depends_on), so a run whose inputs are unchanged reuses the windows and their files (shorts window reuse, plan 9.3 R2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "inputs",
+    "windows"
+  ],
+  "properties": {
+    "schema": {
+      "const": "shorts-windows/1"
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "video_final",
+        "edl_base",
+        "edl_captions"
+      ],
+      "properties": {
+        "video_final": {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        "edl_base": {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        "edl_captions": {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        }
+      }
+    },
+    "windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "start_ms",
+          "end_ms",
+          "hook",
+          "score",
+          "origin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^sw_[0-9]+$"
+          },
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_ms": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "hook": {
+            "type": "string"
+          },
+          "score": {
+            "description": "edl.base shorts score; null for a window the worker chose on a re-order.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "origin": {
+            "description": "edl.base: an edl.base shorts candidate; reorder: chosen by the worker on a shorts re-order.",
+            "type": "string",
+            "enum": [
+              "edl.base",
+              "reorder"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

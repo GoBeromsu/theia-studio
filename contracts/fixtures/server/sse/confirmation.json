@@ -1,0 +1,27 @@
+{
+  "description": "V3 asks to change auto-dub (a new pending confirmation), then the existing V1 delete_reupload confirmation is declined elsewhere.",
+  "schema": "fake-sse-script/1",
+  "steps": [
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "confirmation_id": "conf_01JW0B00000000000000000002",
+        "kind": "auto_dub_change",
+        "type": "confirmation.created",
+        "video_id": "vid_01JW0B00000000000000000002"
+      }
+    },
+    {
+      "delay_ms": 200,
+      "event": {
+        "at": "2026-11-14T10:32:00Z",
+        "confirmation_id": "conf_01JW0B00000000000000000001",
+        "kind": "delete_reupload",
+        "result": "declined",
+        "type": "confirmation.resolved",
+        "video_id": "vid_01JW0B00000000000000000000"
+      }
+    }
+  ]
+}

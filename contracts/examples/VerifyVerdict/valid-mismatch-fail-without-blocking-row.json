@@ -1,0 +1,19 @@
+{
+  "schema": "verify-verdict/1",
+  "verdict": "fail",
+  "rows": [
+    {
+      "id": "cap.timing",
+      "pass": false,
+      "severity": "minor",
+      "detail": "cue 12 ends 40 ms late",
+      "evidence": "cards/captions/checks.json#/rows/3"
+    }
+  ],
+  "fix_list": [],
+  "hard_blockers": [],
+  "verifier": {
+    "adapter": "codex-cli",
+    "model": "gpt-5"
+  }
+}

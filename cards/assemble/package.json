@@ -1,0 +1,21 @@
+{
+  "name": "@studio/card-assemble",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WS4a assemble card (C8 CardRunner, C11): deterministic merge into edl.resolved with the owner's selections and the 960px proxy.",
+  "exports": {
+    ".": "./run.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@studio/workers-fake": "workspace:*",
+    "vitest": "^5.1.0"
+  }
+}

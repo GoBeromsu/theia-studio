@@ -1,0 +1,63 @@
+/* Clip inspector: collapsible sections, channel strip, meters, EQ curve, looks and scopes. Tokens only.
+ * Traces: the spectrum and EQ use the accent; the RGB parade uses danger / ok / accent as red / green / blue. */
+.ed-app .ed-insp{display:flex;flex-direction:column;min-width:0;min-height:0;overflow-y:auto;flex:1}
+.ed-app .ed-insp-sec{display:flex;flex-direction:column;min-width:0;border-top:1px solid var(--c-line)}
+.ed-app .ed-insp-head{display:flex;align-items:center;gap:4px;height:var(--h-head,34px);padding:0 6px;flex:none}
+.ed-app .ed-insp-body{display:flex;flex-direction:column;gap:10px;min-width:0;padding:2px 10px 12px}
+.ed-app .ed-insp-body .ed-frame{padding:0;border:0}
+.ed-app .ed-strip,.ed-app .ed-color{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ed-app .ed-strip-top{display:flex;align-items:center;gap:4px;min-width:0}
+.ed-app .ed-strip-stage{display:flex;flex-direction:column;gap:4px;min-width:0;padding-top:8px;border-top:1px solid var(--c-line)}
+.ed-app .ed-strip>.ed-strip-stage:first-child,.ed-app .ed-color>.ed-strip-stage:first-child{padding-top:0;border-top:0}
+.ed-app .ed-strip-head{display:flex;align-items:center;gap:8px;min-height:var(--h-ctl);color:var(--c-text);font-size:var(--fs-2,12px)}
+.ed-app .ed-strip-stage[data-on=false] .ed-param,.ed-app .ed-strip-stage[data-on=false] .ed-eq-box{opacity:.55}
+.ed-app .ed-strip-note{color:var(--c-text-3);font-size:var(--fs-1)}
+.ed-app .ed-strip-head .ed-audio-value{margin-left:auto}
+.ed-app .ed-param{display:grid;grid-template-columns:4.25rem minmax(0,1fr) 3.25rem 1.5rem;align-items:center;gap:6px;height:var(--h-ctl)}
+.ed-app .ed-param-label{color:var(--c-text-2);font-size:var(--fs-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed-app .ed-param-unit{color:var(--c-text-3);font-size:var(--fs-1);white-space:nowrap}
+.ed-app .ed-param[data-disabled] .ed-param-label{color:var(--c-text-3)}
+
+.ed-app .ed-eq-box,.ed-app .ed-spectrum{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ed-app .ed-eq{display:block;width:100%;height:64px;border-radius:var(--r-1);background:var(--c-field)}
+.ed-app .ed-eq-grid{stroke:var(--c-line);stroke-width:1;vector-effect:non-scaling-stroke}
+.ed-app .ed-eq-line{fill:none;stroke:var(--c-accent);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.ed-app .ed-eq-fill{fill:var(--c-accent-wash);stroke:none}
+.ed-app .ed-freq-axis{position:relative;height:12px;color:var(--c-text-3);font-size:var(--fs-1);line-height:12px}
+.ed-app .ed-freq-axis span{position:absolute;transform:translateX(-50%)}
+.ed-app .ed-spectrum canvas{display:block;width:100%;height:64px;border-radius:var(--r-1);background:var(--c-field)}
+
+.ed-app .ed-meters{display:flex;flex-direction:column;gap:6px;min-width:0;padding-top:8px;border-top:1px solid var(--c-line)}
+.ed-app .ed-meter-rows{display:flex;flex-direction:column;gap:3px}
+.ed-app .ed-meter-row{display:grid;grid-template-columns:10px minmax(0,1fr);align-items:center;gap:6px;color:var(--c-text-3);font-size:var(--fs-1);line-height:1}
+.ed-app .ed-meter{position:relative;height:6px;border-radius:3px;background:var(--c-field);overflow:hidden}
+.ed-app .ed-meter i{position:absolute;inset:0;clip-path:inset(0 100% 0 0);background:linear-gradient(90deg,var(--c-ok) 0 80%,var(--c-warn) 80% 95%,var(--c-danger) 95%)}
+.ed-app .ed-meter b{position:absolute;top:0;bottom:0;width:2px;margin-left:-2px;opacity:0;background:var(--c-text)}
+.ed-app .ed-meter b[data-over=true]{background:var(--c-danger)}
+.ed-app .ed-meter-reads{display:flex;justify-content:space-between;gap:8px}
+.ed-app .ed-meter-read{display:inline-flex;align-items:baseline;gap:4px;color:var(--c-text-3);font-size:var(--fs-1)}
+.ed-app .ed-meter-read output{min-width:2.4em;color:var(--c-text);font-size:var(--fs-2,12px);text-align:right}
+.ed-app .ed-meters[data-live=false] output{color:var(--c-text-3)}
+.ed-app .ed-gr{display:grid;grid-template-columns:4.25rem minmax(0,1fr) 3.25rem 1.5rem;align-items:center;gap:6px;height:var(--h-ctl);color:var(--c-text-3);font-size:var(--fs-1)}
+.ed-app .ed-gr>span:first-child{color:var(--c-text-2)}
+.ed-app .ed-gr output{color:var(--c-text);text-align:right;padding-right:5px}
+.ed-app .ed-gr-bar{position:relative;height:6px;border-radius:3px;background:var(--c-field);overflow:hidden}
+.ed-app .ed-gr-bar i{position:absolute;top:0;right:0;bottom:0;width:0;background:var(--c-warn)}
+
+.ed-app .ed-looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ed-app .ed-looks-defs{position:absolute;width:0;height:0}
+.ed-app .ed-look{display:block;min-width:0;cursor:pointer}
+.ed-app .ed-look-in{display:flex;flex-direction:column;gap:3px;min-width:0;padding:3px;border:1px solid transparent;border-radius:var(--r-2);color:var(--c-text-2);font-size:var(--fs-1)}
+.ed-app .ed-look:hover .ed-look-in{background:var(--c-raise)}
+.ed-app .ed-look[aria-checked=true] .ed-look-in{border-color:var(--c-accent);color:var(--c-text)}
+.ed-app .ed-look:disabled{opacity:.4;cursor:default}
+.ed-app .ed-look:focus-visible{outline:1px solid var(--c-accent);outline-offset:1px}
+.ed-app .ed-look canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:var(--r-1);background:var(--c-field)}
+.ed-app .ed-look-in>span{overflow:hidden;line-height:14px;text-overflow:ellipsis;white-space:nowrap}
+
+.ed-app .ed-scopes{display:flex;flex-direction:column;gap:4px;min-width:0;padding-top:8px;border-top:1px solid var(--c-line)}
+.ed-app .ed-scope-tabs{display:flex;gap:2px;min-width:0}
+.ed-app .ed-scope{display:block;width:100%;aspect-ratio:2/1;border-radius:var(--r-1);background:var(--c-field)}
+@media (max-width:480px){.ed-app .ed-param,.ed-app .ed-gr{grid-template-columns:3.75rem minmax(0,1fr) 3rem 1.25rem}}
+/* A teaching tip never takes a click meant for the control under it. */
+.ed-app [data-radix-popper-content-wrapper]:has([data-ui=teach]){pointer-events:none}

@@ -1,0 +1,25 @@
+{
+  "name": "@studio/motion-tool",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WS4b motion tool: `node tools/motion/src/cli.ts render --in in.json --out out.json` renders a motion-composition/1 with HyperFrames (Apache-2.0) into an overlay asset. C9 conventions: exit 0 success, 2 check failed, 1 error; tool-done/1 .done marker; STUDIO_TOOLS=fixture|real.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "studio-motion": "./src/cli.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*",
+    "hyperframes": "0.9.42",
+    "ajv": "^8.20.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0"
+  }
+}

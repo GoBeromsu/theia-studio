@@ -1,0 +1,88 @@
+/* Cut desk: transcript rows only (the range header is utilities on kit controls). Tokens only. */
+.ed-app .cd-num {
+  font-variant-numeric: tabular-nums;
+}
+.ed-app .cd-lines {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-line-2) transparent;
+}
+.ed-app .cd-lines:focus-visible {
+  outline: 1px solid var(--c-accent);
+  outline-offset: -1px;
+}
+.ed-app .cd-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-right: 6px;
+  border-bottom: 1px solid var(--c-line);
+}
+.ed-app .cd-line:hover,
+.ed-app .cd-line:focus-within,
+.ed-app .cd-line.active {
+  background: var(--c-raise);
+}
+.ed-app .cd-line.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--c-accent);
+}
+.ed-app .cd-line.picked {
+  outline: 1.5px solid var(--c-text);
+  outline-offset: -1.5px;
+}
+.ed-app .cd-seek {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  height: auto;
+  min-height: 30px;
+  padding: 6px 4px 6px 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ed-app .cd-seek:focus-visible {
+  outline: 1px solid var(--c-accent);
+  outline-offset: -1px;
+}
+.ed-app .cd-seek time {
+  flex: none;
+  color: var(--c-text-2);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+}
+.ed-app .cd-seek span {
+  overflow-wrap: anywhere;
+}
+/* The row action shows on hover/focus and when picked; touch has no hover, so it stays visible there. */
+.ed-app .cd-pick {
+  opacity: 0;
+}
+.ed-app .cd-line:hover .cd-pick,
+.ed-app .cd-line:focus-within .cd-pick,
+.ed-app .cd-line.picked .cd-pick {
+  opacity: 1;
+}
+@media (hover: none) {
+  .ed-app .cd-pick {
+    opacity: 1;
+  }
+}

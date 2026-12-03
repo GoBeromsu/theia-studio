@@ -1,0 +1,9 @@
+{
+  "cards": {},
+  "defaults": {
+    "verify": "verify-pass.json",
+    "work": "work-{card}.json"
+  },
+  "description": "Every work call returns work-<card>.json and every verification passes.",
+  "schema": "fake-worker-script/1"
+}

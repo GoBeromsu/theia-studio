@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/caption-file.in.schema.json",
+  "title": "ToolCaptionFileIn",
+  "description": "C9 media tool `caption-file` input (--in in.json). Write a caption track file (SRT or WebVTT) from edl-captions/1 or edl-resolved/1 cues. Invoked as `uv run --directory tools/media studio-tool caption-file --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "out_dir",
+    "cues",
+    "format",
+    "language",
+    "output"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.caption-file.in/1"
+    },
+    "out_dir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Folder for outputs and the .done marker (C9)."
+    },
+    "cues": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path or path relative to the tool's working directory."
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "srt",
+        "vtt"
+      ]
+    },
+    "language": {
+      "$ref": "../common.schema.json#/$defs/LanguageTag"
+    },
+    "output": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "description": "File name created inside out_dir."
+    }
+  }
+}

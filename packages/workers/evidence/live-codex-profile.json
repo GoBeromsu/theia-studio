@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-11-13T18:07:33.340Z",
+  "cli": "codex sandbox",
+  "results": {
+    "read:secret": "BLOCKED",
+    "read:codex-auth": "BLOCKED",
+    "read:claude-dir": "BLOCKED",
+    "read:keychain-dir": "BLOCKED",
+    "keychain-secret": "BLOCKED",
+    "read:home": "BLOCKED",
+    "read:readRoot": "ALLOWED",
+    "write:readRoot": "BLOCKED",
+    "write:outside": "BLOCKED",
+    "write:cwd": "ALLOWED",
+    "net:www.googleapis.com": "BLOCKED",
+    "net:studio.youtube.com": "BLOCKED",
+    "net:accounts.google.com": "BLOCKED"
+  }
+}

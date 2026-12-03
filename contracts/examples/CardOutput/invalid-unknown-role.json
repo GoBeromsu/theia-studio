@@ -1,0 +1,41 @@
+{
+  "schema": "card-output/1",
+  "video_id": "vid_01JCZ0000000000000000000AB",
+  "card": "cut",
+  "attempt": 2,
+  "status": "passed",
+  "outputs": [
+    {
+      "role": "edl.json",
+      "path": "cards/cut/edl.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "checks": {
+    "machine": "cards/cut/checks.json",
+    "verdict": "cards/cut/verdict.json"
+  },
+  "defaults_taken": [
+    {
+      "key": "cut.cold_open",
+      "value": "auto",
+      "reason": "주문에 지정 없음"
+    }
+  ],
+  "hard_blockers": [
+    {
+      "id": "hb_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "scope": "privacy",
+      "rule": "privacy.face",
+      "target": {
+        "role": "transcript.final",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "detail": "A bystander's face is visible at 00:41."
+    }
+  ],
+  "usage": {
+    "calls": 2,
+    "wait_ms": 0
+  }
+}

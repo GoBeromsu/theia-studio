@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/extract-frames.in.schema.json",
+  "title": "ToolExtractFramesIn",
+  "description": "C9 media tool `extract-frames` input (--in in.json). Extract still frames (thumbnail candidates, review evidence). Invoked as `uv run --directory tools/media studio-tool extract-frames --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "out_dir",
+    "video",
+    "at_ms",
+    "width"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.extract-frames.in/1"
+    },
+    "out_dir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Folder for outputs and the .done marker (C9)."
+    },
+    "video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path or path relative to the tool's working directory."
+    },
+    "at_ms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "../common.schema.json#/$defs/Milliseconds"
+      }
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 16
+    },
+    "text": {
+      "type": "array",
+      "description": "Optional text per at_ms entry; must have the same length as at_ms (mismatch exits 1). Strings are drawn bold, white with dark outline, centred in the bottom third, wrapped to at most two lines without clipping; null leaves the frame bare.",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    }
+  }
+}

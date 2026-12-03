@@ -1,0 +1,21 @@
+{
+  "name": "@studio/card-listing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "listing card (C8 CardRunner, C11, WS5b): listing, thumbnail and captions while private; writes yt-listing/1.",
+  "exports": {
+    ".": "./run.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@studio/workers-fake": "workspace:*",
+    "vitest": "^5.1.0"
+  }
+}

@@ -1,0 +1,13 @@
+[project]
+name = "studio-contracts"
+version = "1.0.0"
+description = "Generated Pydantic models for the youtube-agent-studio contracts (C1-C13). Do not edit by hand; run `pnpm gen`."
+requires-python = ">=3.12,<3.13"
+dependencies = ["pydantic>=2.9,<3"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["gen/py/studio_contracts"]

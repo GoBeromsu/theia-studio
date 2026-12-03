@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/edl-overlays.schema.json",
+  "title": "EdlOverlays",
+  "description": "C2 edl-overlays/1, written only by the motion card (role edl.overlays). One entry per recommended segment n with at least 2 candidates (AC23); selection slot motion.seg.<n> picks one or null (exclude). A segment re-request (POST /cards/:id/reorder with segments) regenerates only the requested segments; other segments are copied byte for byte.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "segments"],
+  "properties": {
+    "schema": { "const": "edl-overlays/1" },
+    "segments": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/OverlaySegment" }
+    }
+  },
+  "$defs": {
+    "OverlayBox": {
+      "description": "Normalized placement (0..1 of frame width/height).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "w", "h"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+      }
+    },
+    "OverlayCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_id", "label", "composition"],
+      "properties": {
+        "candidate_id": { "type": "string", "pattern": "^mc_[0-9]+_[a-z0-9]+$" },
+        "label": { "type": "string" },
+        "composition": {
+          "description": "motion-composition/1 file (MotionComposition), with the rendered overlay asset and preview.",
+          "$ref": "common.schema.json#/$defs/FileRef"
+        }
+      }
+    },
+    "OverlaySegment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seg", "start_ms", "end_ms", "box", "reason", "candidates"],
+      "properties": {
+        "seg": { "type": "integer", "minimum": 0 },
+        "start_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "end_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "box": { "$ref": "#/$defs/OverlayBox" },
+        "reason": { "type": "string" },
+        "candidates": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/$defs/OverlayCandidate" }
+        }
+      }
+    }
+  }
+}

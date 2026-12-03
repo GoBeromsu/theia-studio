@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/events/confirmation.resolved.schema.json",
+  "title": "SseConfirmationResolved",
+  "description": "C7 SSE event sse-confirmation.resolved/1. The owner accepted or declined a confirmation. Common header {type, video_id, at, seq}; payload fields sit next to the header.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "video_id",
+    "at",
+    "seq",
+    "confirmation_id",
+    "kind",
+    "result"
+  ],
+  "properties": {
+    "type": {
+      "const": "confirmation.resolved"
+    },
+    "video_id": {
+      "$ref": "../common.schema.json#/$defs/VideoId"
+    },
+    "at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Server-wide monotonic sequence; also the SSE id used for Last-Event-ID replay."
+    },
+    "confirmation_id": {
+      "$ref": "../common.schema.json#/$defs/EntityId"
+    },
+    "kind": {
+      "$ref": "../common.schema.json#/$defs/ConfirmationKind"
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "accepted",
+        "declined"
+      ]
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/events/blocker.created.schema.json",
+  "title": "SseBlockerCreated",
+  "description": "C7 SSE event sse-blocker.created/1. A hard blocker appeared on a card's latest attempt; for privacy/credential/policy the web app raises a browser notification and shows yes/no buttons (C6). Common header {type, video_id, at, seq}; payload fields sit next to the header.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "video_id",
+    "at",
+    "seq",
+    "blocker_id",
+    "card",
+    "scope",
+    "target",
+    "detail"
+  ],
+  "properties": {
+    "type": {
+      "const": "blocker.created"
+    },
+    "video_id": {
+      "$ref": "../common.schema.json#/$defs/VideoId"
+    },
+    "at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Server-wide monotonic sequence; also the SSE id used for Last-Event-ID replay."
+    },
+    "blocker_id": {
+      "type": "string",
+      "pattern": "^hb_[0-9a-f]{64}$"
+    },
+    "card": {
+      "$ref": "../common.schema.json#/$defs/CardName"
+    },
+    "scope": {
+      "$ref": "../common.schema.json#/$defs/HardBlockerScope"
+    },
+    "target": {
+      "$ref": "../common.schema.json#/$defs/RoleRef"
+    },
+    "detail": {
+      "type": "string"
+    }
+  }
+}

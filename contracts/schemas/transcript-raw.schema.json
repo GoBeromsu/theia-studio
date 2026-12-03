@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/transcript-raw.schema.json",
+  "title": "TranscriptRaw",
+  "description": "transcript-raw/1, written only by the cut card (role transcript.raw): the C9 transcribe output on the source timeline, in the video's language (never auto-detected), with the pinned transcribe versions. Its words array is the detect-pauses words input.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "language",
+    "versions",
+    "words",
+    "segments",
+    "resplits"
+  ],
+  "properties": {
+    "schema": {
+      "const": "transcript-raw/1"
+    },
+    "language": {
+      "$ref": "common.schema.json#/$defs/LanguageTag"
+    },
+    "versions": {
+      "$ref": "tools/transcribe.in.schema.json#/$defs/TranscribeVersions"
+    },
+    "words": {
+      "type": "array",
+      "items": {
+        "$ref": "tools/transcribe.out.schema.json#/$defs/TranscribeWord"
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "$ref": "tools/transcribe.out.schema.json#/$defs/TranscribeSegment"
+      }
+    },
+    "resplits": {
+      "description": "The transcribe tool's re-split repetition loops (change 019).",
+      "type": "array",
+      "items": {
+        "$ref": "tools/transcribe.out.schema.json#/$defs/TranscribeResplit"
+      }
+    }
+  }
+}

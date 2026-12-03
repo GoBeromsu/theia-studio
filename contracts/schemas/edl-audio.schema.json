@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/edl-audio.schema.json",
+  "title": "EdlAudio",
+  "description": "C2 edl-audio/1, written only by the audio card (role edl.audio). Loudness target, denoise and ducking ranges on the edited timeline.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "loudness", "denoise", "ducking", "bgm"],
+  "properties": {
+    "schema": { "const": "edl-audio/1" },
+    "loudness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_lufs", "measured_lufs", "true_peak_dbtp"],
+      "properties": {
+        "target_lufs": { "type": "number", "minimum": -40, "maximum": 0 },
+        "measured_lufs": {
+          "description": "Integrated loudness of audio.master after processing; must be within tolerance of target (AC24).",
+          "type": "number",
+          "maximum": 0
+        },
+        "true_peak_dbtp": { "type": "number", "maximum": 0 }
+      }
+    },
+    "denoise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strength"],
+      "properties": {
+        "strength": { "$ref": "common.schema.json#/$defs/DenoiseStrength" }
+      }
+    },
+    "ducking": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/EdlDuck" }
+    },
+    "bgm": { "$ref": "common.schema.json#/$defs/Bgm" }
+  },
+  "$defs": {
+    "EdlDuck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start_ms", "end_ms", "gain_db"],
+      "properties": {
+        "start_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "end_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "gain_db": { "type": "number", "maximum": 0 }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "blocker.created",
+  "video_id": "vid_01JCZ0000000000000000000AB",
+  "at": "2026-11-14T01:00:00Z",
+  "seq": 1,
+  "blocker_id": "hb_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "card": "review",
+  "scope": "privacy",
+  "target": {
+    "role": "transcript.final",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "detail": "A bystander's face is visible at 00:41."
+}

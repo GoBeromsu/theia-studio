@@ -1,0 +1,13 @@
+{
+  "schema": "candidates/1",
+  "card": "thumbnail",
+  "slots": [
+    {
+      "slot": "thumbnail.pick",
+      "candidates": [
+        { "candidate_id": "thumb-1", "label": "Close-up", "preview": { "path": "cards/thumbnail/thumb-1.jpg", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } }
+      ]
+    }
+  ],
+  "payload": null
+}

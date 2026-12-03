@@ -1,0 +1,16 @@
+{
+  "output": {
+    "bgm_gain_db": null,
+    "bgm_off": false,
+    "denoise_strength": "medium",
+    "loudness_target_lufs": -14,
+    "reason": "The owner correction asks for less background hiss: denoise one step stronger, loudness unchanged."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 600,
+    "model": "fake",
+    "outputTokens": 60
+  }
+}

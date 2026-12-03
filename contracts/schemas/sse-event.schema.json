@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/sse-event.schema.json",
+  "title": "SseEvent",
+  "description": "C7: any of the 12 SSE events sent on GET /events (event name = type, id = seq).",
+  "oneOf": [
+    {
+      "$ref": "events/card.state.schema.json"
+    },
+    {
+      "$ref": "events/card.log.schema.json"
+    },
+    {
+      "$ref": "events/attempt.usage.schema.json"
+    },
+    {
+      "$ref": "events/gate.state.schema.json"
+    },
+    {
+      "$ref": "events/draft.timer.schema.json"
+    },
+    {
+      "$ref": "events/confirmation.created.schema.json"
+    },
+    {
+      "$ref": "events/confirmation.resolved.schema.json"
+    },
+    {
+      "$ref": "events/blocker.created.schema.json"
+    },
+    {
+      "$ref": "events/blocker.decided.schema.json"
+    },
+    {
+      "$ref": "events/publish.action.schema.json"
+    },
+    {
+      "$ref": "events/insight.job.schema.json"
+    },
+    {
+      "$ref": "events/budget.alarm.schema.json"
+    }
+  ],
+  "$defs": {
+    "SseEventType": {
+      "description": "The 12 SSE event names (C7).",
+      "type": "string",
+      "enum": [
+        "card.state",
+        "card.log",
+        "attempt.usage",
+        "gate.state",
+        "draft.timer",
+        "confirmation.created",
+        "confirmation.resolved",
+        "blocker.created",
+        "blocker.decided",
+        "publish.action",
+        "insight.job",
+        "budget.alarm"
+      ]
+    }
+  }
+}

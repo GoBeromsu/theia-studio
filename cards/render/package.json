@@ -1,0 +1,21 @@
+{
+  "name": "@studio/card-render",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WS4a render card (C8 CardRunner, C11): video.final from edl.resolved, held to the proxy's duration, aspect and loudness (AC24).",
+  "exports": {
+    ".": "./run.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@studio/workers-fake": "workspace:*",
+    "vitest": "^5.1.0"
+  }
+}

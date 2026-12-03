@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/owner-default.schema.json",
+  "title": "OwnerDefault",
+  "description": "One owner default for a slot (C4 owner_defaults, written only by the engine). source=selection: copied from an approved video's selections (PublishingPort.onApprovalRecorded). source=diagnosis: from diagnosis_findings (insight.diagnosis_ready). For one slot the most recent row wins; C8 CardContext.ownerDefaults is the winning row per slot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["slot", "value", "source", "source_video_id", "rationale", "at"],
+  "properties": {
+    "slot": { "$ref": "common.schema.json#/$defs/DefaultKey" },
+    "value": { "$ref": "common.schema.json#/$defs/JsonValue" },
+    "source": { "type": "string", "enum": ["selection", "diagnosis"] },
+    "source_video_id": { "anyOf": [{ "$ref": "common.schema.json#/$defs/VideoId" }, { "type": "null" }] },
+    "rationale": { "type": "string" },
+    "at": { "$ref": "common.schema.json#/$defs/Timestamp" }
+  }
+}

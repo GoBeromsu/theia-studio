@@ -1,0 +1,14 @@
+{
+  "output": {
+    "findings": [],
+    "rows": [],
+    "summary": "Proxy, captions, thumbnails and metadata look consistent; nothing private, no credentials, no claimed music."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

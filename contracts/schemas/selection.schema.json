@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/selection.schema.json",
+  "title": "Selection",
+  "description": "An owner selection for one slot (C4 selections, C8 CardContext.selections, C7 PUT /videos/:id/selections). value is the chosen candidate id; null means exclude (빼기). Selections are hashed per slot into the input digest (C1).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["slot", "value"],
+  "properties": {
+    "slot": { "$ref": "common.schema.json#/$defs/SelectionSlot" },
+    "value": { "type": ["string", "null"] }
+  }
+}

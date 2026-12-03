@@ -1,0 +1,1625 @@
+/* Timeline: 30px flat toolbar, 24px ruler, lane headers, clips, playhead, In/Out range and guides.
+ * Colours, radii and type come from tokens.css; the --tl-* variables below are layout only. */
+.ed-timeline {
+  --tl-gutter: 92px;
+  --tl-ruler-h: 24px;
+  --tl-text-h: 28px;
+  --tl-video-h: 76px;
+  --tl-audio-h: 50px;
+  --tl-music-row-h: 40px;
+  --tl-graphic-step: 24px;
+  --tl-overlay-step: 30px;
+  --tl-overview-h: 10px;
+  container: ed-timeline / size;
+  contain-intrinsic-block-size: 245px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--c-panel);
+  color: var(--c-text);
+  color-scheme: dark;
+}
+.ed-timeline * {
+  box-sizing: border-box;
+}
+.ed-timeline svg {
+  display: block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.ed-tl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ed-timeline button:focus-visible,
+.ed-timeline input:focus-visible {
+  outline: 1.5px solid var(--c-accent);
+  outline-offset: -1.5px;
+}
+.ed-tl-lane,
+.ed-tl-ruler {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Toolbar ---------- */
+.ed-tl-toolbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 var(--h-head);
+  padding: 0 8px;
+  border-bottom: 1px solid var(--c-line);
+  background: var(--c-head);
+  white-space: nowrap;
+}
+.ed-tl-tools,
+.ed-tl-zoom,
+.ed-tl-group {
+  display: flex;
+  align-items: center;
+}
+/* The tool run scrolls sideways when the timeline is narrow (phones). */
+.ed-tl-tools {
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.ed-tl-tools::-webkit-scrollbar {
+  display: none;
+}
+.ed-tl-group {
+  flex: none;
+  gap: 2px;
+  scroll-snap-align: start;
+}
+.ed-tl-zoom {
+  flex: none;
+  gap: 2px;
+}
+.ed-timeline .ed-tl-divider {
+  flex: none;
+  width: 1px;
+  height: 14px;
+  margin: 0 6px;
+  background: var(--c-line-2);
+}
+.ed-timeline .ed-tl-zoom-slider {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 72px;
+  margin: 0 4px;
+}
+
+/* ---------- Work area: lane headers + scrolling plane ---------- */
+.ed-tl-work {
+  /* Optional lanes add their height through a variable that is 0 when the lane is absent. */
+  --tl-min-h: calc(var(--tl-overview-h) + var(--tl-ruler-h) + var(--tl-overlay-h, 0px) + var(--tl-graphic-h, 0px) + var(--tl-text-h) + var(--tl-video-h) + var(--tl-wave-h, 0px) + var(--tl-music-h, 0px) + 5px);
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-line-2) transparent;
+}
+.ed-tl-work[data-wave='true'] {
+  --tl-wave-h: var(--tl-audio-h);
+}
+/* G rows: 24px each, as many as overlapping graphics need. No height without graphics. */
+.ed-tl-work[data-graphics='true'] {
+  --tl-graphic-h: calc(var(--tl-graphic-rows) * var(--tl-graphic-step) + 4px);
+}
+.ed-tl-work[data-overlays] {
+  --tl-overlay-h: calc(var(--tl-overlay-rows) * var(--tl-overlay-step));
+}
+.ed-tl-overlay-row {
+  height: var(--tl-overlay-step);
+}
+.ed-tl-graphics-row {
+  height: var(--tl-graphic-h);
+}
+.ed-tl-text-row {
+  height: var(--tl-text-h);
+}
+.ed-tl-video-row {
+  height: var(--tl-video-h);
+}
+.ed-tl-music-row {
+  height: var(--tl-music-row-h);
+}
+.ed-tl-audio-row {
+  height: var(--tl-audio-h);
+}
+
+.ed-tl-gutter {
+  z-index: 2;
+  flex: 0 0 var(--tl-gutter);
+  width: var(--tl-gutter);
+  min-height: var(--tl-min-h);
+  border-right: 1px solid var(--c-line);
+  background: var(--c-panel);
+}
+.ed-tl-gutter-top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  height: calc(var(--tl-ruler-h) + var(--tl-overview-h));
+  background: var(--c-panel);
+  padding: 0 10px;
+  border-bottom: 1px solid var(--c-line);
+  color: var(--c-accent);
+  font-size: var(--fs-1);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ed-tl-gutter-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 4px 0 8px;
+  border-bottom: 1px solid var(--c-line);
+  white-space: nowrap;
+}
+.ed-tl-gutter-row b {
+  color: var(--c-text-2);
+  font-size: var(--fs-1);
+  font-weight: 600;
+}
+
+.ed-tl-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: var(--tl-min-h);
+}
+/* Overview: the whole sequence in 10px; the lighter window is what the lanes show and can be dragged. */
+.ed-tl-overview {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  flex: 0 0 var(--tl-overview-h);
+  overflow: hidden;
+  border-bottom: 1px solid var(--c-line);
+  background: var(--c-field);
+  cursor: grab;
+  touch-action: none;
+}
+.ed-tl-overview > span {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-right: 1px solid var(--c-field);
+  background: var(--c-line-2);
+}
+.ed-tl-overview > b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--c-accent);
+}
+.ed-tl-overview > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  min-width: 6px;
+  border: 1px solid var(--c-text-2);
+  border-radius: var(--r-1);
+  background: color-mix(in srgb, var(--c-text) 14%, transparent);
+}
+.ed-tl-overview:active {
+  cursor: grabbing;
+}
+.ed-tl-scroll {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: calc(var(--tl-min-h) - var(--tl-overview-h));
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-line-2) transparent;
+}
+.ed-tl-plane {
+  position: relative;
+  transform-origin: 0 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 100%;
+  min-height: 100%;
+  isolation: isolate;
+  background: var(--c-panel);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x;
+}
+.ed-tl-plane:focus {
+  outline: 0;
+}
+.ed-tl-ruler,
+.ed-tl-lane,
+.ed-tl-bed,
+.ed-tl-head-grab {
+  touch-action: none;
+}
+
+/* ---------- Ruler ---------- */
+/* Tick marks are two tiled 1px lines (major every label, minor every fifth); hard stops, not a visual gradient. */
+.ed-tl-ruler {
+  position: relative;
+  z-index: 4;
+  transform: translateY(var(--tl-vy, 0px));
+  flex: none;
+  height: var(--tl-ruler-h);
+  overflow: hidden;
+  border-bottom: 1px solid var(--c-line);
+  background-color: var(--c-panel);
+  background-image:
+    linear-gradient(to right, var(--c-line-2) 1px, transparent 1px),
+    linear-gradient(to right, var(--c-line-2) 1px, transparent 1px);
+  background-position: 0 bottom;
+  background-repeat: repeat-x;
+  background-size: var(--tl-tick) 7px, var(--tl-minor) 3px;
+  cursor: ew-resize;
+}
+.ed-tl-ruler > span {
+  position: absolute;
+  top: 3px;
+  padding-left: 5px;
+  color: var(--c-text-3);
+  font-size: var(--fs-1);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ---------- Lanes ---------- */
+.ed-tl-lane {
+  position: relative;
+  flex: none;
+  border-bottom: 1px solid var(--c-line);
+  cursor: crosshair;
+}
+.ed-tl-bed {
+  flex: 1;
+  min-height: 4px;
+  cursor: crosshair;
+}
+.ed-tl-empty {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--c-text-3);
+  font-size: var(--fs-2);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Video clip: filmstrip full height, name on a scrim at the top-left. The transparent right border is the 1px seam between neighbours. */
+.ed-tl-clip {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  min-width: 0;
+  overflow: hidden;
+  border-right: 1px solid transparent;
+  border-radius: var(--r-1);
+  background: var(--c-video-bg);
+  background-clip: padding-box;
+}
+.ed-tl-clip:hover {
+  z-index: 1;
+}
+.ed-tl-clip.ed-tl-clip-selected {
+  z-index: 2;
+}
+.ed-tl-clip-selected::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 1.5px solid var(--c-text);
+  border-radius: var(--r-1);
+  pointer-events: none;
+}
+.ed-timeline .ed-tl-shot {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--c-text);
+  text-align: left;
+  cursor: grab;
+}
+.ed-timeline .ed-tl-shot:active {
+  cursor: grabbing;
+}
+.ed-tl-clip-title {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 6px);
+  padding: 1px 5px;
+  border-radius: var(--r-1);
+  background: color-mix(in srgb, var(--c-gap) 64%, transparent);
+  color: var(--c-text);
+  font: 600 var(--fs-1)/1.3 var(--f-ui);
+}
+.ed-tl-clip-title > span,
+.ed-tl-caption span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ed-tl-frames {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.ed-tl-frames img {
+  position: absolute;
+  top: 0;
+  display: block;
+  max-width: none;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+}
+.ed-tl-moving {
+  opacity: .55;
+}
+
+/* Trim handles: a wider invisible hit strip; the 4px white bar shows on hover or selection only. */
+.ed-tl-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: min(7px, 20%);
+  touch-action: none;
+  cursor: ew-resize;
+}
+.ed-tl-handle-in {
+  left: 0;
+}
+.ed-tl-handle-out {
+  right: 0;
+}
+.ed-tl-handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: min(4px, 100%);
+  background: var(--c-text);
+  opacity: 0;
+}
+.ed-tl-handle-in::after {
+  left: 0;
+}
+.ed-tl-handle-out::after {
+  right: 0;
+}
+.ed-tl-clip:hover .ed-tl-handle::after,
+.ed-tl-clip-selected .ed-tl-handle::after {
+  opacity: 1;
+}
+
+/* Audio */
+.ed-tl-audio {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  overflow: hidden;
+  border-right: 1px solid transparent;
+  border-radius: var(--r-1);
+  background: var(--c-wave-bg);
+  background-clip: padding-box;
+  color: var(--tl-wave);
+  pointer-events: none;
+}
+.ed-timeline .ed-tl-wave {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ed-tl-muted .ed-tl-audio {
+  opacity: .4;
+}
+/* Per-clip audio: the waveform grows with the gain (clipped by the lane), a muted clip dims,
+ * fades are wedges as long as the fade itself. */
+.ed-timeline .ed-tl-audio .ed-tl-wave {
+  transform: scaleY(var(--tl-gain, 1));
+}
+.ed-tl-audio-muted {
+  opacity: .4;
+}
+.ed-tl-audio-tag {
+  display: none;
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  padding: 0 4px;
+  border-radius: var(--r-1);
+  background: var(--c-wave-bg);
+  color: var(--c-text);
+  font: 600 var(--fs-1)/1.4 var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ed-timeline .ed-tl-fade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  overflow: visible;
+}
+.ed-timeline .ed-tl-fade-out {
+  right: 0;
+  left: auto;
+}
+.ed-tl-fade polygon {
+  fill: color-mix(in srgb, var(--c-gap) 72%, transparent);
+}
+.ed-tl-fade path {
+  fill: none;
+  stroke: var(--c-text-2);
+  stroke-width: 1;
+}
+
+/* Caption */
+.ed-timeline .ed-tl-caption {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-right: 1px solid transparent;
+  border-radius: var(--r-1);
+  background: var(--tl-caption-bg);
+  background-clip: padding-box;
+  box-shadow: none;
+  color: var(--c-text);
+  font: 400 var(--fs-1)/1.3 var(--f-ui);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ed-timeline .ed-tl-caption:hover {
+  background-color: color-mix(in srgb, var(--tl-caption-bg) 86%, var(--c-text));
+}
+.ed-timeline .ed-tl-caption-selected {
+  z-index: 2;
+  background-color: color-mix(in srgb, var(--tl-caption-bg) 62%, var(--tl-caption));
+  outline: 1.5px solid var(--c-text);
+  outline-offset: -1.5px;
+}
+/* The selected caption inside a merged run: a pin, wide enough to see and to right-click. */
+.ed-timeline .ed-tl-caption-pin {
+  min-width: 5px;
+  padding: 0;
+  border-right: 0;
+  background-color: var(--c-text);
+}
+.ed-timeline .ed-tl-caption[data-proposal-change] {
+  border-left: 2px solid var(--tl-review);
+}
+
+/* Motion graphic block: seek button + (when editable) a small edit button. */
+.ed-tl-graphic {
+  container: ed-graphic-block / inline-size;
+  position: absolute;
+  top: calc(3px + var(--tl-graphic-row) * var(--tl-graphic-step));
+  display: flex;
+  min-width: 0;
+  height: calc(var(--tl-graphic-step) - 2px);
+  overflow: hidden;
+  border-left: 2px solid var(--tl-graphic);
+  border-radius: var(--r-1);
+  background: var(--tl-graphic-bg);
+  color: var(--c-text);
+}
+.ed-timeline .ed-tl-graphic-seek,
+.ed-timeline .ed-tl-graphic-tool {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: 400 var(--fs-1)/1.3 var(--f-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.ed-timeline .ed-tl-graphic-seek {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.ed-tl-graphic-seek > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ed-tl-graphic-seek b {
+  font-weight: 600;
+}
+.ed-timeline .ed-tl-graphic-tool {
+  flex: none;
+  justify-content: center;
+  width: 22px;
+  padding: 0;
+  color: var(--c-text-2);
+}
+.ed-timeline .ed-tl-graphic-tool svg {
+  width: 12px;
+  height: 12px;
+}
+.ed-timeline .ed-tl-graphic-seek:hover,
+.ed-timeline .ed-tl-graphic-tool:hover {
+  background: color-mix(in srgb, var(--c-text) 10%, transparent);
+  color: var(--c-text);
+}
+.ed-tl-gutter-tools {
+  display: flex;
+  gap: 1px;
+  margin-left: auto;
+}
+@container ed-graphic-block (max-width: 68px) {
+  .ed-tl-graphic > .ed-tl-graphic-tool,
+  .ed-tl-graphic-seek > small,
+  .ed-tl-graphic-seek b {
+    display: none !important;
+  }
+  .ed-timeline .ed-tl-graphic-seek {
+    padding-inline: 3px;
+  }
+}
+
+/* ---------- Playhead, guides, range ---------- */
+.ed-tl-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  width: 1px;
+  background: var(--c-accent);
+  pointer-events: none;
+}
+.ed-tl-head-grab {
+  transform: translateY(var(--tl-vy, 0px));
+  position: absolute;
+  left: -7px;
+  top: 0;
+  width: 15px;
+  height: var(--tl-ruler-h);
+  pointer-events: auto;
+  cursor: ew-resize;
+}
+.ed-tl-head-grab i {
+  display: block;
+  width: 9px;
+  height: 11px;
+  margin: 0 auto;
+  background: var(--c-accent);
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+}
+
+/* Guide line under the pointer: trim / reorder / blade / scrub snap. */
+.ed-tl-preview {
+  position: absolute;
+  top: var(--tl-ruler-h);
+  bottom: 0;
+  z-index: 6;
+  width: 0;
+  border-left: 1px dashed var(--c-text);
+  pointer-events: none;
+}
+.ed-tl-preview-seek,
+.ed-tl-preview-blade {
+  top: 0;
+}
+.ed-tl-preview span {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  padding: 3px 6px;
+  border-radius: var(--r-1);
+  background: var(--c-raise-2);
+  color: var(--c-text);
+  font: 500 var(--fs-1)/1.3 var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ed-tl-preview-seek span,
+.ed-tl-preview-blade span {
+  top: calc(var(--tl-ruler-h) + 2px);
+}
+.ed-tl-preview[data-snap-kind] {
+  border-left-color: var(--c-accent);
+}
+.ed-tl-preview-blade[data-valid='false'] {
+  border-left-color: var(--c-danger);
+}
+.ed-tl-preview-blade[data-valid='false'] span {
+  color: var(--c-danger);
+}
+
+/* In/Out range: wash over every lane, pennants and duration in the ruler. */
+.ed-tl-range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  border-inline: 1px solid var(--c-accent);
+  background: var(--c-accent-wash);
+  pointer-events: none;
+}
+/* Recommended shorts segments: quiet bands; the hovered or previewed one a little stronger. */
+.ed-tl-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-inline: 1px dashed color-mix(in srgb, var(--c-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--c-accent) 6%, transparent);
+}
+.ed-tl-band[data-active] {
+  border-inline-style: solid;
+  background: color-mix(in srgb, var(--c-accent) 10%, transparent);
+}
+.ed-tl-range[data-previewing] {
+  background: color-mix(in srgb, var(--c-accent) 24%, transparent);
+}
+.ed-tl-range-label {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  font: inherit;
+  pointer-events: none;
+}
+.ed-tl-range-label span {
+  margin-top: 2px;
+  padding: 1px 5px;
+  border-radius: var(--r-1);
+  background: var(--c-panel);
+  color: var(--c-accent);
+  font: 600 var(--fs-1)/1.3 var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ed-tl-pennant {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 13px;
+  background: var(--c-accent);
+  color: var(--c-gap);
+  font: 700 9px/1 var(--f-ui);
+  font-style: normal;
+  pointer-events: none;
+}
+.ed-tl-pennant-in {
+  clip-path: polygon(0 0, 100% 0, 72% 50%, 100% 100%, 0 100%);
+}
+.ed-tl-pennant-out {
+  transform: translateX(-100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 28% 50%);
+}
+.ed-tl-pennant::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: var(--tl-ruler-h);
+  background: var(--c-accent);
+}
+.ed-tl-pennant-in::after {
+  left: 0;
+}
+.ed-tl-pennant-out::after {
+  right: 0;
+}
+.ed-tl-pennant[data-invalid],
+.ed-tl-pennant[data-invalid]::after {
+  background: var(--c-text-3);
+}
+/* Markers: a small flag hanging from the bottom half of the ruler, below the tick labels. Grey; white on the playhead. */
+.ed-timeline .ed-tl-marker {
+  position: absolute;
+  bottom: 0;
+  z-index: 2;
+  width: 13px;
+  min-width: 0;
+  height: 12px;
+  margin: 0 0 0 -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--c-text-2);
+  appearance: none;
+  cursor: pointer;
+}
+.ed-tl-marker::before {
+  content: '';
+  position: absolute;
+  inset: 1px 2px 0;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+}
+.ed-timeline .ed-tl-marker:hover,
+.ed-timeline .ed-tl-marker[data-current] {
+  background: none;
+  color: var(--c-text);
+}
+.ed-timeline .ed-tl-marker:focus-visible {
+  outline: 1px solid var(--c-accent);
+  outline-offset: -1px;
+}
+
+/* Blade tool cursor (black/white only: a data URI cannot read tokens). */
+.ed-timeline[data-tool='blade'] :is(.ed-tl-lane, .ed-tl-bed, .ed-tl-shot, .ed-tl-caption, .ed-tl-graphic-seek) {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M11 1v20' stroke='%23000' stroke-width='3'/%3E%3Cpath d='M11 1v20' stroke='%23fff'/%3E%3Cpath d='M6 6l5-5 5 5' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E") 11 11, crosshair;
+}
+.ed-timeline[data-tool='blade'] .ed-tl-shot:active {
+  cursor: inherit;
+}
+
+/* Dropping media from the bin. */
+.ed-tl-drop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  border: 1.5px solid var(--c-text);
+  pointer-events: none;
+}
+.ed-tl-drop-note {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  z-index: 7;
+  padding: 3px 8px;
+  border-radius: var(--r-1);
+  background: var(--c-raise-2);
+  color: var(--c-text);
+  font-size: var(--fs-1);
+  pointer-events: none;
+}
+
+/* ---------- Footer ---------- */
+/* Counts, selection and sequence length live in the app status bar; here they stay for assistive tech only.
+ * When a proposal is being compared, the footer becomes the one-line change legend. */
+.ed-tl-footer:not([data-comparison]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ed-tl-footer[data-comparison] {
+  display: flex;
+  align-items: center;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-width: 0;
+  min-height: 22px;
+  padding: 2px 10px;
+  border-top: 1px solid var(--c-line);
+  background: var(--c-panel);
+  color: var(--c-text-2);
+  font-size: var(--fs-1);
+  white-space: nowrap;
+}
+.ed-tl-footer[data-comparison] > :is(span:first-child, .ed-tl-duration) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- Proposal review marks (opt-in; ordinary editing never shows these) ---------- */
+.ed-timeline :is([data-proposal-key='new'], [data-proposal-change~='new']) {
+  --tl-review: var(--c-ok);
+}
+.ed-timeline :is([data-proposal-key='moved'], [data-proposal-change~='moved']) {
+  --tl-review: var(--c-video);
+}
+.ed-timeline :is([data-proposal-key='trimmed'], [data-proposal-change~='trimmed']) {
+  --tl-review: var(--c-warn);
+}
+.ed-timeline :is([data-proposal-key='edited'], [data-proposal-change~='edited']) {
+  --tl-review: var(--c-graphic);
+}
+.ed-timeline [data-proposal-key='removed'] {
+  --tl-review: var(--c-text-3);
+}
+.ed-timeline :is(.ed-tl-clip, .ed-tl-caption)[data-proposal-change] {
+  container: ed-tl-mark / inline-size;
+}
+.ed-timeline .ed-tl-clip[data-proposal-change]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  height: 2px;
+  background: var(--tl-review);
+  pointer-events: none;
+}
+.ed-timeline :is(.ed-tl-caption, .ed-tl-graphic)[data-proposal-change] {
+  border-left-color: var(--tl-review);
+}
+.ed-timeline .ed-tl-review-badge {
+  flex: none;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: var(--tl-review);
+  color: var(--c-gap);
+  font: 600 10px/1.4 var(--f-ui);
+  white-space: nowrap;
+}
+.ed-timeline .ed-tl-review-legend,
+.ed-timeline .ed-tl-review-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ed-timeline .ed-tl-review-legend {
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.ed-timeline .ed-tl-review-legend strong {
+  color: var(--c-text);
+  font-weight: 600;
+}
+.ed-timeline .ed-tl-review-legend i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: var(--tl-review);
+}
+@container ed-tl-mark (max-width: 49px) {
+  .ed-tl-review-badge {
+    display: none;
+  }
+}
+
+/* ---------- Graphic edit dialog (opened from G1) ---------- */
+.ed-graphic-inspector {
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-3);
+  background: var(--c-panel);
+  box-shadow: 0 20px 60px #000a;
+  color: var(--c-text);
+  font: 400 var(--fs-2)/1.4 var(--f-ui);
+}
+.ed-graphic-inspector::backdrop {
+  background: color-mix(in srgb, var(--c-gap) 70%, transparent);
+}
+.ed-graphic-inspector form {
+  margin: 0;
+}
+.ed-graphic-inspector header,
+.ed-graphic-inspector footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+}
+.ed-graphic-inspector header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--c-line);
+}
+.ed-graphic-inspector h2 {
+  margin: 0;
+  font: 600 var(--fs-3)/1.4 var(--f-ui);
+}
+.ed-graphic-kicker {
+  display: none;
+}
+.ed-graphic-fields {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+.ed-graphic-fields label {
+  display: grid;
+  gap: 4px;
+  color: var(--c-text-2);
+  font-size: var(--fs-1);
+}
+.ed-graphic-fields input,
+.ed-graphic-fields select {
+  width: 100%;
+  height: var(--h-ctl);
+  padding: 0 8px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-2);
+  background: var(--c-field);
+  color: var(--c-text);
+  font: 400 var(--fs-2)/1.4 var(--f-ui);
+}
+.ed-graphic-fields input[aria-invalid='true'] {
+  border-color: var(--c-danger);
+}
+.ed-graphic-fields input:focus-visible,
+.ed-graphic-fields select:focus-visible {
+  border-color: var(--c-accent);
+  outline: 0;
+}
+.ed-graphic-fields small,
+.ed-graphic-range {
+  color: var(--c-text-2);
+  font-size: var(--fs-1);
+}
+.ed-graphic-range {
+  font-variant-numeric: tabular-nums;
+}
+.ed-graphic-range span {
+  color: var(--c-text-3);
+}
+.ed-graphic-inspector footer {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-top: 1px solid var(--c-line);
+}
+.ed-graphic-inspector button {
+  height: var(--h-ctl);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--c-raise);
+  color: var(--c-text);
+  font: 500 var(--fs-2)/1 var(--f-ui);
+  cursor: pointer;
+}
+.ed-graphic-inspector button:hover:not(:disabled) {
+  background: var(--c-raise-2);
+}
+.ed-graphic-inspector button:focus-visible {
+  outline: 1.5px solid var(--c-accent);
+  outline-offset: 1px;
+}
+.ed-graphic-inspector button:disabled {
+  opacity: .35;
+  cursor: default;
+}
+.ed-graphic-inspector .ed-graphic-remove,
+.ed-graphic-inspector .ed-graphic-remove:hover:not(:disabled) {
+  margin-right: auto;
+  background: none;
+  color: var(--c-danger);
+}
+.ed-graphic-inspector .ed-graphic-save,
+.ed-graphic-inspector .ed-graphic-save:hover:not(:disabled) {
+  background: var(--c-text);
+  color: var(--c-gap);
+}
+.ed-graphic-inspector .ed-graphic-close {
+  width: var(--h-ctl);
+  padding: 0;
+  background: none;
+  color: var(--c-text-2);
+  font-size: 16px;
+}
+
+/* ---------- Responsive ---------- */
+@container ed-timeline (max-width: 660px) {
+  .ed-tl-toolbar {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .ed-timeline .ed-tl-zoom-slider {
+    width: 40px;
+  }
+  .ed-tl-divider {
+    margin: 0 3px;
+  }
+}
+@container ed-timeline (max-width: 500px) {
+  .ed-tl-work {
+    --tl-gutter: 80px;
+  }
+  .ed-timeline .ed-tl-zoom-slider,
+  .ed-timeline .ed-tl-zoom .ed-tl-divider {
+    display: none;
+  }
+  .ed-tl-gutter-top {
+    padding-inline: 6px;
+  }
+  .ed-tl-gutter-row {
+    padding-left: 6px;
+  }
+}
+/* Short timeline (small windows): shrink the two tall lanes before anything scrolls. */
+@container ed-timeline (max-height: 215px) {
+  .ed-tl-work {
+    --tl-video-h: 44px;
+    --tl-audio-h: 30px;
+    --tl-music-row-h: 28px;
+  }
+}
+/* Touch: larger targets for tools, playhead and trim handles. */
+@media (pointer: coarse) {
+  .ed-timeline .ed-tl-toolbar [data-ui='button'] {
+    min-width: 36px;
+    height: 34px;
+  }
+  .ed-tl-toolbar {
+    flex-basis: 44px;
+  }
+  .ed-tl-head-grab {
+    left: -11px;
+    width: 23px;
+    height: 26px;
+  }
+  .ed-tl-handle {
+    width: min(14px, 28%);
+  }
+}
+@media (pointer: coarse) {
+  .ed-timeline .ed-tl-marker {
+    width: 23px;
+    margin-left: -11px;
+    height: 18px;
+  }
+  .ed-tl-marker::before {
+    inset: 7px 7px 0;
+  }
+}
+
+/* ---------- Music lane (A2) ---------- */
+.ed-tl-music-row[data-drop] {
+  background: color-mix(in srgb, var(--c-music) 8%, transparent);
+}
+.ed-tl-music {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  min-width: 2px;
+  overflow: hidden;
+  border-radius: var(--r-1);
+  background: var(--c-music-bg);
+  background-clip: padding-box;
+  color: var(--c-music);
+  outline: 1px solid color-mix(in srgb, var(--c-music) 35%, transparent);
+  outline-offset: -1px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.ed-tl-music:focus-visible,
+.ed-tl-music-dragging {
+  outline: 1.5px solid var(--c-text);
+}
+.ed-tl-music-dragging {
+  z-index: 3;
+  cursor: grabbing;
+}
+.ed-timeline[data-tool='blade'] .ed-tl-music {
+  cursor: inherit;
+}
+.ed-timeline .ed-tl-music .ed-tl-wave {
+  position: absolute;
+  inset: 12px 0 0;
+  height: calc(100% - 12px);
+  opacity: .7;
+  transform: scaleY(var(--tl-gain, 1));
+  transform-origin: center;
+}
+.ed-tl-music-title {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--c-text);
+  font: 500 var(--fs-1)/1.3 var(--f-ui);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ed-tl-music-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ed-tl-music-gain {
+  flex: none;
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.ed-tl-music-duck {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--r-1);
+  background: var(--c-music);
+  color: var(--c-gap);
+  pointer-events: auto;
+}
+.ed-tl-music .ed-tl-handle {
+  opacity: 0;
+}
+.ed-tl-music:hover .ed-tl-handle,
+.ed-tl-music-dragging .ed-tl-handle {
+  opacity: 1;
+}
+
+/* ---------- Agent presence: named cursors over the lanes (click-through) ---------- */
+.ed-ap {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  overflow: visible;
+  pointer-events: none;
+}
+.ed-ap-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition-property: transform, opacity;
+  will-change: transform;
+}
+.ed-ap-cursor[data-phase='fading'] {
+  opacity: 0;
+  transition: opacity 500ms linear;
+}
+.ed-ap-body {
+  position: relative;
+  transform-origin: 2px 2px;
+  animation: ed-ap-pop 120ms ease-out;
+}
+.ed-ap-cursor:is([data-phase='parked'], [data-phase='thinking']) .ed-ap-body {
+  animation: ed-ap-pop 120ms ease-out, ed-ap-bob 2.86s ease-in-out 120ms infinite;
+}
+.ed-ap-arrow {
+  display: block;
+  transform-origin: 2px 2px;
+  transition: transform 50ms ease-out;
+}
+.ed-ap-cursor[data-phase='press'] .ed-ap-arrow {
+  transform: scale(.88);
+}
+.ed-ap-tag {
+  position: absolute;
+  top: 19px;
+  left: 14px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font: 600 11.5px/1.2 var(--f-ui);
+  white-space: nowrap;
+}
+.ed-ap-caret {
+  margin-left: 1px;
+  font-style: normal;
+  animation: ed-ap-blink .8s steps(2) infinite;
+}
+.ed-ap-ghost,
+.ed-ap-hold {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: var(--r-1);
+}
+.ed-ap-ghost {
+  min-width: 6px;
+  border: 1px dashed var(--ap-color);
+  background: color-mix(in srgb, var(--ap-color) 10%, transparent);
+  opacity: .7;
+  animation: ed-ap-ghost 300ms ease-out;
+}
+.ed-ap-hold {
+  border: 1.5px solid var(--ap-color);
+  background: color-mix(in srgb, var(--ap-color) 16%, transparent);
+  animation: ed-ap-ghost 120ms ease-out;
+}
+.ed-ap-hold[data-phase='release'] {
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+.ed-ap-blade {
+  border: 0;
+  border-radius: 0;
+  background: var(--c-text);
+}
+@keyframes ed-ap-pop {
+  from {
+    opacity: 0;
+    transform: scale(.6);
+  }
+}
+@keyframes ed-ap-bob {
+  0%,
+  100% {
+    translate: 0 -2px;
+  }
+  50% {
+    translate: 0 2px;
+  }
+}
+@keyframes ed-ap-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes ed-ap-ghost {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ed-ap {
+    display: none;
+  }
+}
+
+/* ---------- Overlay lanes (V3, V2) ---------- */
+.ed-tl-overlay-row[data-drop] {
+  background: color-mix(in srgb, var(--c-video) 10%, transparent);
+}
+.ed-tl-overlay-row .ed-tl-empty {
+  display: flex;
+}
+.ed-tl-ov {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 2px;
+  overflow: hidden;
+  padding-right: 6px;
+  border-radius: var(--r-1);
+  background: var(--c-video-bg);
+  color: var(--c-text);
+  font-size: var(--fs-1);
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.ed-tl-ov img {
+  flex: none;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  pointer-events: none;
+}
+.ed-tl-ov-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ed-tl-ov-selected,
+.ed-tl-ov:focus-visible {
+  outline: 1.5px solid var(--c-text);
+  outline-offset: -1.5px;
+}
+.ed-tl-ov .ed-tl-handle {
+  width: min(7px, 30%);
+}
+:is(.ed-tl-ov, .ed-tl-graphic):hover .ed-tl-handle::after,
+.ed-tl-ov-selected .ed-tl-handle::after {
+  opacity: 1;
+}
+.ed-timeline[data-tool='blade'] .ed-tl-ov {
+  cursor: inherit;
+}
+
+/* ---------- Graphic marker chip (a graphic narrower than 28px) and drag ---------- */
+.ed-tl-graphic.ed-tl-graphic-chip {
+  width: 20px;
+  border-left: 0;
+  border-radius: 10px 10px 10px 2px;
+  background: var(--tl-graphic);
+  color: var(--c-gap);
+}
+.ed-timeline .ed-tl-graphic-chip .ed-tl-graphic-seek {
+  justify-content: center;
+  padding: 0;
+}
+.ed-timeline .ed-tl-graphic-seek svg {
+  width: 12px;
+  height: 12px;
+}
+.ed-tl-graphic-dragging {
+  z-index: 3;
+  outline: 1.5px solid var(--c-text);
+  outline-offset: -1.5px;
+}
+.ed-tl-graphic .ed-tl-handle {
+  width: min(6px, 20%);
+}
+.ed-timeline .ed-tl-gutter .ed-tl-lang {
+  width: auto !important;
+  min-width: 26px;
+  height: 18px !important;
+  min-height: 18px;
+  padding: 0 5px !important;
+  border: 1px solid color-mix(in srgb, var(--tl-caption) 50%, transparent);
+  border-radius: var(--r-1);
+  background: var(--tl-caption-bg);
+  color: var(--c-text);
+  font: 600 var(--fs-1)/1 var(--f-ui);
+  letter-spacing: .04em;
+}
+
+/* Zooming rewrites one variable that every block's left/width reads: containment keeps each block's layout to itself. */
+.ed-tl-clip,
+.ed-tl-audio,
+.ed-timeline .ed-tl-caption,
+.ed-tl-ov {
+  contain: strict;
+}
+.ed-tl-graphic.ed-tl-graphic-chip {
+  container: none;
+  contain: strict;
+}
+/* Static observation pins never intercept timeline gestures or move the viewport. */
+.ed-receipt-pin{position:absolute;z-index:6;top:1px;display:inline-flex;align-items:center;gap:4px;max-width:190px;height:17px;padding:0 6px 0 4px;border-left:2px solid var(--pin);border-radius:0 3px 3px 0;background:var(--pin);color:var(--pin-ink);font:600 10px/1.3 var(--f-ui);white-space:nowrap;overflow:hidden;pointer-events:none;user-select:none}.ed-receipt-pin i{width:4px;height:4px;border-radius:50%;background:currentColor}.ed-receipt-pin[data-mode=history]{background:var(--c-panel);color:var(--pin);outline:1px solid var(--pin)}
+.ed-app [data-agent-receipt]{outline:2px solid var(--c-accent)!important;outline-offset:2px}.ed-tl-wave-missing{position:absolute;inset:3px auto auto 6px;font:10px var(--f-ui);color:var(--c-text-3)}.ed-tl-audio{border-top:1px solid color-mix(in srgb,currentColor 26%,transparent)}.ed-tl-audio:before{content:'';position:absolute;inset:50% 0 auto;border-top:1px solid currentColor;opacity:.16;pointer-events:none}
+.ed-receipt-log{border-top:1px solid var(--c-line);font-size:11px}.ed-receipt-log summary{display:flex;align-items:center;gap:6px;padding:7px 2px;cursor:pointer;font-weight:600}.ed-receipt-log summary:before{content:'▸'}.ed-receipt-log[open] summary:before{content:'▾'}.ed-receipt-log summary b,.ed-receipt-log time,.ed-receipt-log small{color:var(--c-text-3);font:10px var(--f-ui)}.ed-receipt-log summary span{margin-left:auto;color:var(--c-text-2)}.ed-receipt-log ol{margin:0;padding:0;list-style:none;max-height:150px;overflow:auto}.ed-receipt-log button{display:flex;align-items:baseline;gap:6px;width:100%;padding:4px;text-align:left;color:var(--c-text-2);border:0;border-radius:3px;background:transparent}.ed-receipt-log button span{flex:1;min-width:0}.ed-receipt-log button[aria-pressed=true]{color:var(--c-accent);background:var(--c-raise-2)}.ed-receipt-log button:enabled:hover{background:var(--c-raise-2)}
+
+/* ---------- Lane colours: calm and distinct. Video indigo, audio teal-grey, captions slate-blue, graphics muted rose. ---------- */
+.ed-timeline {
+  --tl-caption: color-mix(in srgb, var(--c-caption) 80%, var(--c-video));
+  --tl-caption-bg: color-mix(in srgb, var(--c-caption-bg) 80%, var(--c-video-bg));
+  --tl-graphic: color-mix(in srgb, var(--c-graphic) 56%, var(--c-text-3));
+  --tl-graphic-bg: color-mix(in srgb, var(--c-graphic-bg) 62%, var(--c-panel));
+  --tl-wave: color-mix(in srgb, var(--c-wave) 72%, var(--c-audio));
+  --tl-cut: color-mix(in srgb, var(--c-gap) 82%, transparent);
+}
+
+/* ---------- Track headers: one 12px icon in the lane's colour, the track name, then the lane's tools. ---------- */
+.ed-timeline .ed-tl-track-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  stroke-width: 1.75;
+  color: var(--c-text-3);
+}
+.ed-timeline .ed-tl-graphics-row .ed-tl-track-icon {
+  color: var(--tl-graphic);
+}
+.ed-timeline .ed-tl-text-row .ed-tl-track-icon {
+  color: var(--tl-caption);
+}
+.ed-timeline .ed-tl-video-row .ed-tl-track-icon {
+  color: var(--c-video);
+}
+.ed-timeline .ed-tl-audio-row .ed-tl-track-icon,
+.ed-timeline .ed-tl-music-row .ed-tl-track-icon {
+  color: var(--tl-wave);
+}
+.ed-app .ed-timeline .ed-mix-trigger {
+  /* The shared Button sizes itself with utilities that outrank this sheet; a track header is not a toolbar button. */
+  justify-content: flex-start !important;
+  gap: 5px !important;
+  min-width: 0;
+  height: 20px !important;
+  padding: 0 4px 0 0 !important;
+}
+.ed-app .ed-timeline .ed-tl-gutter svg.ed-tl-track-icon {
+  width: 12px !important;
+  height: 12px !important;
+}
+.ed-timeline .ed-mix-trigger b {
+  font-variant-numeric: tabular-nums;
+}
+.ed-timeline .ed-tl-gutter-tools {
+  align-items: center;
+}
+@media (pointer: fine) {
+  .ed-app .ed-timeline .ed-tl-gutter .ed-tl-gutter-tools button:not(.ed-tl-lang) {
+    width: 20px !important;
+    min-width: 20px;
+    height: 20px !important;
+    min-height: 20px;
+  }
+}
+@container ed-timeline (max-width: 500px) {
+  .ed-timeline .ed-tl-track-icon {
+    display: none;
+  }
+}
+
+/* ---------- Level of detail: items too narrow to draw join one calm bar (Timeline.tsx lodRuns). ---------- */
+.ed-timeline .ed-tl-run {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  display: flex;
+  align-items: center;
+  min-width: 3px;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-1);
+  box-shadow: none;
+  color: var(--c-text-2);
+  font: 500 var(--fs-1)/1.3 var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  contain: strict;
+}
+.ed-timeline .ed-tl-run:focus-visible {
+  outline: 1.5px solid var(--c-accent);
+  outline-offset: -1.5px;
+}
+.ed-timeline .ed-tl-run-caption {
+  --tl-run-bg: color-mix(in srgb, var(--tl-caption-bg) 76%, var(--c-panel));
+  background-color: var(--tl-run-bg);
+}
+/* Stated with the app scope: the legacy bare-button hover would otherwise paint the bar. */
+.ed-app .ed-timeline .ed-tl-run-caption:is(:hover, :active) {
+  --tl-run-bg: color-mix(in srgb, var(--tl-caption-bg) 90%, var(--c-text));
+  background-color: var(--tl-run-bg);
+  color: var(--c-text-2);
+}
+.ed-app .ed-timeline .ed-tl-run-clip:is(:hover, :active) {
+  background-color: var(--c-video-bg);
+}
+/* Density as texture only: one faint hairline per caption, and only where captions are at least 5px apart. */
+.ed-timeline .ed-tl-run-caption[data-ticks] {
+  background-image: linear-gradient(to left, color-mix(in srgb, var(--tl-caption) 14%, transparent) 1px, transparent 1px);
+  background-size: calc(100% / var(--tl-run-n)) 100%;
+}
+.ed-tl-run-label {
+  margin-left: -3px;
+  padding: 0 4px;
+  overflow: hidden;
+  border-radius: var(--r-1);
+  background: var(--tl-run-bg);
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+/* A run of very short video clips: one continuous filmstrip with hairline cut marks. */
+.ed-timeline .ed-tl-run-clip {
+  top: 2px;
+  bottom: 2px;
+  min-width: 2px;
+  padding: 0;
+  border-right: 1px solid transparent;
+  background-color: var(--c-video-bg);
+  background-clip: padding-box;
+  cursor: grab;
+}
+.ed-tl-run-cuts {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.ed-timeline[data-tool='blade'] .ed-tl-run {
+  cursor: inherit;
+}
+.ed-tl-run-tip {
+  position: fixed;
+  z-index: 60;
+  max-width: 320px;
+  padding: 3px 7px;
+  overflow: hidden;
+  transform: translate(-50%, calc(-100% - 6px));
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-1);
+  background: var(--c-raise-2);
+  color: var(--c-text);
+  font: 400 var(--fs-1)/1.4 var(--f-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Graphic chips that would overlap: one counted chip. */
+.ed-tl-graphic.ed-tl-graphic-cluster {
+  width: 28px;
+  border-radius: 10px;
+  background: var(--tl-graphic-bg);
+  outline: 1px solid var(--tl-graphic);
+  outline-offset: -1px;
+  color: var(--c-text);
+}
+.ed-timeline .ed-tl-graphic-cluster .ed-tl-graphic-seek {
+  font: 600 var(--fs-1)/1 var(--f-ui);
+  font-variant-numeric: tabular-nums;
+}
+/* A1 gain badge: shown only where the whole label fits its clip (measured by the clip itself, at every zoom). */
+.ed-tl-audio {
+  container: ed-tl-audio / inline-size;
+}
+@container ed-tl-audio (min-width: 50px) {
+  .ed-tl-audio-tag:not([data-long]) {
+    display: block;
+  }
+}
+@container ed-tl-audio (min-width: 68px) {
+  .ed-tl-audio-tag[data-long] {
+    display: block;
+  }
+}

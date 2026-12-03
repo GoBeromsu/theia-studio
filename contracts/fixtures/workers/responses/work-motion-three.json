@@ -1,0 +1,73 @@
+{
+  "output": {
+    "segments": [
+      {
+        "candidates": [
+          {
+            "accent": "#2878E6",
+            "headline": "Motion graphics",
+            "subline": null,
+            "template": "keyword_pop"
+          },
+          {
+            "accent": "#E65028",
+            "headline": "Motion lands on visual changes",
+            "subline": "auto placed",
+            "template": "lower_third"
+          }
+        ],
+        "cue_id": "cue_4",
+        "placement": "top_right",
+        "reason": "names the feature being shown",
+        "seg": 1
+      },
+      {
+        "candidates": [
+          {
+            "accent": "#1DB954",
+            "headline": "Captions follow the edit",
+            "subline": "no drift",
+            "template": "lower_third"
+          },
+          {
+            "accent": "#FFB000",
+            "headline": "Always in sync",
+            "subline": null,
+            "template": "callout"
+          }
+        ],
+        "cue_id": "cue_13",
+        "placement": "lower_third",
+        "reason": "the sync promise",
+        "seg": 2
+      },
+      {
+        "candidates": [
+          {
+            "accent": "#8E44AD",
+            "headline": "You approve first",
+            "subline": "nothing goes public alone",
+            "template": "callout"
+          },
+          {
+            "accent": "#FFFFFF",
+            "headline": "Approve",
+            "subline": "the whole bundle",
+            "template": "keyword_pop"
+          }
+        ],
+        "cue_id": "cue_21",
+        "placement": "top_left",
+        "reason": "the approval step",
+        "seg": 3
+      }
+    ]
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

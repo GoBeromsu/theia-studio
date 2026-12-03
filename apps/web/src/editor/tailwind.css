@@ -1,0 +1,123 @@
+/* Tailwind v4 for the Cutroom editor, without preflight and without the default palette.
+ * - Every utility is emitted under `.ed-app`, so the legacy pages (/board …) never match one.
+ * - `:not(#\#)` adds id-level specificity: a utility beats the legacy element rules (button, input, label) and the
+ *   editor's own class rules, and still loses to an inline style (Radix positions with inline styles).
+ * - The theme is `inline`: a utility compiles straight to the token (bg-raise => background-color: var(--c-raise)),
+ *   nothing is written on :root, and a colour that is not a token does not exist (bg-red-500 compiles to nothing).
+ * Tokens stay in tokens.css; this file names them for Tailwind. Rules: docs/cutroom-design-system.md. */
+@theme inline {
+  --spacing: 4px;
+  --breakpoint-md: 830px;
+  --breakpoint-lg: 1180px;
+
+  --font-sans: var(--f-ui);
+  --text-xs: var(--fs-1);
+  --text-xs--line-height: 1.3;
+  --text-sm: var(--fs-2);
+  --text-sm--line-height: 1.4;
+  --text-base: var(--fs-3);
+  --text-base--line-height: 1.4;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  --radius-sm: var(--r-1);
+  --radius-md: var(--r-2);
+  --radius-lg: var(--r-3);
+
+  --aspect-video: 16 / 9;
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: ease-out;
+  --animate-in: ed-ui-in 100ms ease-out;
+
+  /* shadcn names */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Cutroom names: bg-panel, bg-raise-2, border-line-2, text-fg-2, bg-time, text-ok … */
+  --color-gap: var(--c-gap);
+  --color-panel: var(--c-panel);
+  --color-head: var(--c-head);
+  --color-field: var(--c-field);
+  --color-raise: var(--c-raise);
+  --color-raise-2: var(--c-raise-2);
+  --color-line: var(--c-line);
+  --color-line-2: var(--c-line-2);
+  --color-fg: var(--c-text);
+  --color-fg-2: var(--c-text-2);
+  --color-fg-3: var(--c-text-3);
+  --color-time: var(--c-accent);
+  --color-time-hi: var(--c-accent-hi);
+  --color-time-wash: var(--c-accent-wash);
+  --color-danger: var(--c-danger);
+  --color-ok: var(--c-ok);
+  --color-warn: var(--c-warn);
+  --color-video: var(--c-video);
+  --color-video-bg: var(--c-video-bg);
+  --color-audio: var(--c-audio);
+  --color-audio-bg: var(--c-audio-bg);
+  --color-caption: var(--c-caption);
+  --color-caption-bg: var(--c-caption-bg);
+  --color-graphic: var(--c-graphic);
+  --color-graphic-bg: var(--c-graphic-bg);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+}
+
+@keyframes ed-ui-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Kit elements carry data-ui. This undoes the legacy element styles on them (styles.css: button, input, label, h2, p, a)
+ * and gives `border` its hairline colour. Utilities (below, one class more specific) decide everything else. */
+.ed-app:not(#\#) :where([data-ui]) {
+  margin: 0;
+  padding: 0;
+  border: 0 solid var(--c-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-decoration: none;
+  white-space: normal;
+  height: auto;
+  min-height: 0;
+  gap: 0;
+  appearance: none;
+}
+/* Where Radix portals land (ui/portal.ts): a zero-size layer inside .ed-app, so popovers and dialogs inherit the tokens of the active theme. */
+.ed-app > .ed-portal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 100;
+  font: 400 var(--fs-2) / 1.4 var(--f-ui);
+  color: var(--c-text);
+}
+
+@source "./**/*.{ts,tsx}";
+.ed-app:not(#\#) {
+  @tailwind utilities source(none);
+}

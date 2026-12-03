@@ -1,0 +1,28 @@
+{
+  "output": {
+    "candidates": [
+      {
+        "at_ms": 3000,
+        "rationale": "The opening line names the payoff while the presenter faces the camera.",
+        "text": "One take, done"
+      },
+      {
+        "at_ms": 33000,
+        "rationale": "The moment the thumbnail and title are explained.",
+        "text": "Same transcript, every asset"
+      },
+      {
+        "at_ms": 41000,
+        "rationale": "The approval step is the trust hook.",
+        "text": "I approve it all"
+      }
+    ]
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

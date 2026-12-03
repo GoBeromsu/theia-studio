@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/api/publishing.schema.json",
+  "title": "ApiPublishing",
+  "description": "C6/C7 REST bodies for routes owned by WS5a (packages/publishing/routes): approval, confirmations, blocker decisions. Container only.",
+  "$defs": {
+    "ApprovalGateState": {
+      "description": "waiting = listing/shorts not done; locked = an open blocker (pending, no, or machine_check) locks approval; ready = approve button enabled; approved = an approval matches the current digest.",
+      "type": "string",
+      "enum": ["waiting", "locked", "ready", "approved"]
+    },
+    "BlockerDecisionRequest": {
+      "description": "POST /blockers/:id/decision. Missing or other decision value -> 400; machine_check scope -> 409. Counts as owner activity.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decision"],
+      "properties": {
+        "decision": { "$ref": "../common.schema.json#/$defs/BlockerDecisionValue" },
+        "note": { "type": "string" }
+      }
+    },
+    "BlockerDecision": {
+      "description": "A blocker_decisions row. Rows are never deleted; the latest row for (blocker_id, sha256) wins. A decision applies only to that target sha256.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "blocker_id", "video_id", "decision", "note", "sha256", "at"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "blocker_id": { "type": "string", "pattern": "^hb_[0-9a-f]{64}$" },
+        "video_id": { "$ref": "../common.schema.json#/$defs/VideoId" },
+        "decision": { "$ref": "../common.schema.json#/$defs/BlockerDecisionValue" },
+        "note": { "type": ["string", "null"] },
+        "sha256": { "$ref": "../common.schema.json#/$defs/Sha256" },
+        "at": { "$ref": "../common.schema.json#/$defs/Timestamp" }
+      }
+    },
+    "BlockerView": {
+      "description": "A blocker in the approval bundle with its full decision history (AC29).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blocker", "card", "status", "decisions"],
+      "properties": {
+        "blocker": { "$ref": "../common.schema.json#/$defs/HardBlocker" },
+        "card": { "$ref": "../common.schema.json#/$defs/CardName" },
+        "status": { "type": "string", "enum": ["pending", "yes", "no", "machine_check"] },
+        "decisions": { "type": "array", "items": { "$ref": "#/$defs/BlockerDecision" } }
+      }
+    },
+    "Approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "video_id", "digest", "approved_at", "valid"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "video_id": { "$ref": "../common.schema.json#/$defs/VideoId" },
+        "digest": { "$ref": "../common.schema.json#/$defs/Sha256" },
+        "approved_at": { "$ref": "../common.schema.json#/$defs/Timestamp" },
+        "valid": {
+          "description": "true while digest equals the current bundle digest.",
+          "type": "boolean"
+        }
+      }
+    },
+    "ApprovalRequest": {
+      "description": "POST /videos/:id/approval. digest must equal the digest the owner saw (409 if it changed or the gate is locked).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["digest"],
+      "properties": {
+        "digest": { "$ref": "../common.schema.json#/$defs/Sha256" }
+      }
+    },
+    "CardCheckSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["card", "machine", "verdict"],
+      "properties": {
+        "card": { "$ref": "../common.schema.json#/$defs/CardName" },
+        "machine": { "type": "array", "items": { "$ref": "../common.schema.json#/$defs/CheckRow" } },
+        "verdict": { "type": ["string", "null"], "enum": ["pass", "fail", null] }
+      }
+    },
+    "ApprovalBundle": {
+      "description": "approval-bundle/1, GET /videos/:id/approval; built by WS5a (C6). Everything the approval screen shows: final video, title, thumbnails, pinned comment text, check results, per-blocker decision records.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "video_id", "gate", "digest", "digest_input", "final_video", "title", "description", "tags", "thumbnails", "pinned_comment", "checks", "blockers", "approval"],
+      "properties": {
+        "schema": { "const": "approval-bundle/1" },
+        "video_id": { "$ref": "../common.schema.json#/$defs/VideoId" },
+        "gate": { "$ref": "#/$defs/ApprovalGateState" },
+        "digest": { "$ref": "../common.schema.json#/$defs/Sha256" },
+        "digest_input": { "$ref": "../bundle-digest-input.schema.json" },
+        "final_video": { "$ref": "#/$defs/ApprovalBundleFinalVideo" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "thumbnails": { "type": "array", "items": { "$ref": "#/$defs/ApprovalBundleThumbnail" } },
+        "pinned_comment": { "type": ["string", "null"] },
+        "checks": { "type": "array", "items": { "$ref": "#/$defs/CardCheckSummary" } },
+        "blockers": { "type": "array", "items": { "$ref": "#/$defs/BlockerView" } },
+        "approval": { "anyOf": [{ "$ref": "#/$defs/Approval" }, { "type": "null" }] }
+      }
+    },
+    "ApprovalBundleFinalVideo": {
+      "description": "video.final as uploaded: path (RelPath in the video folder), sha256 and the probed duration (change 006).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "duration_ms"],
+      "properties": {
+        "path": { "$ref": "../common.schema.json#/$defs/RelPath" },
+        "sha256": { "$ref": "../common.schema.json#/$defs/Sha256" },
+        "duration_ms": { "$ref": "../common.schema.json#/$defs/Milliseconds" }
+      }
+    },
+    "ApprovalBundleThumbnail": {
+      "description": "One A/B/C thumbnail file (change 006).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slot", "path", "sha256"],
+      "properties": {
+        "slot": { "type": "string", "enum": ["a", "b", "c"] },
+        "path": { "$ref": "../common.schema.json#/$defs/RelPath" },
+        "sha256": { "$ref": "../common.schema.json#/$defs/Sha256" }
+      }
+    },
+    "Confirmation": {
+      "description": "A confirmations row (delete_reupload or auto_dub_change). Created only by WS5a via PublishingPort.requestConfirmation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "video_id", "kind", "status", "order_id", "detail", "created_at", "resolved_at"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "video_id": { "$ref": "../common.schema.json#/$defs/VideoId" },
+        "kind": { "$ref": "../common.schema.json#/$defs/ConfirmationKind" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "order_id": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/EntityId" }, { "type": "null" }] },
+        "detail": { "$ref": "#/$defs/ConfirmationDetail" },
+        "created_at": { "$ref": "../common.schema.json#/$defs/Timestamp" },
+        "resolved_at": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/Timestamp" }, { "type": "null" }] }
+      }
+    },
+    "ConfirmationList": {
+      "description": "GET /videos/:id/confirmations (change 010): the video's confirmations, newest first, optionally filtered by ?status=pending|accepted|declined.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["confirmations"],
+      "properties": {
+        "confirmations": { "type": "array", "items": { "$ref": "#/$defs/Confirmation" } }
+      }
+    },
+    "ConfirmationDetail": {
+      "description": "What the owner is asked to confirm. delete_reupload: the long video and/or the changed shorts that will be deleted and uploaded again; auto_dub_change: the Studio auto-dub change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "long_video", "shorts"],
+      "properties": {
+        "summary": { "type": "string" },
+        "long_video": { "type": "boolean" },
+        "shorts": { "type": "array", "items": { "$ref": "../common.schema.json#/$defs/YouTubeVideoId" } }
+      }
+    },
+    "ConfirmationResolve": {
+      "description": "POST /confirmations/:id.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result"],
+      "properties": {
+        "result": { "type": "string", "enum": ["accepted", "declined"] }
+      }
+    }
+  }
+}

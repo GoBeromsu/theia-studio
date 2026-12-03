@@ -1,0 +1,134 @@
+/** The one client of the skills routes (GET /editor/skills, POST/GET/DELETE /editor/skills/runs). The chat panel codes
+ * against these shapes only. Every read is defensive: an older server answers 404, and the chat then offers the short
+ * built-in list (the two local quick edits the editor has always had) with a "restart the server" note. */
+import { api } from '../lib/api.ts';
+
+export type Bi = { ko: string; en: string };
+export interface Skill {
+  id: string;
+  /** Slash names without the leading "/", first is the canonical one. */
+  slash: string[];
+  title: Bi;
+  description: Bi;
+  /** Runs on this Mac: no subscription call. */
+  local: boolean;
+  /** Built-in fallback only: the local quick edit that stands in for the skill. */
+  builtin?: 'silence' | 'captions';
+}
+export type StepStatus = 'pending' | 'running' | 'done' | 'skipped' | 'failed';
+export interface SkillStep { n: number; tool: string; title: Bi; args_summary: string; status: StepStatus; summary: Bi | null; error?: { code?: string; hint?: string }; ms: number | null }
+export type RunStatus = 'running' | 'ready' | 'failed' | 'cancelled';
+export interface SkillRun {
+  id: string; skill: string; project_id: string; status: RunStatus; steps: SkillStep[]; draft_id?: string;
+  result: { summary?: Bi; review?: { errors?: number; warnings?: number; notes?: number }; shorts?: { project_id: string; title: string }[] } | null;
+}
+
+/** Shown when the route is missing. They run through the existing local assist, so they work on any server. */
+export const BUILTIN_SKILLS: Skill[] = [
+  { id: 'silence', slash: ['무음', 'silence'], title: { ko: '무음 줄이기', en: 'Trim silence' }, description: { ko: '말이 없는 구간을 찾아 줄입니다', en: 'Finds and shortens the silent parts' }, local: true, builtin: 'silence' },
+  { id: 'captions', slash: ['자막', 'captions'], title: { ko: '자동 자막', en: 'Auto captions' }, description: { ko: '음성을 받아써 자막을 만듭니다', en: 'Transcribes speech into captions' }, local: true, builtin: 'captions' },
+];
+
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+const bi = (v: unknown, fallback = ''): Bi => {
+  if (typeof v === 'string') return { ko: v, en: v };
+  const o = v as { ko?: unknown; en?: unknown } | null;
+  const ko = str(o?.ko) || str(o?.en) || fallback, en = str(o?.en) || str(o?.ko) || fallback;
+  return { ko, en };
+};
+export function parseSkills(v: unknown): Skill[] | null {
+  const list = Array.isArray(v) ? v : (v as { skills?: unknown } | null)?.skills;
+  if (!Array.isArray(list)) return null;
+  return list.flatMap((x) => {
+    const s = x as Record<string, unknown> | null;
+    if (!s || typeof s.id !== 'string' || !s.id) return [];
+    const names = (Array.isArray(s.slash) ? s.slash : [s.slash]).map((n) => str(n).replace(/^\/+/, '').trim()).filter(Boolean);
+    return [{ id: s.id, slash: names.length ? names : [s.id], title: bi(s.title, s.id), description: bi(s.description), local: s.local === true }];
+  });
+}
+const STEP = new Set<StepStatus>(['pending', 'running', 'done', 'skipped', 'failed']);
+const RUN = new Set<RunStatus>(['running', 'ready', 'failed', 'cancelled']);
+/** A status this build does not know stays "running" (run) or "pending" (step): never shown as a failure. */
+export function parseRun(v: unknown): SkillRun | null {
+  const r = ((v as { run?: unknown } | null)?.run ?? v) as Record<string, unknown> | null;
+  if (!r || typeof r.id !== 'string' || !r.id) return null;
+  const steps = (Array.isArray(r.steps) ? r.steps : []).flatMap((x, i): SkillStep[] => {
+    const s = x as Record<string, unknown> | null;
+    if (!s) return [];
+    const e = s.error as { code?: unknown; hint?: unknown } | string | null | undefined;
+    return [{
+      n: typeof s.n === 'number' ? s.n : i + 1, tool: str(s.tool), title: bi(s.title, str(s.tool)), args_summary: str(s.args_summary),
+      status: STEP.has(s.status as StepStatus) ? (s.status as StepStatus) : 'pending', summary: s.summary ? bi(s.summary) : null,
+      ...(e ? { error: typeof e === 'string' ? { hint: e } : { code: str(e.code), hint: str(e.hint) } } : {}), ms: typeof s.ms === 'number' ? s.ms : null,
+    }];
+  });
+  const res = r.result as Record<string, unknown> | null | undefined;
+  return {
+    id: r.id, skill: str(r.skill), project_id: str(r.project_id), status: RUN.has(r.status as RunStatus) ? (r.status as RunStatus) : 'running', steps,
+    ...(typeof r.draft_id === 'string' && r.draft_id ? { draft_id: r.draft_id } : {}),
+    result: res && typeof res === 'object' ? { ...(res.summary ? { summary: bi(res.summary) } : {}), ...(res.review && typeof res.review === 'object' ? { review: res.review as never } : {}), ...(Array.isArray(res.shorts) ? { shorts: res.shorts as never } : {}) } : null,
+  };
+}
+
+const missing = (e: unknown) => (e as { status?: number } | null)?.status === 404;
+/** `fallback`: the route is not there (older server); `skills` is then the built-in list. Other failures throw. */
+export async function listSkills(): Promise<{ skills: Skill[]; fallback: boolean }> {
+  try {
+    const skills = parseSkills(await api.get<unknown>('/editor/skills'));
+    return skills ? { skills, fallback: false } : { skills: BUILTIN_SKILLS, fallback: true };
+  } catch (e) {
+    if (missing(e)) return { skills: BUILTIN_SKILLS, fallback: true };
+    throw e;
+  }
+}
+const one = (id: string) => '/editor/skills/runs/' + encodeURIComponent(id);
+export async function startRun(skill: string, projectId: string, args: Record<string, unknown>): Promise<string> {
+  const r = await api.post<{ id?: unknown }>('/editor/skills/runs', { skill, project_id: projectId, ...(Object.keys(args).length ? { args } : {}) });
+  if (typeof r?.id !== 'string' || !r.id) throw new Error('run id missing');
+  return r.id;
+}
+export const getRun = async (id: string) => parseRun(await api.get<unknown>(one(id)));
+export const stopRun = async (id: string) => parseRun(await api.delete<unknown>(one(id)));
+/** The newest run of this project (to reconnect after a reload), or null: also when the route is missing. */
+export async function latestRun(projectId: string): Promise<SkillRun | null> {
+  try { return parseRun(((await api.get<{ run?: unknown }>('/editor/skills/runs/latest?projectId=' + encodeURIComponent(projectId))) ?? {}).run); } catch { return null; }
+}
+/** The server's hint first (it says how to fix the call), else the message. */
+export function runErrorText(e: unknown): string {
+  const body = e as { message?: string } | null;
+  return body?.message || String(e);
+}
+
+/** Subsequence match, case-insensitive; '' matches everything. Lower is better; -1 = no match. */
+export function fuzzy(query: string, text: string): number {
+  const q = query.toLowerCase(), s = text.toLowerCase();
+  if (!q) return 0;
+  const at = s.indexOf(q);
+  if (at >= 0) return at;
+  let i = 0, gaps = 0, last = -1;
+  for (let j = 0; j < s.length && i < q.length; j++) if (s[j] === q[i]) { if (last >= 0) gaps += j - last - 1; last = j; i++; }
+  return i === q.length ? 100 + gaps : -1;
+}
+export function filterSkills(skills: readonly Skill[], query: string): Skill[] {
+  const q = query.replace(/^\/+/, '');
+  return skills.map((s, i) => ({ s, i, score: Math.min(...[...s.slash, s.id, s.title.ko, s.title.en].map((x) => fuzzy(q, x)).filter((n) => n >= 0), Infinity) }))
+    .filter((x) => x.score !== Infinity).sort((a, b) => a.score - b.score || a.i - b.i).map((x) => x.s);
+}
+export const skillBySlash = (skills: readonly Skill[], name: string) => {
+  const n = name.replace(/^\/+/, '').toLowerCase();
+  return skills.find((s) => s.slash.some((x) => x.toLowerCase() === n) || s.id.toLowerCase() === n) ?? null;
+};
+
+/* Free text that one local skill covers completely ("무음 구간을 잘라줘"). Keyed by skill id; a skill the server does
+ * not list (or does not mark local) never matches. */
+const HINTS: [id: string, re: RegExp][] = [
+  ['silence', /무음|침묵|공백\s*(을|를)?\s*(잘라|삭제|제거|줄여)|silen(ce|t)|dead\s*air/i],
+  ['captions', /자동\s*자막|자막\s*(을|를)?\s*(만들|생성|달아|넣어|입혀)|받아\s*쓰|auto[\s-]*captions?|transcri(be|pt)|(make|generate|add|create)\s+(the\s+)?(captions|subtitles)/i],
+  ['auto-edit', /자동\s*편집|알아서\s*편집|auto[\s-]*edit/i],
+  ['loudness', /음량\s*(을|를)?\s*(맞춰|정리|고르게)|라우드니스|normali[sz]e\s+(the\s+)?(loudness|volume|audio)/i],
+];
+/** The single local skill a free-text request maps to, or null (none, or more than one). */
+export function localSkillFor(text: string, skills: readonly Skill[]): Skill | null {
+  const hit = HINTS.filter(([, re]) => re.test(text)).map(([id]) => skills.find((s) => s.id === id && s.local)).filter((s): s is Skill => !!s);
+  return hit.length === 1 ? hit[0]! : null;
+}

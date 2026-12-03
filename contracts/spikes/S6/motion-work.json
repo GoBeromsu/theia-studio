@@ -1,0 +1,13 @@
+{
+  "segments": [
+    { "seg": 1, "cue_id": "cue_4", "placement": "top_right", "reason": "names the feature being shown", "candidates": [
+      { "template": "keyword_pop", "headline": "모션 그래픽", "subline": null, "accent": "#2878E6" },
+      { "template": "lower_third", "headline": "Motion lands on visual changes", "subline": "auto placed", "accent": "#E65028" } ] },
+    { "seg": 2, "cue_id": "cue_3", "placement": "lower_third", "reason": "the sync promise", "candidates": [
+      { "template": "lower_third", "headline": "Captions follow the edit", "subline": "no drift", "accent": "#1DB954" },
+      { "template": "callout", "headline": "Always in sync", "subline": null, "accent": "#FFB000" } ] },
+    { "seg": 3, "cue_id": "cue_6", "placement": "top_left", "reason": "the approval step", "candidates": [
+      { "template": "callout", "headline": "You approve first", "subline": "nothing goes public alone", "accent": "#8E44AD" },
+      { "template": "keyword_pop", "headline": "Approve", "subline": "the whole bundle", "accent": "#FFFFFF" } ] }
+  ]
+}

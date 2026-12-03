@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/events/card.log.schema.json",
+  "title": "SseCardLog",
+  "description": "C7 SSE event sse-card.log/1. A log line from a running card. Common header {type, video_id, at, seq}; payload fields sit next to the header.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "video_id",
+    "at",
+    "seq",
+    "card",
+    "attempt",
+    "level",
+    "message"
+  ],
+  "properties": {
+    "type": {
+      "const": "card.log"
+    },
+    "video_id": {
+      "$ref": "../common.schema.json#/$defs/VideoId"
+    },
+    "at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Server-wide monotonic sequence; also the SSE id used for Last-Event-ID replay."
+    },
+    "card": {
+      "$ref": "../common.schema.json#/$defs/CardName"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "debug",
+        "info",
+        "warn",
+        "error"
+      ]
+    },
+    "message": {
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@studio/youtube",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "C12 YouTube boundary. Interfaces (src/interfaces, W0a); Google implementation (src/google, WS5a); fake replayer (fake/, W0b). @studio/youtube/write and @studio/youtube/google/write may be imported only from packages/publishing (tools/ownership import rules).",
+  "exports": {
+    ".": "./src/interfaces/index.ts",
+    "./write": "./src/interfaces/write.ts",
+    "./google/auth": "./src/google/auth.ts",
+    "./google/client": "./src/google/client.ts",
+    "./google/read": "./src/google/read.ts",
+    "./google/write": "./src/google/write.ts",
+    "./google/testing": "./src/google/testing/fake-api.ts",
+    "./fake": "./fake/index.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --dir src/google"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "vitest": "^5.1.0"
+  }
+}

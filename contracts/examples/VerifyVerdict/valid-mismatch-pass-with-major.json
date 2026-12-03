@@ -1,0 +1,21 @@
+{
+  "schema": "verify-verdict/1",
+  "verdict": "pass",
+  "rows": [
+    {
+      "id": "cap.timing",
+      "pass": false,
+      "severity": "major",
+      "detail": "cues drift by 600 ms after 00:30",
+      "evidence": null
+    }
+  ],
+  "fix_list": [
+    "Re-time cues after 00:30 against transcript.final"
+  ],
+  "hard_blockers": [],
+  "verifier": {
+    "adapter": "codex-cli",
+    "model": "gpt-5"
+  }
+}

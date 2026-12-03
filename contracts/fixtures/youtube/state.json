@@ -1,0 +1,930 @@
+{
+  "analytics": [
+    {
+      "daily": [
+        {
+          "day": "2026-10-25",
+          "metrics": {
+            "impressions": 10500,
+            "views": 850
+          }
+        },
+        {
+          "day": "2026-10-26",
+          "metrics": {
+            "impressions": 9000,
+            "views": 729
+          }
+        },
+        {
+          "day": "2026-10-27",
+          "metrics": {
+            "impressions": 7500,
+            "views": 607
+          }
+        },
+        {
+          "day": "2026-10-28",
+          "metrics": {
+            "impressions": 6000,
+            "views": 486
+          }
+        },
+        {
+          "day": "2026-10-29",
+          "metrics": {
+            "impressions": 4500,
+            "views": 364
+          }
+        },
+        {
+          "day": "2026-10-30",
+          "metrics": {
+            "impressions": 3000,
+            "views": 243
+          }
+        },
+        {
+          "day": "2026-10-31",
+          "metrics": {
+            "impressions": 1500,
+            "views": 121
+          }
+        }
+      ],
+      "retention": [
+        {
+          "audienceWatchRatio": 1,
+          "ratio": 0
+        },
+        {
+          "audienceWatchRatio": 0.589,
+          "ratio": 0.1
+        },
+        {
+          "audienceWatchRatio": 0.558,
+          "ratio": 0.2
+        },
+        {
+          "audienceWatchRatio": 0.527,
+          "ratio": 0.3
+        },
+        {
+          "audienceWatchRatio": 0.496,
+          "ratio": 0.4
+        },
+        {
+          "audienceWatchRatio": 0.465,
+          "ratio": 0.5
+        },
+        {
+          "audienceWatchRatio": 0.434,
+          "ratio": 0.6
+        },
+        {
+          "audienceWatchRatio": 0.403,
+          "ratio": 0.7
+        },
+        {
+          "audienceWatchRatio": 0.372,
+          "ratio": 0.8
+        },
+        {
+          "audienceWatchRatio": 0.341,
+          "ratio": 0.9
+        },
+        {
+          "audienceWatchRatio": 0.31,
+          "ratio": 1
+        }
+      ],
+      "totals": {
+        "averageViewPercentage": 41.5,
+        "impressions": 42000,
+        "impressionsClickThroughRate": 0.081,
+        "views": 3400
+      },
+      "videoId": "mineVid0001"
+    },
+    {
+      "daily": [
+        {
+          "day": "2026-10-11",
+          "metrics": {
+            "impressions": 7750,
+            "views": 475
+          }
+        },
+        {
+          "day": "2026-10-12",
+          "metrics": {
+            "impressions": 6643,
+            "views": 407
+          }
+        },
+        {
+          "day": "2026-10-13",
+          "metrics": {
+            "impressions": 5536,
+            "views": 339
+          }
+        },
+        {
+          "day": "2026-10-14",
+          "metrics": {
+            "impressions": 4429,
+            "views": 271
+          }
+        },
+        {
+          "day": "2026-10-15",
+          "metrics": {
+            "impressions": 3321,
+            "views": 204
+          }
+        },
+        {
+          "day": "2026-10-16",
+          "metrics": {
+            "impressions": 2214,
+            "views": 136
+          }
+        },
+        {
+          "day": "2026-10-17",
+          "metrics": {
+            "impressions": 1107,
+            "views": 68
+          }
+        }
+      ],
+      "retention": [
+        {
+          "audienceWatchRatio": 1,
+          "ratio": 0
+        },
+        {
+          "audienceWatchRatio": 0.361,
+          "ratio": 0.1
+        },
+        {
+          "audienceWatchRatio": 0.342,
+          "ratio": 0.2
+        },
+        {
+          "audienceWatchRatio": 0.323,
+          "ratio": 0.3
+        },
+        {
+          "audienceWatchRatio": 0.304,
+          "ratio": 0.4
+        },
+        {
+          "audienceWatchRatio": 0.285,
+          "ratio": 0.5
+        },
+        {
+          "audienceWatchRatio": 0.266,
+          "ratio": 0.6
+        },
+        {
+          "audienceWatchRatio": 0.247,
+          "ratio": 0.7
+        },
+        {
+          "audienceWatchRatio": 0.228,
+          "ratio": 0.8
+        },
+        {
+          "audienceWatchRatio": 0.209,
+          "ratio": 0.9
+        },
+        {
+          "audienceWatchRatio": 0.19,
+          "ratio": 1
+        }
+      ],
+      "totals": {
+        "averageViewPercentage": 28.2,
+        "impressions": 31000,
+        "impressionsClickThroughRate": 0.061,
+        "views": 1900
+      },
+      "videoId": "mineVid0002"
+    },
+    {
+      "daily": [
+        {
+          "day": "2026-09-27",
+          "metrics": {
+            "impressions": 15000,
+            "views": 1300
+          }
+        },
+        {
+          "day": "2026-09-28",
+          "metrics": {
+            "impressions": 12857,
+            "views": 1114
+          }
+        },
+        {
+          "day": "2026-09-29",
+          "metrics": {
+            "impressions": 10714,
+            "views": 929
+          }
+        },
+        {
+          "day": "2026-09-30",
+          "metrics": {
+            "impressions": 8571,
+            "views": 743
+          }
+        },
+        {
+          "day": "2026-10-01",
+          "metrics": {
+            "impressions": 6429,
+            "views": 557
+          }
+        },
+        {
+          "day": "2026-10-02",
+          "metrics": {
+            "impressions": 4286,
+            "views": 371
+          }
+        },
+        {
+          "day": "2026-10-03",
+          "metrics": {
+            "impressions": 2143,
+            "views": 186
+          }
+        }
+      ],
+      "retention": [
+        {
+          "audienceWatchRatio": 1,
+          "ratio": 0
+        },
+        {
+          "audienceWatchRatio": 0.627,
+          "ratio": 0.1
+        },
+        {
+          "audienceWatchRatio": 0.594,
+          "ratio": 0.2
+        },
+        {
+          "audienceWatchRatio": 0.561,
+          "ratio": 0.3
+        },
+        {
+          "audienceWatchRatio": 0.528,
+          "ratio": 0.4
+        },
+        {
+          "audienceWatchRatio": 0.495,
+          "ratio": 0.5
+        },
+        {
+          "audienceWatchRatio": 0.462,
+          "ratio": 0.6
+        },
+        {
+          "audienceWatchRatio": 0.429,
+          "ratio": 0.7
+        },
+        {
+          "audienceWatchRatio": 0.396,
+          "ratio": 0.8
+        },
+        {
+          "audienceWatchRatio": 0.363,
+          "ratio": 0.9
+        },
+        {
+          "audienceWatchRatio": 0.33,
+          "ratio": 1
+        }
+      ],
+      "totals": {
+        "averageViewPercentage": 44.1,
+        "impressions": 60000,
+        "impressionsClickThroughRate": 0.087,
+        "views": 5200
+      },
+      "videoId": "mineVid0003"
+    },
+    {
+      "daily": [
+        {
+          "day": "2026-09-30",
+          "metrics": {
+            "impressions": 160,
+            "views": 2025
+          }
+        },
+        {
+          "day": "2026-10-01",
+          "metrics": {
+            "impressions": 137,
+            "views": 1736
+          }
+        },
+        {
+          "day": "2026-10-02",
+          "metrics": {
+            "impressions": 114,
+            "views": 1446
+          }
+        },
+        {
+          "day": "2026-10-03",
+          "metrics": {
+            "impressions": 91,
+            "views": 1157
+          }
+        },
+        {
+          "day": "2026-10-04",
+          "metrics": {
+            "impressions": 69,
+            "views": 868
+          }
+        },
+        {
+          "day": "2026-10-05",
+          "metrics": {
+            "impressions": 46,
+            "views": 579
+          }
+        },
+        {
+          "day": "2026-10-06",
+          "metrics": {
+            "impressions": 23,
+            "views": 289
+          }
+        }
+      ],
+      "retention": [
+        {
+          "audienceWatchRatio": 1,
+          "ratio": 0
+        },
+        {
+          "audienceWatchRatio": 0.76,
+          "ratio": 0.1
+        },
+        {
+          "audienceWatchRatio": 0.72,
+          "ratio": 0.2
+        },
+        {
+          "audienceWatchRatio": 0.68,
+          "ratio": 0.3
+        },
+        {
+          "audienceWatchRatio": 0.64,
+          "ratio": 0.4
+        },
+        {
+          "audienceWatchRatio": 0.6,
+          "ratio": 0.5
+        },
+        {
+          "audienceWatchRatio": 0.56,
+          "ratio": 0.6
+        },
+        {
+          "audienceWatchRatio": 0.52,
+          "ratio": 0.7
+        },
+        {
+          "audienceWatchRatio": 0.48,
+          "ratio": 0.8
+        },
+        {
+          "audienceWatchRatio": 0.44,
+          "ratio": 0.9
+        },
+        {
+          "audienceWatchRatio": 0.4,
+          "ratio": 1
+        }
+      ],
+      "totals": {
+        "averageViewPercentage": 71,
+        "impressions": 640,
+        "impressionsClickThroughRate": 0.09,
+        "views": 8100
+      },
+      "videoId": "mineShort01"
+    }
+  ],
+  "captions": {
+    "mineShort01": [
+      {
+        "id": "cap_mineShort01_ko",
+        "language": "ko",
+        "name": "한국어"
+      }
+    ],
+    "mineVid0001": [
+      {
+        "id": "cap_mineVid0001_ko",
+        "language": "ko",
+        "name": "한국어"
+      }
+    ],
+    "mineVid0002": [
+      {
+        "id": "cap_mineVid0002_ko",
+        "language": "ko",
+        "name": "한국어"
+      }
+    ],
+    "mineVid0003": [
+      {
+        "id": "cap_mineVid0003_ko",
+        "language": "ko",
+        "name": "한국어"
+      }
+    ]
+  },
+  "channels": [
+    {
+      "handle": "@w0b-owner",
+      "id": "UCw0bOwner00000000000000",
+      "subscriberCount": 1200,
+      "title": "W0b Studio Owner",
+      "uploadsPlaylistId": "UUw0bOwner00000000000000"
+    },
+    {
+      "handle": "@alpha-edits",
+      "id": "UCw0bRefAlpha00000000000",
+      "subscriberCount": 250000,
+      "title": "Alpha Edits",
+      "uploadsPlaylistId": "UUw0bRefAlpha00000000000"
+    },
+    {
+      "handle": "@beta-tutorials",
+      "id": "UCw0bRefBeta000000000000",
+      "subscriberCount": 48000,
+      "title": "Beta Tutorials",
+      "uploadsPlaylistId": "UUw0bRefBeta000000000000"
+    },
+    {
+      "handle": "@gamma-motion",
+      "id": "UCw0bFeatGamma0000000000",
+      "subscriberCount": 91000,
+      "title": "Gamma Motion",
+      "uploadsPlaylistId": "UUw0bFeatGamma0000000000"
+    },
+    {
+      "handle": "@delta-captions",
+      "id": "UCw0bFeatDelta0000000000",
+      "subscriberCount": 15000,
+      "title": "Delta Captions",
+      "uploadsPlaylistId": "UUw0bFeatDelta0000000000"
+    },
+    {
+      "handle": "@epsilon-studio",
+      "id": "UCw0bSearchEps0000000000",
+      "subscriberCount": 33000,
+      "title": "Epsilon Studio",
+      "uploadsPlaylistId": "UUw0bSearchEps0000000000"
+    }
+  ],
+  "comments": {
+    "mineVid0001": [
+      {
+        "authorChannelId": "UCw0bOwner00000000000000",
+        "id": "cm_mine_1",
+        "publishedAt": "2026-10-25T10:00:00Z",
+        "text": "Part 2 is coming: what should the studio do next?"
+      },
+      {
+        "authorChannelId": "UCw0bRefBeta000000000000",
+        "id": "cm_view_1",
+        "publishedAt": "2026-10-26T10:00:00Z",
+        "text": "Great idea, following along."
+      }
+    ]
+  },
+  "description": "W0b fake YouTube world: the owner's channel (4 videos with Analytics), two reference channels (Alpha, Beta) with shorts and outliers, two channels featured by them (channelSections, discovery basis featured) and one found only by search.list (basis search). All ids are fake.",
+  "mine": "UCw0bOwner00000000000000",
+  "playlists": {
+    "UUw0bFeatDelta0000000000": [
+      {
+        "publishedAt": "2026-10-22T09:00:00Z",
+        "videoId": "deltaVid001"
+      },
+      {
+        "publishedAt": "2026-08-02T09:00:00Z",
+        "videoId": "deltaVid002"
+      }
+    ],
+    "UUw0bFeatGamma0000000000": [
+      {
+        "publishedAt": "2026-11-01T09:00:00Z",
+        "videoId": "gammaVid001"
+      },
+      {
+        "publishedAt": "2026-09-12T09:00:00Z",
+        "videoId": "gammaVid002"
+      }
+    ],
+    "UUw0bOwner00000000000000": [
+      {
+        "publishedAt": "2026-10-25T09:00:00Z",
+        "videoId": "mineVid0001"
+      },
+      {
+        "publishedAt": "2026-10-11T09:00:00Z",
+        "videoId": "mineVid0002"
+      },
+      {
+        "publishedAt": "2026-09-30T09:00:00Z",
+        "videoId": "mineShort01"
+      },
+      {
+        "publishedAt": "2026-09-27T09:00:00Z",
+        "videoId": "mineVid0003"
+      }
+    ],
+    "UUw0bRefAlpha00000000000": [
+      {
+        "publishedAt": "2026-11-10T09:00:00Z",
+        "videoId": "alphaVid001"
+      },
+      {
+        "publishedAt": "2026-11-03T09:00:00Z",
+        "videoId": "alphaVid002"
+      },
+      {
+        "publishedAt": "2026-10-20T09:00:00Z",
+        "videoId": "alphaVid003"
+      },
+      {
+        "publishedAt": "2026-10-18T09:00:00Z",
+        "videoId": "alphaShort1"
+      },
+      {
+        "publishedAt": "2026-09-01T09:00:00Z",
+        "videoId": "alphaVid004"
+      },
+      {
+        "publishedAt": "2026-08-15T09:00:00Z",
+        "videoId": "alphaShort2"
+      }
+    ],
+    "UUw0bRefBeta000000000000": [
+      {
+        "publishedAt": "2026-11-12T09:00:00Z",
+        "videoId": "betaVid0001"
+      },
+      {
+        "publishedAt": "2026-10-30T09:00:00Z",
+        "videoId": "betaVid0002"
+      },
+      {
+        "publishedAt": "2026-10-01T09:00:00Z",
+        "videoId": "betaVid0003"
+      },
+      {
+        "publishedAt": "2026-09-20T09:00:00Z",
+        "videoId": "betaShort01"
+      },
+      {
+        "publishedAt": "2026-07-11T09:00:00Z",
+        "videoId": "betaVid0004"
+      }
+    ],
+    "UUw0bSearchEps0000000000": [
+      {
+        "publishedAt": "2026-11-05T09:00:00Z",
+        "videoId": "epsVid00001"
+      },
+      {
+        "publishedAt": "2026-09-28T09:00:00Z",
+        "videoId": "epsVid00002"
+      }
+    ]
+  },
+  "schema": "fake-youtube-state/1",
+  "search": {
+    "video editing workflow": [
+      "UCw0bSearchEps0000000000",
+      "UCw0bFeatGamma0000000000"
+    ],
+    "youtube automation": [
+      "UCw0bSearchEps0000000000"
+    ]
+  },
+  "sections": {
+    "UCw0bOwner00000000000000": [],
+    "UCw0bRefAlpha00000000000": [
+      {
+        "channelIds": [
+          "UCw0bFeatGamma0000000000",
+          "UCw0bFeatDelta0000000000"
+        ],
+        "id": "sec_alpha_1",
+        "type": "multiplechannels"
+      }
+    ],
+    "UCw0bRefBeta000000000000": [
+      {
+        "channelIds": [
+          "UCw0bFeatDelta0000000000"
+        ],
+        "id": "sec_beta_1",
+        "type": "multiplechannels"
+      },
+      {
+        "channelIds": [],
+        "id": "sec_beta_2",
+        "type": "singleplaylist"
+      }
+    ]
+  },
+  "videos": [
+    {
+      "channelId": "UCw0bRefAlpha00000000000",
+      "description": "I edited 100 videos with AI: what broke (fixture)",
+      "durationMs": 742000,
+      "id": "alphaVid001",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-11-10T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/alphaVid001/default.jpg",
+      "title": "I edited 100 videos with AI: what broke",
+      "viewCount": 480000
+    },
+    {
+      "channelId": "UCw0bRefAlpha00000000000",
+      "description": "Jump cuts that do not feel like jump cuts (fixture)",
+      "durationMs": 615000,
+      "id": "alphaVid002",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-11-03T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/alphaVid002/default.jpg",
+      "title": "Jump cuts that do not feel like jump cuts",
+      "viewCount": 61000
+    },
+    {
+      "channelId": "UCw0bRefAlpha00000000000",
+      "description": "Captions people actually read (fixture)",
+      "durationMs": 530000,
+      "id": "alphaVid003",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-10-20T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/alphaVid003/default.jpg",
+      "title": "Captions people actually read",
+      "viewCount": 55000
+    },
+    {
+      "channelId": "UCw0bRefAlpha00000000000",
+      "description": "One caption trick #shorts (fixture)",
+      "durationMs": 38000,
+      "id": "alphaShort1",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-10-18T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/alphaShort1/default.jpg",
+      "title": "One caption trick #shorts",
+      "viewCount": 900000
+    },
+    {
+      "channelId": "UCw0bRefAlpha00000000000",
+      "description": "My whole editing workflow (fixture)",
+      "durationMs": 1210000,
+      "id": "alphaVid004",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-09-01T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/alphaVid004/default.jpg",
+      "title": "My whole editing workflow",
+      "viewCount": 1200000
+    },
+    {
+      "channelId": "UCw0bRefAlpha00000000000",
+      "description": "Cut this, not that #shorts (fixture)",
+      "durationMs": 41000,
+      "id": "alphaShort2",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-08-15T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/alphaShort2/default.jpg",
+      "title": "Cut this, not that #shorts",
+      "viewCount": 40000
+    },
+    {
+      "channelId": "UCw0bRefBeta000000000000",
+      "description": "Beginner video editing in 10 minutes (fixture)",
+      "durationMs": 600000,
+      "id": "betaVid0001",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-11-12T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/betaVid0001/default.jpg",
+      "title": "Beginner video editing in 10 minutes",
+      "viewCount": 9000
+    },
+    {
+      "channelId": "UCw0bRefBeta000000000000",
+      "description": "How I pick thumbnails (fixture)",
+      "durationMs": 480000,
+      "id": "betaVid0002",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-10-30T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/betaVid0002/default.jpg",
+      "title": "How I pick thumbnails",
+      "viewCount": 150000
+    },
+    {
+      "channelId": "UCw0bRefBeta000000000000",
+      "description": "Sound that does not hurt (fixture)",
+      "durationMs": 520000,
+      "id": "betaVid0003",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-10-01T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/betaVid0003/default.jpg",
+      "title": "Sound that does not hurt",
+      "viewCount": 12000
+    },
+    {
+      "channelId": "UCw0bRefBeta000000000000",
+      "description": "Loudness in 30 seconds #shorts (fixture)",
+      "durationMs": 30000,
+      "id": "betaShort01",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-09-20T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/betaShort01/default.jpg",
+      "title": "Loudness in 30 seconds #shorts",
+      "viewCount": 75000
+    },
+    {
+      "channelId": "UCw0bRefBeta000000000000",
+      "description": "Titles that get clicked (fixture)",
+      "durationMs": 455000,
+      "id": "betaVid0004",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-07-11T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/betaVid0004/default.jpg",
+      "title": "Titles that get clicked",
+      "viewCount": 20000
+    },
+    {
+      "channelId": "UCw0bFeatGamma0000000000",
+      "description": "Motion graphics for talking heads (fixture)",
+      "durationMs": 700000,
+      "id": "gammaVid001",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-11-01T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/gammaVid001/default.jpg",
+      "title": "Motion graphics for talking heads",
+      "viewCount": 88000
+    },
+    {
+      "channelId": "UCw0bFeatGamma0000000000",
+      "description": "Lower thirds that look good (fixture)",
+      "durationMs": 520000,
+      "id": "gammaVid002",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-09-12T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/gammaVid002/default.jpg",
+      "title": "Lower thirds that look good",
+      "viewCount": 23000
+    },
+    {
+      "channelId": "UCw0bFeatDelta0000000000",
+      "description": "Subtitle styles compared (fixture)",
+      "durationMs": 610000,
+      "id": "deltaVid001",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-10-22T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/deltaVid001/default.jpg",
+      "title": "Subtitle styles compared",
+      "viewCount": 14000
+    },
+    {
+      "channelId": "UCw0bFeatDelta0000000000",
+      "description": "Auto captions vs. manual (fixture)",
+      "durationMs": 590000,
+      "id": "deltaVid002",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-08-02T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/deltaVid002/default.jpg",
+      "title": "Auto captions vs. manual",
+      "viewCount": 6000
+    },
+    {
+      "channelId": "UCw0bSearchEps0000000000",
+      "description": "A studio that edits for you (fixture)",
+      "durationMs": 650000,
+      "id": "epsVid00001",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-11-05T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/epsVid00001/default.jpg",
+      "title": "A studio that edits for you",
+      "viewCount": 31000
+    },
+    {
+      "channelId": "UCw0bSearchEps0000000000",
+      "description": "Automating YouTube uploads safely (fixture)",
+      "durationMs": 720000,
+      "id": "epsVid00002",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-09-28T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/epsVid00002/default.jpg",
+      "title": "Automating YouTube uploads safely",
+      "viewCount": 17000
+    },
+    {
+      "channelId": "UCw0bOwner00000000000000",
+      "description": "Building a YouTube agent studio, part 1 (fixture)",
+      "durationMs": 615000,
+      "id": "mineVid0001",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-10-25T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/mineVid0001/default.jpg",
+      "title": "Building a YouTube agent studio, part 1",
+      "viewCount": 3400
+    },
+    {
+      "channelId": "UCw0bOwner00000000000000",
+      "description": "Why my videos lose viewers at 30 seconds (fixture)",
+      "durationMs": 540000,
+      "id": "mineVid0002",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-10-11T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/mineVid0002/default.jpg",
+      "title": "Why my videos lose viewers at 30 seconds",
+      "viewCount": 1900
+    },
+    {
+      "channelId": "UCw0bOwner00000000000000",
+      "description": "Editing with agents: first try (fixture)",
+      "durationMs": 690000,
+      "id": "mineVid0003",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-09-27T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/mineVid0003/default.jpg",
+      "title": "Editing with agents: first try",
+      "viewCount": 5200
+    },
+    {
+      "channelId": "UCw0bOwner00000000000000",
+      "description": "60 seconds of agent editing #shorts (fixture)",
+      "durationMs": 58000,
+      "id": "mineShort01",
+      "localizations": {},
+      "privacyStatus": "public",
+      "publishedAt": "2026-09-30T09:00:00Z",
+      "tags": [],
+      "thumbnailUrl": "https://fake.youtube.local/thumb/mineShort01/default.jpg",
+      "title": "60 seconds of agent editing #shorts",
+      "viewCount": 8100
+    }
+  ]
+}

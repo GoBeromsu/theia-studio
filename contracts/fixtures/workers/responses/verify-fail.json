@@ -1,0 +1,37 @@
+{
+  "output": {
+    "fix_list": [
+      "Redo the part of the order the verifier flagged (scripted failure)."
+    ],
+    "hard_blockers": [],
+    "rows": [
+      {
+        "detail": "the output misses part of the order (scripted failure)",
+        "evidence": "checks.json#/rows/0",
+        "id": "verify.outputs",
+        "pass": false,
+        "severity": "major"
+      },
+      {
+        "detail": "style is consistent",
+        "evidence": null,
+        "id": "verify.style",
+        "pass": true,
+        "severity": "minor"
+      }
+    ],
+    "schema": "verify-verdict/1",
+    "verdict": "fail",
+    "verifier": {
+      "adapter": "fake",
+      "model": "fake"
+    }
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 2400,
+    "model": "fake",
+    "outputTokens": 140
+  }
+}

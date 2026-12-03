@@ -1,0 +1,407 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/api/engine.schema.json",
+  "title": "ApiEngine",
+  "description": "C7 REST bodies for routes owned by WS1 (packages/engine/routes): videos, cards, reorder, selections, owner-edits, draft-gate, candidates, settings, plus the shared error body. Container only; routes are listed in contracts/routes.json.",
+  "$defs": {
+    "ApiError": {
+      "description": "Body of every 4xx/5xx response.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error"],
+      "properties": {
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message"],
+          "properties": {
+            "code": { "type": "string", "pattern": "^[a-z_]+$" },
+            "message": { "type": "string" }
+          }
+        }
+      }
+    },
+    "VideoStatus": {
+      "type": "string",
+      "enum": ["producing", "awaiting_draft", "uploading", "awaiting_approval", "publishing", "published", "done"]
+    },
+    "DraftGateState": {
+      "description": "waiting = review not done; counting = idle timer running; held = owner put the gate on hold; open = draft confirmed (never closes again).",
+      "type": "string",
+      "enum": ["waiting", "counting", "held", "open"]
+    },
+    "DraftGateView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "started_at", "deadline_at", "remaining_ms", "timeout_ms", "opened_at", "opened_by"],
+      "properties": {
+        "state": { "$ref": "#/$defs/DraftGateState" },
+        "started_at": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/Timestamp" }, { "type": "null" }] },
+        "deadline_at": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/Timestamp" }, { "type": "null" }] },
+        "remaining_ms": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/Milliseconds" }, { "type": "null" }] },
+        "timeout_ms": { "$ref": "../common.schema.json#/$defs/Milliseconds" },
+        "opened_at": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/Timestamp" }, { "type": "null" }] },
+        "opened_by": { "type": ["string", "null"], "enum": ["owner", "timer", null] }
+      }
+    },
+    "DraftGateAction": {
+      "description": "POST /videos/:id/draft-gate. confirm opens the gate; hold pauses the timer; release resumes it; extend adds extend_ms. Counts as owner activity.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action"],
+      "properties": {
+        "action": { "type": "string", "enum": ["confirm", "hold", "release", "extend"] },
+        "extend_ms": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "Video": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "status", "source", "transcribe_language", "created_at", "current_order_id", "draft_gate", "approval_gate", "calls"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/VideoId" },
+        "title": { "type": ["string", "null"] },
+        "status": { "$ref": "#/$defs/VideoStatus" },
+        "transcribe_language": {
+          "description": "The language set when the order was created (OrderCreate.transcribe_language or the Settings default then).",
+          "$ref": "../common.schema.json#/$defs/LanguageTag"
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "sha256"],
+          "properties": {
+            "path": { "type": "string" },
+            "sha256": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/Sha256" }, { "type": "null" }] }
+          }
+        },
+        "created_at": { "$ref": "../common.schema.json#/$defs/Timestamp" },
+        "current_order_id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "draft_gate": { "$ref": "#/$defs/DraftGateView" },
+        "approval_gate": { "$ref": "publishing.schema.json#/$defs/ApprovalGateState" },
+        "calls": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["order", "video"],
+          "properties": {
+            "order": { "type": "integer", "minimum": 0 },
+            "video": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "VideoList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["videos"],
+      "properties": { "videos": { "type": "array", "items": { "$ref": "#/$defs/Video" } } }
+    },
+    "OrderCreate": {
+      "description": "POST /videos: a new order for one recording.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_path", "settings"],
+      "properties": {
+        "source_path": { "type": "string", "minLength": 1 },
+        "title_hint": { "type": "string" },
+        "transcribe_language": {
+          "description": "Spoken language of the recording for the C9 transcribe tool. Stored on the video (C4 videos.transcribe_language); when absent the Settings transcribe_language at creation time is stored. Never auto-detected (changes 002 and 004).",
+          "$ref": "../common.schema.json#/$defs/LanguageTag"
+        },
+        "settings": { "$ref": "../order-settings.schema.json" }
+      }
+    },
+    "Order": {
+      "description": "One order (C4 orders). Attempt and call counters restart for every order.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "video_id", "kind", "card", "note", "segments", "status", "calls", "created_at"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "video_id": { "$ref": "../common.schema.json#/$defs/VideoId" },
+        "kind": { "type": "string", "enum": ["initial", "reorder", "selection", "owner_edit"] },
+        "card": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/CardName" }, { "type": "null" }] },
+        "note": { "type": ["string", "null"] },
+        "segments": { "type": ["array", "null"], "items": { "type": "integer", "minimum": 0 } },
+        "status": { "type": "string", "enum": ["active", "done", "discarded"] },
+        "calls": { "type": "integer", "minimum": 0 },
+        "created_at": { "$ref": "../common.schema.json#/$defs/Timestamp" }
+      }
+    },
+    "ReorderRequest": {
+      "description": "POST /cards/:id/reorder. segments only for the motion card (else 400). Cards with accepts_reorder=false in cards.json answer 409.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "note": { "type": "string" },
+        "segments": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0 } }
+      }
+    },
+    "OpenBlocker": {
+      "description": "A blocker of the card's latest attempt that is still open (C4 rule): pending (no decision row), no (latest decision no), or machine_check.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blocker", "status"],
+      "properties": {
+        "blocker": { "$ref": "../common.schema.json#/$defs/HardBlocker" },
+        "status": { "type": "string", "enum": ["pending", "no", "machine_check"] },
+        "note": { "type": "string", "description": "Status no only: the owner's note on that latest decision, when given (change 021)." }
+      }
+    },
+    "CardView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "video_id", "card", "state", "attempt", "order_id", "outputs", "open_blockers", "usage", "updated_at"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "video_id": { "$ref": "../common.schema.json#/$defs/VideoId" },
+        "card": { "$ref": "../common.schema.json#/$defs/CardName" },
+        "state": { "$ref": "../common.schema.json#/$defs/CardState" },
+        "attempt": { "type": "integer", "minimum": 0 },
+        "order_id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "outputs": { "type": "array", "items": { "$ref": "../common.schema.json#/$defs/OutputFile" } },
+        "open_blockers": { "type": "array", "items": { "$ref": "#/$defs/OpenBlocker" } },
+        "failed_checks": {
+          "description": "needs_owner only: the failing rows of the latest attempt with a verdict on the card's current order (change 022).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "severity", "detail"],
+            "properties": {
+              "id": { "type": "string" },
+              "severity": { "type": "string" },
+              "detail": { "type": "string" }
+            }
+          }
+        },
+        "usage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["calls", "wait_ms"],
+          "properties": {
+            "calls": { "type": "integer", "minimum": 0 },
+            "wait_ms": { "$ref": "../common.schema.json#/$defs/Milliseconds" }
+          }
+        },
+        "updated_at": { "$ref": "../common.schema.json#/$defs/Timestamp" }
+      }
+    },
+    "GateView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gate", "state"],
+      "properties": {
+        "gate": { "$ref": "../common.schema.json#/$defs/GateName" },
+        "state": { "anyOf": [{ "$ref": "#/$defs/DraftGateState" }, { "$ref": "publishing.schema.json#/$defs/ApprovalGateState" }] }
+      }
+    },
+    "CardBoard": {
+      "description": "GET /videos/:id/cards. Edges come from contracts/cards.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cards", "gates"],
+      "properties": {
+        "cards": { "type": "array", "items": { "$ref": "#/$defs/CardView" } },
+        "gates": { "type": "array", "items": { "$ref": "#/$defs/GateView" } }
+      }
+    },
+    "SelectionList": {
+      "description": "GET/PUT /videos/:id/selections body. PUT replaces the listed slots only and counts as owner activity.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selections"],
+      "properties": { "selections": { "type": "array", "items": { "$ref": "../selection.schema.json" } } }
+    },
+    "SelectionsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selections", "order"],
+      "properties": {
+        "selections": { "type": "array", "items": { "$ref": "../selection.schema.json" } },
+        "order": {
+          "description": "The order created by the change (assemble or listing re-run), null if nothing changed.",
+          "anyOf": [{ "$ref": "#/$defs/Order" }, { "type": "null" }]
+        }
+      }
+    },
+    "OwnerEditCreate": {
+      "description": "POST /videos/:id/owner-edits. restore brings back a removed range (target rm_<n>); rerequest re-orders the cut decision for one range (rm_<n> or seg_<n>) with the owner's note. Re-orders cut. Counts as owner activity.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "target_id"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["restore", "rerequest"] },
+        "target_id": { "type": "string", "pattern": "^(rm|seg)_[0-9]+$" },
+        "note": { "type": "string" }
+      }
+    },
+    "OwnerEdit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "video_id", "kind", "target_id", "note", "order_id", "created_at"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "video_id": { "$ref": "../common.schema.json#/$defs/VideoId" },
+        "kind": { "type": "string", "enum": ["restore", "rerequest"] },
+        "target_id": { "type": "string", "pattern": "^(rm|seg)_[0-9]+$" },
+        "note": { "type": ["string", "null"] },
+        "order_id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "created_at": { "$ref": "../common.schema.json#/$defs/Timestamp" }
+      }
+    },
+    "OwnerEditList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner_edits"],
+      "properties": { "owner_edits": { "type": "array", "items": { "$ref": "#/$defs/OwnerEdit" } } }
+    },
+    "Candidate": {
+      "description": "A candidate indexed by the engine from card outputs (C4 candidates).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "card", "slot", "candidate_id", "label", "preview_path", "sha256", "selected"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "card": { "$ref": "../common.schema.json#/$defs/CardName" },
+        "slot": { "$ref": "../common.schema.json#/$defs/SelectionSlot" },
+        "candidate_id": { "type": "string" },
+        "label": { "type": "string" },
+        "preview_path": { "$ref": "../common.schema.json#/$defs/RelPath" },
+        "sha256": { "$ref": "../common.schema.json#/$defs/Sha256" },
+        "selected": { "type": "boolean" }
+      }
+    },
+    "CandidateList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidates"],
+      "properties": { "candidates": { "type": "array", "items": { "$ref": "#/$defs/Candidate" } } }
+    },
+    "Settings": {
+      "description": "GET/PUT /settings (C4 settings, created by migration 0001; transcribe_language added by migration 0002; insight and diagnosis_baselines added by migration 0003, changes 009 and 010; wrapup_note_path added by migration 0005, change 014).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["draft_gate_timeout_ms", "concurrency_per_video", "rate_limit_wait_cap_ms", "budget", "shorts_count", "work_adapter", "verify_adapter", "data_root", "default_order_settings", "discover_daily_quota_units", "transcribe_language", "insight", "diagnosis_baselines", "wrapup_note_path"],
+      "properties": {
+        "draft_gate_timeout_ms": { "type": "integer", "minimum": 1, "default": 7200000 },
+        "concurrency_per_video": { "type": "integer", "minimum": 1, "default": 3 },
+        "rate_limit_wait_cap_ms": { "type": "integer", "minimum": 1, "default": 21600000 },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["order_alarm_calls", "order_cap_calls", "video_alarm_calls"],
+          "properties": {
+            "order_alarm_calls": { "type": "integer", "minimum": 1, "default": 30 },
+            "order_cap_calls": { "type": "integer", "minimum": 1, "default": 60 },
+            "video_alarm_calls": { "type": "integer", "minimum": 1, "default": 100 }
+          }
+        },
+        "shorts_count": { "type": "integer", "minimum": 0, "default": 3 },
+        "work_adapter": { "$ref": "../worker.schema.json#/$defs/WorkerAdapterId" },
+        "verify_adapter": { "$ref": "../worker.schema.json#/$defs/WorkerAdapterId" },
+        "data_root": { "type": "string", "minLength": 1, "default": "~/StudioData" },
+        "default_order_settings": { "$ref": "../order-settings.schema.json" },
+        "discover_daily_quota_units": {
+          "description": "Daily cap (Pacific day) on the quota units channel discovery may spend: every quota_ledger unit booked with purpose discover, shared-pool units and search.list calls alike (change 009, orchestrator decision). POST /insight/discover previews the units and the search.list call count before it spends anything.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "transcribe_language": {
+          "description": "Default C9 transcribe language, copied onto a video when its order is created without one (OrderCreate.transcribe_language); never auto-detected (change 002). Seeded as ko; the owner must confirm it, since S2's only real recording was English.",
+          "$ref": "../common.schema.json#/$defs/LanguageTag"
+        },
+        "insight": { "$ref": "#/$defs/InsightSettings" },
+        "diagnosis_baselines": { "$ref": "#/$defs/DiagnosisBaselines" },
+        "wrapup_note_path": {
+          "description": "Where the wrapup card writes the project note, relative to the video's data folder (the worker sandbox write root); null means cards/wrapup/project-note.md (change 014, Q4). Copying the note into the owner's notes vault is outside the card's sandbox.",
+          "anyOf": [{ "$ref": "../common.schema.json#/$defs/RelPath" }, { "type": "null" }],
+          "default": null
+        }
+      }
+    },
+    "InsightSettings": {
+      "description": "The numbers the meta layer decides with (plan section 3, change 009). Seeded by migration 0003 with the plan values.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outlier", "diagnosis", "discover"],
+      "properties": {
+        "outlier": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sample_size", "bucket_bounds_days", "min_bucket_size", "threshold", "shorts_max_duration_ms"],
+          "properties": {
+            "sample_size": { "description": "Latest non-Shorts uploads that form the channel baseline.", "type": "integer", "minimum": 1, "default": 60 },
+            "bucket_bounds_days": {
+              "description": "Age bucket lower bounds in days, ascending; younger than the first bound is pending.",
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "integer", "minimum": 0 },
+              "default": [7, 30, 90, 365]
+            },
+            "min_bucket_size": { "description": "A smaller bucket merges into the next older one.", "type": "integer", "minimum": 1, "default": 5 },
+            "threshold": { "description": "score >= threshold marks an outlier.", "type": "number", "exclusiveMinimum": 0, "default": 3.0 },
+            "shorts_max_duration_ms": { "description": "Only videos this short are checked against /shorts/<id> (S5).", "type": "integer", "minimum": 0, "default": 180000 }
+          }
+        },
+        "diagnosis": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min_impressions", "wait_hours"],
+          "properties": {
+            "min_impressions": { "description": "Fewer impressions than this: insufficient data.", "type": "integer", "minimum": 0, "default": 1000 },
+            "wait_hours": { "description": "No diagnosis before this many hours after publish.", "type": "integer", "minimum": 0, "default": 72 }
+          }
+        },
+        "discover": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["queries_per_run", "enrich_max"],
+          "properties": {
+            "queries_per_run": { "description": "search.list calls one discovery run makes when the owner gives no query.", "type": "integer", "minimum": 0, "default": 3 },
+            "enrich_max": { "description": "Candidates enriched with channel stats and recent views.", "type": "integer", "minimum": 0, "default": 10 }
+          }
+        }
+      }
+    },
+    "DiagnosisBaselines": {
+      "description": "Diagnosis baselines (spec line 119, change 010): CTR below ctr is a packaging problem; a share still watching at 30 s below retention_30s is a hook problem. The insight charts draw them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ctr", "retention_30s"],
+      "properties": {
+        "ctr": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.05 },
+        "retention_30s": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5 }
+      }
+    },
+    "SettingsPatch": {
+      "description": "PUT /settings: any subset of Settings keys.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "draft_gate_timeout_ms": { "type": "integer", "minimum": 1 },
+        "concurrency_per_video": { "type": "integer", "minimum": 1 },
+        "rate_limit_wait_cap_ms": { "type": "integer", "minimum": 1 },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "order_alarm_calls": { "type": "integer", "minimum": 1 },
+            "order_cap_calls": { "type": "integer", "minimum": 1 },
+            "video_alarm_calls": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "shorts_count": { "type": "integer", "minimum": 0 },
+        "work_adapter": { "$ref": "../worker.schema.json#/$defs/WorkerAdapterId" },
+        "verify_adapter": { "$ref": "../worker.schema.json#/$defs/WorkerAdapterId" },
+        "data_root": { "type": "string", "minLength": 1 },
+        "default_order_settings": { "$ref": "../order-settings.schema.json" },
+        "discover_daily_quota_units": { "type": "integer", "minimum": 0 },
+        "transcribe_language": { "$ref": "../common.schema.json#/$defs/LanguageTag" },
+        "insight": { "$ref": "#/$defs/InsightSettings" },
+        "diagnosis_baselines": { "$ref": "#/$defs/DiagnosisBaselines" },
+        "wrapup_note_path": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/RelPath" }, { "type": "null" }] }
+      }
+    }
+  }
+}

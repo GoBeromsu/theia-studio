@@ -1,0 +1,12 @@
+{
+  "duration_ms": 60030,
+  "frame_count": 1801,
+  "height": 720,
+  "integrated_lufs": -14,
+  "schema": "tool.render.out/1",
+  "video": {
+    "path": "fixture.mp4",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "width": 1280
+}

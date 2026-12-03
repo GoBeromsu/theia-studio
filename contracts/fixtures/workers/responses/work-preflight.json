@@ -1,0 +1,13 @@
+{
+  "output": {
+    "issues": [],
+    "summary": "The recording is 60 s with one clean mono mic track; nothing blocks editing."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

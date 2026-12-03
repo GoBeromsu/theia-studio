@@ -1,0 +1,41 @@
+{
+  "description": "A channel collection job runs to completion (insight events carry video_id null).",
+  "schema": "fake-sse-script/1",
+  "steps": [
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "job_id": "job_01JW0B00000000000000000001",
+        "kind": "collect_channel",
+        "status": "queued",
+        "type": "insight.job",
+        "video_id": null
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "job_id": "job_01JW0B00000000000000000001",
+        "kind": "collect_channel",
+        "progress": 0.5,
+        "status": "running",
+        "type": "insight.job",
+        "video_id": null
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "at": "2026-11-14T10:32:00Z",
+        "job_id": "job_01JW0B00000000000000000001",
+        "kind": "collect_channel",
+        "progress": 1,
+        "status": "done",
+        "type": "insight.job",
+        "video_id": null
+      }
+    }
+  ]
+}

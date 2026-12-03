@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/shorts-files.schema.json",
+  "title": "ShortsFilesFile",
+  "description": "shorts-files/1 (change 006): the role file of shorts.files, one rendered file per shorts window. ShortDigest.file_sha256 (bundle-digest-input/1) is file.sha256.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "files"],
+  "properties": {
+    "schema": { "const": "shorts-files/1" },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["window_id", "file"],
+        "properties": {
+          "window_id": { "type": "string", "minLength": 1 },
+          "file": { "description": "path is a RelPath inside the video folder.", "$ref": "common.schema.json#/$defs/FileRef" }
+        }
+      }
+    }
+  }
+}

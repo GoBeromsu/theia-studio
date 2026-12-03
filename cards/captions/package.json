@@ -1,0 +1,24 @@
+{
+  "name": "@studio/card-captions",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WS4b captions card (C8 CardRunner, C11): burned-in style candidates with previews on the owner's video, edl.captions, captions.tracks. Default export of run.ts. kit.ts is the card kit shared with the motion and shorts cards.",
+  "exports": {
+    ".": "./run.ts",
+    "./kit": "./kit.ts",
+    "./test-kit": "./test-kit.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*",
+    "ajv": "^8.20.0"
+  },
+  "devDependencies": {
+    "@studio/workers-fake": "workspace:*",
+    "vitest": "^5.1.0"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "output": {
+    "description": "How one recording becomes a finished, approved YouTube upload: cuts, captions, motion graphics, the thumbnail and the title all come from the same transcript, and nothing goes public before the owner approves the whole bundle. The owner asked to name the approval step, and then asked again to say that every upload stays private until approval.",
+    "end_screen": [
+      {
+        "kind": "subscribe",
+        "target": null
+      },
+      {
+        "kind": "best_for_viewer",
+        "target": null
+      }
+    ],
+    "localizations": [
+      {
+        "description": "How one recording becomes a finished, approved YouTube upload.",
+        "language": "en",
+        "titles": [
+          "One recording to a finished video",
+          "I let agents edit my video",
+          "From raw take to upload in one loop"
+        ]
+      },
+      {
+        "description": "녹화 하나가 승인된 완성 영상으로 업로드되기까지의 과정.",
+        "language": "ko",
+        "titles": [
+          "녹화 하나로 완성 영상까지",
+          "에이전트에게 영상 편집을 맡겼다",
+          "원본 촬영부터 업로드까지 한 번에"
+        ]
+      }
+    ],
+    "pinned_comment": "What should the next video in this series cover?",
+    "tags": [
+      "youtube agent studio",
+      "video editing",
+      "automation",
+      "captions",
+      "behind the scenes"
+    ],
+    "titles": [
+      "I let agents edit my video",
+      "One recording to a finished video",
+      "From raw take to upload in one loop"
+    ]
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1900,
+    "model": "fake",
+    "outputTokens": 170
+  }
+}

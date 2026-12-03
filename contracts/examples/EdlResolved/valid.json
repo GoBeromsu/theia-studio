@@ -1,0 +1,62 @@
+{
+  "schema": "edl-resolved/1",
+  "fragments": {
+    "edl_base": "1111111111111111111111111111111111111111111111111111111111111111",
+    "edl_audio": "2222222222222222222222222222222222222222222222222222222222222222",
+    "audio_master": "3333333333333333333333333333333333333333333333333333333333333333",
+    "edl_captions": "4444444444444444444444444444444444444444444444444444444444444444",
+    "edl_overlays": "5555555555555555555555555555555555555555555555555555555555555555"
+  },
+  "selections": [
+    {
+      "slot": "captions.style",
+      "value": "cs_bold"
+    },
+    {
+      "slot": "motion.seg.0",
+      "value": null
+    }
+  ],
+  "duration_ms": 57500,
+  "segments": [
+    {
+      "id": "seg_0",
+      "src_in_ms": 0,
+      "src_out_ms": 12000
+    },
+    {
+      "id": "seg_1",
+      "src_in_ms": 14500,
+      "src_out_ms": 60000
+    }
+  ],
+  "cold_open": null,
+  "audio": {
+    "master": {
+      "path": "cards/audio/master.wav",
+      "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "ducking": [],
+    "bgm": null
+  },
+  "captions": {
+    "style": {
+      "id": "cs_bold",
+      "label": "bold",
+      "font": "Pretendard",
+      "size_px": 48,
+      "color": "#FFFFFF",
+      "outline_color": "#000000",
+      "position": "bottom"
+    },
+    "cues": [
+      {
+        "id": "cue_0",
+        "start_ms": 0,
+        "end_ms": 1800,
+        "text": "안녕하세요"
+      }
+    ]
+  },
+  "overlays": []
+}

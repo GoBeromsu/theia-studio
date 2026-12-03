@@ -1,0 +1,21 @@
+{
+  "output": {
+    "findings": [
+      {
+        "at_ms": 41000,
+        "detail": "A bystander's face is visible at 00:41.",
+        "role": "proxy",
+        "rule": "privacy.face"
+      }
+    ],
+    "rows": [],
+    "summary": "One privacy.face finding in the proxy."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

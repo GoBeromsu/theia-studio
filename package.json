@@ -1,0 +1,43 @@
+{
+  "name": "theia-studio",
+  "version": "0.8.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "gen": "node contracts/scripts/generate.ts",
+    "gen:check": "node contracts/scripts/generate.ts --check",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:ts": "vitest run",
+    "test:py": "uv run --frozen pytest -q contracts/tests",
+    "ownership": "node tools/ownership/src/cli.ts",
+    "test:packages": "pnpm -r test",
+    "test:media": "uv run --frozen --directory tools/media pytest -q",
+    "test": "pnpm gen:check && pnpm typecheck && pnpm test:ts && pnpm test:py && pnpm test:packages && pnpm test:media",
+    "ic1": "pnpm --filter @studio/server ic1",
+    "ic2": "pnpm --filter @studio/server ic2 --",
+    "ic3": "pnpm --filter @studio/server ic3 --",
+    "dev": "node scripts/studio-dev.mjs",
+    "cutroom": "node scripts/cutroom.mjs",
+    "theia": "node scripts/theia.mjs",
+    "lint:cutroom-css": "node scripts/check-editor-css.mjs",
+    "build:cutroom": "pnpm lint:cutroom-css && pnpm --filter @studio/server build && pnpm --filter @studio/web build:cutroom",
+    "test:editor:e2e": "pnpm --filter @studio/web exec playwright test --config playwright.editor.config.ts"
+  },
+  "devDependencies": {
+    "@studio/contracts": "workspace:*",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "json-schema-to-typescript": "^16.0.0",
+    "react": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  }
+}

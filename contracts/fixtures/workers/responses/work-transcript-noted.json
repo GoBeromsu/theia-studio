@@ -1,0 +1,19 @@
+{
+  "output": {
+    "corrections": [
+      {
+        "cue_id": "cue_6",
+        "reason": "the owner's spelling of the name",
+        "text": "said Pooh"
+      }
+    ],
+    "summary": "The owner asked for the name spelled Pooh."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1900,
+    "model": "fake",
+    "outputTokens": 170
+  }
+}

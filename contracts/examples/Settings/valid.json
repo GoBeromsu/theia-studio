@@ -1,0 +1,48 @@
+{
+  "draft_gate_timeout_ms": 7200000,
+  "concurrency_per_video": 3,
+  "rate_limit_wait_cap_ms": 21600000,
+  "budget": {
+    "order_alarm_calls": 30,
+    "order_cap_calls": 60,
+    "video_alarm_calls": 100
+  },
+  "shorts_count": 3,
+  "work_adapter": "claude-cli",
+  "verify_adapter": "codex-cli",
+  "data_root": "~/StudioData",
+  "default_order_settings": {
+    "bgm": null,
+    "denoise_strength": "medium",
+    "loudness_target_lufs": -14
+  },
+  "discover_daily_quota_units": 1000,
+  "transcribe_language": "ko",
+  "insight": {
+    "outlier": {
+      "sample_size": 60,
+      "bucket_bounds_days": [
+        7,
+        30,
+        90,
+        365
+      ],
+      "min_bucket_size": 5,
+      "threshold": 3,
+      "shorts_max_duration_ms": 180000
+    },
+    "diagnosis": {
+      "min_impressions": 1000,
+      "wait_hours": 72
+    },
+    "discover": {
+      "queries_per_run": 3,
+      "enrich_max": 10
+    }
+  },
+  "diagnosis_baselines": {
+    "ctr": 0.05,
+    "retention_30s": 0.5
+  },
+  "wrapup_note_path": null
+}

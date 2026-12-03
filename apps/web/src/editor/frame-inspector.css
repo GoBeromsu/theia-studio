@@ -1,0 +1,15 @@
+/* Per-clip punch-in (zoom + anchor) inside the clip tab. Flush section, tokens only. */
+.ed-app .ed-frame{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px;border-top:1px solid var(--c-line)}
+.ed-app .ed-frame-head{display:flex;align-items:center;gap:8px;height:var(--h-ctl)}
+.ed-app .ed-frame-head>span{color:var(--c-text-2);font-size:var(--fs-1)}
+.ed-app .ed-frame-value{margin-left:auto;color:var(--c-text)}
+.ed-app .ed-frame-body{display:flex;align-items:center;gap:10px;min-width:0}
+.ed-app .ed-frame-zoom{display:flex;flex:1;flex-direction:column;gap:8px;min-width:0}
+.ed-app .ed-frame-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.ed-app .ed-frame-anchors{display:grid;flex:none;grid-template:repeat(3,16px)/repeat(3,16px);gap:1px;padding:3px;border:1px solid var(--c-line);border-radius:var(--r-1);background:var(--c-field)}
+.ed-app .ed-frame-anchors[aria-disabled="true"]{opacity:.4}
+.ed-app .ed-frame-anchor{display:grid;place-items:center;min-height:0;padding:0;border:0;border-radius:2px;background:none}
+.ed-app .ed-frame-anchor span{width:4px;height:4px;background:var(--c-text-3)}
+.ed-app .ed-frame-anchor:hover:not(:disabled) span{background:var(--c-text-2)}
+.ed-app .ed-frame-anchor[aria-checked="true"] span{width:8px;height:8px;background:var(--c-text)}
+.ed-app .ed-frame-anchor:disabled{opacity:1}

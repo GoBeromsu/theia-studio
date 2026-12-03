@@ -1,0 +1,17 @@
+{
+  "audio": {
+    "channels": 1,
+    "codec": "aac",
+    "sample_rate": 48000
+  },
+  "container": "mov,mp4,m4a,3gp,3g2,mj2",
+  "duration_ms": 60030,
+  "schema": "tool.probe.out/1",
+  "sha256": "d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3",
+  "video": {
+    "codec": "h264",
+    "fps": 30,
+    "height": 720,
+    "width": 1280
+  }
+}

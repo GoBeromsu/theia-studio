@@ -1,0 +1,98 @@
+{
+  "cards": {
+    "audio": {
+      "when_prompt": [
+        {
+          "contains": "owner correction",
+          "work": "work-audio-noted.json"
+        }
+      ]
+    },
+    "captions": {
+      "when_prompt": [
+        {
+          "contains": "owner correction",
+          "work": "work-captions-noted.json"
+        }
+      ]
+    },
+    "cut": {
+      "when_prompt": [
+        {
+          "contains": "owner correction",
+          "work": "work-cut-noted.json"
+        }
+      ]
+    },
+    "metadata": {
+      "when_prompt": [
+        {
+          "contains": "second owner correction",
+          "work": "work-metadata-noted-2.json"
+        },
+        {
+          "contains": "owner correction",
+          "work": "work-metadata-noted.json"
+        }
+      ],
+      "work": [
+        "rate-limited-default-wait.json",
+        "work-metadata.json"
+      ]
+    },
+    "motion": {
+      "when_prompt": [
+        {
+          "contains": "owner correction",
+          "work": "work-motion-noted.json"
+        }
+      ]
+    },
+    "review": {
+      "when_prompt": [
+        {
+          "contains": "owner correction",
+          "work": "work-review-noted.json"
+        }
+      ]
+    },
+    "shorts": {
+      "when_prompt": [
+        {
+          "contains": "owner correction",
+          "work": "work-shorts-noted.json"
+        }
+      ]
+    },
+    "thumbnail": {
+      "when_prompt": [
+        {
+          "contains": "owner correction",
+          "work": "work-thumbnail-noted.json"
+        }
+      ]
+    },
+    "transcript": {
+      "when_prompt": [
+        {
+          "contains": "owner correction",
+          "work": "work-transcript-noted.json"
+        }
+      ]
+    },
+    "wrapup": {
+      "when_prompt": [
+        {
+          "contains": "owner correction",
+          "work": "work-wrapup-noted.json"
+        }
+      ]
+    }
+  },
+  "defaults": {
+    "verify": "verify-pass.json",
+    "work": "work-{card}.json"
+  },
+  "description": "pnpm ic1 (AC4): metadata's first work call is rate limited without resetsAt, so the engine waits its 60 s default and the same attempt goes on; all other calls pass. A re-order whose note says \"owner correction\" (AC7, AC10e, AC19) gets the card's work-<card>-noted.json answer, so its output changes (for audio, the note's settings with a stronger denoise step, change 018); a note saying \"second owner correction\" gets metadata's work-metadata-noted-2.json, so a second noted re-order of metadata changes it again (AC10e).",
+  "schema": "fake-worker-script/1"
+}

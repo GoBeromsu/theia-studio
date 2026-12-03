@@ -1,0 +1,5 @@
+{
+  "output": { "verdict": "pass", "items": ["input.txt"], "count": 1 },
+  "usage": { "calls": 1, "inputTokens": 3, "outputTokens": 112, "cachedInputTokens": 17890, "reasoningTokens": 0, "costUsd": 0.00164504, "model": "claude-haiku-5-5" },
+  "rateLimit": { "status": "allowed", "resetsAt": 1794700800, "window": "seven_day", "usedPercent": 34 }
+}

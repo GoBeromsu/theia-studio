@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/state-machine.schema.json",
+  "title": "StateMachine",
+  "description": "C5 state-machine/1: shape of contracts/state-machine.json, the card state machine the engine (WS1) implements.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "initial", "states", "transitions", "limits"],
+  "properties": {
+    "schema": { "const": "state-machine/1" },
+    "initial": { "$ref": "common.schema.json#/$defs/CardState" },
+    "states": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/StateDef" }
+    },
+    "transitions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Transition" }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_attempts", "rate_limit_wait_cap_ms", "concurrency_per_video", "exclusive_per_machine"],
+      "properties": {
+        "max_attempts": { "type": "integer", "const": 3 },
+        "rate_limit_wait_cap_ms": {
+          "description": "Sum of rate-limit waits after which the card goes to needs_owner (default 6 h, setting).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "concurrency_per_video": {
+          "description": "Cards running at once within one video (default 3, setting; 4.5 rule 5).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "exclusive_per_machine": {
+          "description": "Media jobs limited to one at a time per host machine (4.5 rule 5).",
+          "type": "array",
+          "items": { "type": "string", "enum": ["render", "transcribe", "motion-render"] }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "StateDef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "description"],
+      "properties": {
+        "name": { "$ref": "common.schema.json#/$defs/CardState" },
+        "description": { "type": "string" },
+        "only_cards": {
+          "description": "If present, only these cards can enter the state.",
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/CardName" }
+        }
+      }
+    },
+    "Transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "trigger", "guard", "attempt"],
+      "properties": {
+        "from": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "common.schema.json#/$defs/CardState" }
+        },
+        "to": { "$ref": "common.schema.json#/$defs/CardState" },
+        "trigger": { "type": "string", "pattern": "^[a-z_]+$" },
+        "guard": { "type": "string" },
+        "attempt": {
+          "description": "Effect on the attempt counter: new = start attempt n+1, same = continue the current attempt, reset = counter back to 0 for a new order (reorder), last = counter set to max_attempts - 1, so the next scheduled attempt is the last one the cap allows and its failure goes straight back to needs_owner (owner_decided, change 021), none = unchanged.",
+          "type": "string",
+          "enum": ["new", "same", "reset", "last", "none"]
+        },
+        "only_cards": {
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/CardName" }
+        }
+      }
+    }
+  }
+}

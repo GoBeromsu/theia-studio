@@ -1,0 +1,14 @@
+{
+  "type": "attempt.usage",
+  "video_id": "vid_01JCZ0000000000000000000AB",
+  "at": "2026-11-14T01:00:00Z",
+  "seq": 1,
+  "card": "cut",
+  "attempt": 1,
+  "order_id": "ord_01JCZ000000000000000000001",
+  "calls": 1,
+  "wait_ms": 0,
+  "order_calls": 3,
+  "video_calls": 3,
+  "input_tokens": 1200
+}

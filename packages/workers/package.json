@@ -1,0 +1,25 @@
+{
+  "name": "@studio/workers",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "C3 worker adapters (WS2): claude-cli and codex-cli, launched with the S1 isolation flags and the S7 sandbox recipe, plus the adapter registry keyed by id (AC17).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:live": "STUDIO_LIVE_WORKERS=1 vitest run test/live.test.ts"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.0"
+  }
+}

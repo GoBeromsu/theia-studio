@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/events/budget.alarm.schema.json",
+  "title": "SseBudgetAlarm",
+  "description": "C7 SSE event sse-budget.alarm/1. Call budget alarm: order calls reached order_alarm_calls (30) or video calls reached video_alarm_calls (100) (C11). Common header {type, video_id, at, seq}; payload fields sit next to the header.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "video_id",
+    "at",
+    "seq",
+    "order_id",
+    "calls",
+    "threshold"
+  ],
+  "properties": {
+    "type": {
+      "const": "budget.alarm"
+    },
+    "video_id": {
+      "$ref": "../common.schema.json#/$defs/VideoId"
+    },
+    "at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Server-wide monotonic sequence; also the SSE id used for Last-Event-ID replay."
+    },
+    "order_id": {
+      "$ref": "../common.schema.json#/$defs/EntityId"
+    },
+    "calls": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "threshold": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

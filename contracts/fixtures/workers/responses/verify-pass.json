@@ -1,0 +1,35 @@
+{
+  "output": {
+    "fix_list": [],
+    "hard_blockers": [],
+    "rows": [
+      {
+        "detail": "outputs match the order",
+        "evidence": "checks.json#/rows/0",
+        "id": "verify.outputs",
+        "pass": true,
+        "severity": "major"
+      },
+      {
+        "detail": "style is consistent",
+        "evidence": null,
+        "id": "verify.style",
+        "pass": true,
+        "severity": "minor"
+      }
+    ],
+    "schema": "verify-verdict/1",
+    "verdict": "pass",
+    "verifier": {
+      "adapter": "fake",
+      "model": "fake"
+    }
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 2400,
+    "model": "fake",
+    "outputTokens": 120
+  }
+}

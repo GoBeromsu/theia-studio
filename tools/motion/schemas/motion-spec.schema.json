@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/tools/motion/schemas/motion-spec.schema.json",
+  "title": "MotionSpec",
+  "description": "motion-spec/1 (WS4b): what one motion candidate shows. tools/motion turns it into a HyperFrames composition (HTML + GSAP timeline) and renders it to a transparent overlay asset of width x height pixels, which the C9 render tool scales into the segment's OverlayBox.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "template", "headline", "subline", "accent", "text_color", "width", "height", "fps", "duration_ms"],
+  "properties": {
+    "schema": { "const": "motion-spec/1" },
+    "template": {
+      "description": "lower_third: accent bar and two text lines sliding in from the left. keyword_pop: one keyword popping in on an accent pill. callout: a card with an accent edge dropping in, headline and subline staggered.",
+      "type": "string",
+      "enum": ["lower_third", "keyword_pop", "callout"]
+    },
+    "headline": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "subline": { "type": ["string", "null"], "maxLength": 120 },
+    "accent": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+    "text_color": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+    "width": { "type": "integer", "minimum": 64, "maximum": 3840, "multipleOf": 2 },
+    "height": { "type": "integer", "minimum": 64, "maximum": 2160, "multipleOf": 2 },
+    "fps": { "type": "integer", "enum": [24, 25, 30, 50, 60] },
+    "duration_ms": { "type": "integer", "minimum": 500, "maximum": 15000 }
+  }
+}

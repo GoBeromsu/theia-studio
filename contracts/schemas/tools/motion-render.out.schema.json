@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/motion-render.out.schema.json",
+  "title": "ToolMotionRenderOut",
+  "description": "tools/motion `render` output (--out out.json). FileRef paths are absolute. asset is the overlay the C9 render tool composites (ProRes 4444 MOV with alpha in real mode, a still RGBA PNG in fixture mode); preview is a still RGBA PNG of the overlay at its midpoint; html is the generated HyperFrames composition.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "mode",
+    "asset",
+    "preview",
+    "html",
+    "width",
+    "height",
+    "fps",
+    "duration_ms",
+    "frame_count",
+    "renderer",
+    "render_ms"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.motion-render.out/1"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "real",
+        "fixture"
+      ]
+    },
+    "asset": {
+      "$ref": "../common.schema.json#/$defs/FileRef"
+    },
+    "preview": {
+      "$ref": "../common.schema.json#/$defs/FileRef"
+    },
+    "html": {
+      "$ref": "../common.schema.json#/$defs/FileRef"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "frame_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "renderer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "enum": [
+            "hyperframes",
+            "fixture"
+          ]
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "render_ms": {
+      "description": "Wall time of the render step (0 in fixture mode); not part of any role file.",
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

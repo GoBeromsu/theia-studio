@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/detect-pauses.in.schema.json",
+  "title": "ToolDetectPausesIn",
+  "description": "C9 media tool `detect-pauses` input (--in in.json). Silence and filler-word detection on the source timeline. Invoked as `uv run --directory tools/media studio-tool detect-pauses --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "out_dir",
+    "audio",
+    "words",
+    "min_silence_ms",
+    "silence_threshold_db",
+    "fillers"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.detect-pauses.in/1"
+    },
+    "out_dir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Folder for outputs and the .done marker (C9)."
+    },
+    "audio": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path or path relative to the tool's working directory."
+    },
+    "words": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "description": "Absolute path or path relative to the tool's working directory."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "min_silence_ms": {
+      "$ref": "../common.schema.json#/$defs/Milliseconds"
+    },
+    "silence_threshold_db": {
+      "type": "number",
+      "maximum": 0
+    },
+    "fillers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/bgm-mix.in.schema.json",
+  "title": "ToolBgmMixIn",
+  "description": "C9 media tool `bgm-mix` input (--in in.json). Mix background music under the voice track with ducking. Invoked as `uv run --directory tools/media studio-tool bgm-mix --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "out_dir",
+    "voice",
+    "track",
+    "gain_db",
+    "ducking",
+    "output"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.bgm-mix.in/1"
+    },
+    "out_dir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Folder for outputs and the .done marker (C9)."
+    },
+    "voice": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path or path relative to the tool's working directory."
+    },
+    "track": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path or path relative to the tool's working directory."
+    },
+    "gain_db": {
+      "type": "number",
+      "maximum": 0
+    },
+    "ducking": {
+      "type": "array",
+      "items": {
+        "$ref": "../edl-audio.schema.json#/$defs/EdlDuck"
+      }
+    },
+    "output": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "description": "File name created inside out_dir."
+    }
+  }
+}

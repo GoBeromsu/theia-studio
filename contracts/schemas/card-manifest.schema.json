@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/card-manifest.schema.json",
+  "title": "CardManifest",
+  "description": "C11 card-manifest/1: shape of contracts/cards.json. inputs define the data edges (37) and the input digest (C1); after defines the order edges (22). Re-run sets (4.5 rule 3) are computed from inputs and outputs[].depends_on, never stored.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "cards", "gates", "budget"],
+  "properties": {
+    "schema": { "const": "card-manifest/1" },
+    "cards": {
+      "type": "array",
+      "minItems": 16,
+      "maxItems": 16,
+      "items": { "$ref": "#/$defs/CardSpec" }
+    },
+    "gates": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "$ref": "#/$defs/GateSpec" }
+    },
+    "budget": { "$ref": "#/$defs/CallBudget" }
+  },
+  "$defs": {
+    "WorkstreamId": {
+      "type": "string",
+      "enum": ["W0a", "W0b", "WS1", "WS2", "WS3", "WS4a", "WS4b", "WS4c", "WS5a", "WS5b", "WS6a", "WS6b", "WS7a", "WS7b"]
+    },
+    "DagNode": {
+      "description": "A card or a gate node.",
+      "anyOf": [{ "$ref": "common.schema.json#/$defs/CardName" }, { "$ref": "common.schema.json#/$defs/GateName" }]
+    },
+    "CardInputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roles", "selection_slots", "order_settings", "owner_edits", "reorder_segments"],
+      "properties": {
+        "roles": {
+          "description": "Input roles (data edges). meta.* and review.* from the plan table are expanded.",
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/Role" }
+        },
+        "selection_slots": {
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/SelectionSlotPattern" }
+        },
+        "order_settings": {
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/OrderSettingKey" }
+        },
+        "owner_edits": {
+          "description": "Receives owner_edits rows (restore / rerequest), cut only.",
+          "type": "boolean"
+        },
+        "reorder_segments": {
+          "description": "Receives the segments of a segment re-request (C2, C7), motion only.",
+          "type": "boolean"
+        }
+      }
+    },
+    "CardOutputSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "depends_on"],
+      "properties": {
+        "role": { "$ref": "common.schema.json#/$defs/Role" },
+        "depends_on": {
+          "description": "When the card re-runs because inputs changed, this output's bytes change only if one of these inputs changed (role names, or `slot:<pattern>` / `setting:<key>`); otherwise the previous bytes are reused (C11 notes: review.media_verdict copied byte for byte, shorts windows reused, render deterministic). `all` = every input. A direct re-order of the card regenerates every output.",
+          "anyOf": [
+            { "const": "all" },
+            { "type": "array", "minItems": 1, "items": { "type": "string" } }
+          ]
+        }
+      }
+    },
+    "CardSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "owner", "verification", "work_calls", "fallback_calls", "inputs", "outputs", "after", "accepts_reorder"],
+      "properties": {
+        "name": { "$ref": "common.schema.json#/$defs/CardName" },
+        "owner": { "$ref": "#/$defs/WorkstreamId" },
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["machine", "llm", "note"],
+          "properties": {
+            "machine": { "type": "boolean" },
+            "llm": {
+              "description": "Separate LLM verification call per attempt (1 call), using a different adapter than the work call (4.5 rule 2).",
+              "type": "boolean"
+            },
+            "note": { "type": "string" }
+          }
+        },
+        "work_calls": {
+          "description": "Worker calls per attempt for the work itself (C11 작업 호출).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "fallback_calls": {
+          "description": "Extra worker calls allowed per order for the agent-browser fallback (publish only, C12).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "inputs": { "$ref": "#/$defs/CardInputs" },
+        "outputs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/CardOutputSpec" }
+        },
+        "after": {
+          "description": "Order predecessors (order edges).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/DagNode" }
+        },
+        "accepts_reorder": {
+          "description": "false: POST /cards/:id/reorder answers 409 (preflight, assemble, render, upload, listing, publish).",
+          "type": "boolean"
+        }
+      }
+    },
+    "GateSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "after", "description"],
+      "properties": {
+        "name": { "$ref": "common.schema.json#/$defs/GateName" },
+        "after": { "type": "array", "items": { "$ref": "#/$defs/DagNode" } },
+        "description": { "type": "string" }
+      }
+    },
+    "CallBudget": {
+      "description": "Per-order call budget (C11, 4.5 rule 9). Attempt and call counters restart at 0 for every re-order.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["order_alarm_calls", "order_cap_calls", "video_alarm_calls", "nominal_calls", "worst_case_calls", "max_attempts"],
+      "properties": {
+        "order_alarm_calls": { "type": "integer", "minimum": 1 },
+        "order_cap_calls": { "type": "integer", "minimum": 1 },
+        "video_alarm_calls": { "type": "integer", "minimum": 1 },
+        "nominal_calls": {
+          "description": "Sum of work_calls + one verification call per LLM-verified card (one attempt each).",
+          "type": "integer"
+        },
+        "worst_case_calls": {
+          "description": "max_attempts x (work_calls + verify call) summed over cards, plus fallback_calls.",
+          "type": "integer"
+        },
+        "max_attempts": { "type": "integer", "const": 3 }
+      }
+    }
+  }
+}

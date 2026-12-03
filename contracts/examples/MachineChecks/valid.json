@@ -1,0 +1,13 @@
+{
+  "schema": "machine-checks/1",
+  "card": "audio",
+  "rows": [
+    {
+      "id": "audio.loudness",
+      "pass": true,
+      "severity": "blocker",
+      "detail": "-14.2 LUFS vs target -14 (±1)",
+      "evidence": null
+    }
+  ]
+}

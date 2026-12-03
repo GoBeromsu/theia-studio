@@ -1,0 +1,8 @@
+{
+  "type": "confirmation.created",
+  "video_id": "vid_01JCZ0000000000000000000AB",
+  "at": "2026-11-14T01:00:00Z",
+  "seq": 1,
+  "confirmation_id": "conf_01JCZ000000000000000000001",
+  "kind": "delete_reupload"
+}

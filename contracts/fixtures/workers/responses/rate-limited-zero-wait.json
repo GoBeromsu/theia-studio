@@ -1,0 +1,16 @@
+{
+  "output": null,
+  "rateLimit": {
+    "resetsAt": 0,
+    "status": "rejected",
+    "usedPercent": 100,
+    "window": "five_hour"
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 0,
+    "model": "fake",
+    "outputTokens": 0
+  }
+}

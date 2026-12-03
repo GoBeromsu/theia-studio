@@ -1,0 +1,1 @@
+{ "id": "cap.timing", "pass": true, "severity": "minor", "detail": "all cues within 40 ms", "evidence": null }

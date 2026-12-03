@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/motion-render.in.schema.json",
+  "title": "ToolMotionRenderIn",
+  "description": "tools/motion `render` input (--in in.json). Render a motion-spec/1 with HyperFrames into a transparent overlay asset. Invoked as `node tools/motion/src/cli.ts render --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error; a tool-done/1 `.done` marker is written into out_dir after exit 0 or 2 (C9 conventions). STUDIO_TOOLS=fixture writes a solid still PNG instead of rendering.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "out_dir",
+    "spec",
+    "spec_sha256",
+    "output"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.motion-render.in/1"
+    },
+    "out_dir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Folder for outputs and the .done marker; one render per folder."
+    },
+    "spec": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path of a motion-spec/1 JSON file."
+    },
+    "spec_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "sha256 of the spec file; a mismatch is exit 1 (stale input). It makes in.json, and so the .done input_sha256, change with the spec content."
+    },
+    "output": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "Base name inside out_dir: <output>.mov (real, ProRes 4444 with alpha) or <output>.png (fixture), <output>.preview.png, <output>.project/index.html."
+    }
+  }
+}

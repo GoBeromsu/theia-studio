@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/card-output.schema.json",
+  "title": "CardOutput",
+  "description": "C1 card-output/1: the envelope a card returns for one attempt. Attempt number, usage and other run facts live only here, never inside output files. outputs[].role must be an output role of this card in contracts/cards.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "video_id", "card", "attempt", "status", "outputs", "checks", "defaults_taken", "hard_blockers", "usage"],
+  "properties": {
+    "schema": { "const": "card-output/1" },
+    "video_id": { "$ref": "common.schema.json#/$defs/VideoId" },
+    "card": { "$ref": "common.schema.json#/$defs/CardName" },
+    "attempt": {
+      "description": "Attempt number within the current order, 1..3. Rate-limit waits and held do not count (C5).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "status": {
+      "type": "string",
+      "enum": ["passed", "failed", "needs_owner"]
+    },
+    "outputs": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/OutputFile" }
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["machine", "verdict"],
+      "properties": {
+        "machine": {
+          "description": "Path of the machine-checks/1 file.",
+          "$ref": "common.schema.json#/$defs/RelPath"
+        },
+        "verdict": {
+          "description": "Path of the verify-verdict/1 file; null for cards with machine verification only.",
+          "anyOf": [{ "$ref": "common.schema.json#/$defs/RelPath" }, { "type": "null" }]
+        }
+      }
+    },
+    "defaults_taken": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/DefaultTaken" }
+    },
+    "hard_blockers": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/HardBlocker" }
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["calls", "wait_ms"],
+      "properties": {
+        "calls": {
+          "description": "Worker calls made by this attempt (work + verification + fallback), counted against the order budget (C11).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "wait_ms": {
+          "description": "Rate-limit wait time in this attempt.",
+          "$ref": "common.schema.json#/$defs/Milliseconds"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DefaultTaken": {
+      "description": "A default the card applied because the order did not specify it (AC6).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value", "reason"],
+      "properties": {
+        "key": { "$ref": "common.schema.json#/$defs/DefaultKey" },
+        "value": { "$ref": "common.schema.json#/$defs/JsonValue" },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

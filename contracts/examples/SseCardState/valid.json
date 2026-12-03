@@ -1,0 +1,10 @@
+{
+  "type": "card.state",
+  "video_id": "vid_01JCZ0000000000000000000AB",
+  "at": "2026-11-14T01:00:00Z",
+  "seq": 1,
+  "card": "cut",
+  "from": "running",
+  "to": "verifying",
+  "attempt": 1
+}

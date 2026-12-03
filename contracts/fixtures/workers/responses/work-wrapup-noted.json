@@ -1,0 +1,17 @@
+{
+  "output": {
+    "lessons": [
+      "keep the cold open off for short videos",
+      "bold yellow captions read best",
+      "batch re-orders before approval: each one re-ran the cards after it"
+    ],
+    "summary": "Published privately first, approved by the owner, then made public; review found nothing to block. After the owner re-ordered wrapup, the report names the re-orders that cost the most time."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

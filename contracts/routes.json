@@ -1,0 +1,700 @@
+{
+  "schema": "route-list/1",
+  "sse": {
+    "path": "/events",
+    "owner": "WS1",
+    "event_schema": "sse-event.schema.json",
+    "query": [
+      "video_id"
+    ]
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/videos",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": null,
+      "response": "api/engine.schema.json#/$defs/VideoList",
+      "errors": [],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/videos",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": "api/engine.schema.json#/$defs/OrderCreate",
+      "response": "api/engine.schema.json#/$defs/Video",
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        },
+        {
+          "status": 404,
+          "when": "source_path does not exist"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/videos/:id",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": null,
+      "response": "api/engine.schema.json#/$defs/Video",
+      "errors": [
+        {
+          "status": 404,
+          "when": "video not found"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/videos/:id/cards",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": null,
+      "response": "api/engine.schema.json#/$defs/CardBoard",
+      "errors": [
+        {
+          "status": 404,
+          "when": "video not found"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/cards/:id/reorder",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": "api/engine.schema.json#/$defs/ReorderRequest",
+      "response": "api/engine.schema.json#/$defs/Order",
+      "owner_activity": true,
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        },
+        {
+          "status": 400,
+          "when": "segments given for a card other than motion"
+        },
+        {
+          "status": 404,
+          "when": "card not found"
+        },
+        {
+          "status": 409,
+          "when": "card has accepts_reorder=false in cards.json (preflight, assemble, render, upload, listing, publish)"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/cards/:id/retry",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": null,
+      "response": "api/engine.schema.json#/$defs/CardView",
+      "owner_activity": true,
+      "errors": [
+        {
+          "status": 404,
+          "when": "card not found"
+        },
+        {
+          "status": 409,
+          "when": "card is not needs_owner"
+        },
+        {
+          "status": 409,
+          "when": "card has open blockers (answer them through POST /blockers/:id/decision)"
+        },
+        {
+          "status": 409,
+          "when": "card is on a discarded order"
+        },
+        {
+          "status": 409,
+          "when": "card's order used all order_cap_calls (re-order the card instead)"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/videos/:id/selections",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": null,
+      "response": "api/engine.schema.json#/$defs/SelectionList",
+      "errors": [
+        {
+          "status": 404,
+          "when": "video not found"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "PUT",
+      "path": "/videos/:id/selections",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": "api/engine.schema.json#/$defs/SelectionList",
+      "response": "api/engine.schema.json#/$defs/SelectionsResult",
+      "owner_activity": true,
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        },
+        {
+          "status": 404,
+          "when": "video not found"
+        },
+        {
+          "status": 409,
+          "when": "candidate id does not exist for the slot"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/videos/:id/owner-edits",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": null,
+      "response": "api/engine.schema.json#/$defs/OwnerEditList",
+      "errors": [
+        {
+          "status": 404,
+          "when": "video not found"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/videos/:id/owner-edits",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": "api/engine.schema.json#/$defs/OwnerEditCreate",
+      "response": "api/engine.schema.json#/$defs/OwnerEdit",
+      "owner_activity": true,
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        },
+        {
+          "status": 404,
+          "when": "video or target range not found"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/videos/:id/draft-gate",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": null,
+      "response": "api/engine.schema.json#/$defs/DraftGateView",
+      "errors": [
+        {
+          "status": 404,
+          "when": "video not found"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/videos/:id/draft-gate",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": "api/engine.schema.json#/$defs/DraftGateAction",
+      "response": "api/engine.schema.json#/$defs/DraftGateView",
+      "owner_activity": true,
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        },
+        {
+          "status": 404,
+          "when": "video not found"
+        },
+        {
+          "status": 409,
+          "when": "gate already open, or review not done for confirm"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/videos/:id/candidates",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": null,
+      "response": "api/engine.schema.json#/$defs/CandidateList",
+      "query": [
+        "card",
+        "slot"
+      ],
+      "errors": [
+        {
+          "status": 404,
+          "when": "video not found"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/videos/:id/files/*",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": null,
+      "response": "file",
+      "errors": [
+        {
+          "status": 400,
+          "when": "the path after files/ is not a RelPath"
+        },
+        {
+          "status": 404,
+          "when": "video or file not found"
+        },
+        {
+          "status": 416,
+          "when": "Range header cannot be satisfied"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/settings",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": null,
+      "response": "api/engine.schema.json#/$defs/Settings",
+      "errors": [],
+      "owner_activity": false
+    },
+    {
+      "method": "PUT",
+      "path": "/settings",
+      "owner": "WS1",
+      "module": "packages/engine/routes",
+      "request": "api/engine.schema.json#/$defs/SettingsPatch",
+      "response": "api/engine.schema.json#/$defs/Settings",
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/videos/:id/approval",
+      "owner": "WS5a",
+      "module": "packages/publishing/routes",
+      "request": null,
+      "response": "api/publishing.schema.json#/$defs/ApprovalBundle",
+      "errors": [
+        {
+          "status": 404,
+          "when": "video not found"
+        },
+        {
+          "status": 409,
+          "when": "no final video yet (render/upload not done)"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/videos/:id/approval",
+      "owner": "WS5a",
+      "module": "packages/publishing/routes",
+      "request": "api/publishing.schema.json#/$defs/ApprovalRequest",
+      "response": "api/publishing.schema.json#/$defs/Approval",
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        },
+        {
+          "status": 404,
+          "when": "video not found"
+        },
+        {
+          "status": 409,
+          "when": "gate is waiting or locked, or digest differs from the current bundle digest"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/confirmations/:id",
+      "owner": "WS5a",
+      "module": "packages/publishing/routes",
+      "request": null,
+      "response": "api/publishing.schema.json#/$defs/Confirmation",
+      "errors": [
+        {
+          "status": 404,
+          "when": "confirmation not found"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/confirmations/:id",
+      "owner": "WS5a",
+      "module": "packages/publishing/routes",
+      "request": "api/publishing.schema.json#/$defs/ConfirmationResolve",
+      "response": "api/publishing.schema.json#/$defs/Confirmation",
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        },
+        {
+          "status": 404,
+          "when": "confirmation not found"
+        },
+        {
+          "status": 409,
+          "when": "confirmation already resolved"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/videos/:id/confirmations",
+      "owner": "WS5a",
+      "module": "packages/publishing/routes",
+      "request": null,
+      "response": "api/publishing.schema.json#/$defs/ConfirmationList",
+      "query": [
+        "status"
+      ],
+      "errors": [
+        {
+          "status": 400,
+          "when": "status is not pending, accepted or declined"
+        },
+        {
+          "status": 404,
+          "when": "video not found"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/blockers/:id/decision",
+      "owner": "WS5a",
+      "module": "packages/publishing/routes",
+      "request": "api/publishing.schema.json#/$defs/BlockerDecisionRequest",
+      "response": "api/publishing.schema.json#/$defs/BlockerDecision",
+      "owner_activity": true,
+      "errors": [
+        {
+          "status": 400,
+          "when": "decision missing or not yes/no"
+        },
+        {
+          "status": 404,
+          "when": "open blocker not found"
+        },
+        {
+          "status": 409,
+          "when": "blocker scope is machine_check"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/insight/channels",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": null,
+      "response": "api/insight.schema.json#/$defs/InsightChannelList",
+      "errors": [],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/insight/channels",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": "api/insight.schema.json#/$defs/ChannelRegister",
+      "response": "api/insight.schema.json#/$defs/ChannelRegistered",
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        },
+        {
+          "status": 404,
+          "when": "channel not found on YouTube"
+        },
+        {
+          "status": 409,
+          "when": "channel already registered"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/insight/channels/:id/outliers",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": null,
+      "response": "api/insight.schema.json#/$defs/RefVideoList",
+      "errors": [
+        {
+          "status": 404,
+          "when": "channel not found"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/insight/channels/:id/refresh",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": null,
+      "response": "api/insight.schema.json#/$defs/InsightJob",
+      "errors": [
+        {
+          "status": 404,
+          "when": "channel not found"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/insight/suggestions/refresh",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": null,
+      "response": "api/insight.schema.json#/$defs/InsightJob",
+      "errors": [],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/insight/patterns",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": null,
+      "response": "api/insight.schema.json#/$defs/PatternList",
+      "errors": [],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/insight/my-videos",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": null,
+      "response": "api/insight.schema.json#/$defs/MyVideoList",
+      "errors": [],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/insight/my-videos/refresh",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": null,
+      "response": "api/insight.schema.json#/$defs/InsightJob",
+      "errors": [],
+      "owner_activity": false
+    },
+    {
+      "method": "PUT",
+      "path": "/insight/my-videos/:youtube_video_id/manual-ctr",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": "api/insight.schema.json#/$defs/ManualCtr",
+      "response": "api/insight.schema.json#/$defs/MyVideoStats",
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        },
+        {
+          "status": 404,
+          "when": "no stats for the video"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/insight/topic-suggestions",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": null,
+      "response": "api/insight.schema.json#/$defs/TopicSuggestionList",
+      "errors": [],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/insight/style-suggestions",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": null,
+      "response": "api/insight.schema.json#/$defs/StyleSuggestionList",
+      "errors": [],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/insight/discover",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": "api/insight.schema.json#/$defs/DiscoverRequest",
+      "response": "api/insight.schema.json#/$defs/DiscoverResult",
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        },
+        {
+          "status": 409,
+          "when": "estimated quota units exceed what is left of discover_daily_quota_units today"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/insight/channel-suggestions",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": null,
+      "response": "api/insight.schema.json#/$defs/ChannelSuggestionList",
+      "errors": [],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/insight/channel-suggestions/:id/register",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": null,
+      "response": "api/insight.schema.json#/$defs/ChannelRegistered",
+      "errors": [
+        {
+          "status": 404,
+          "when": "suggestion not found"
+        },
+        {
+          "status": 409,
+          "when": "already registered"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/insight/folders",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": null,
+      "response": "api/insight.schema.json#/$defs/FolderList",
+      "errors": [],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/insight/folders",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": "api/insight.schema.json#/$defs/FolderCreate",
+      "response": "api/insight.schema.json#/$defs/Folder",
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "POST",
+      "path": "/insight/folders/:id/items",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": "api/insight.schema.json#/$defs/FolderItem",
+      "response": "api/insight.schema.json#/$defs/Folder",
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        },
+        {
+          "status": 404,
+          "when": "folder or item not found"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/insight/folders/:id/items",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": "api/insight.schema.json#/$defs/FolderItem",
+      "response": "api/insight.schema.json#/$defs/Folder",
+      "errors": [
+        {
+          "status": 400,
+          "when": "body fails its request schema"
+        },
+        {
+          "status": 404,
+          "when": "folder not found or item not in the folder"
+        }
+      ],
+      "owner_activity": false
+    },
+    {
+      "method": "GET",
+      "path": "/insight/jobs/:id",
+      "owner": "WS7a",
+      "module": "packages/insight/routes",
+      "request": null,
+      "response": "api/insight.schema.json#/$defs/InsightJob",
+      "errors": [
+        {
+          "status": 404,
+          "when": "job not found"
+        }
+      ],
+      "owner_activity": false
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "output": {
+    "findings": [],
+    "rows": [],
+    "summary": "Checked again after the owner's note: proxy, captions, thumbnails and metadata consistent; nothing private."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1900,
+    "model": "fake",
+    "outputTokens": 170
+  }
+}

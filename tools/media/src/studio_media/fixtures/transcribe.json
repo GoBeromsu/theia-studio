@@ -1,0 +1,20 @@
+{
+  "schema": "tool.transcribe.out/1",
+  "language": "en",
+  "versions": {},
+  "words": [
+    { "text": "Hello", "start_ms": 300, "end_ms": 620, "confidence": 0.98, "chunk_index": 0, "flags": [] },
+    { "text": "and", "start_ms": 640, "end_ms": 760, "confidence": 0.95, "chunk_index": 0, "flags": [] },
+    { "text": "um", "start_ms": 2310, "end_ms": 2520, "confidence": 0.41, "chunk_index": 1, "flags": [] },
+    { "text": "welcome", "start_ms": 2600, "end_ms": 3010, "confidence": 0.97, "chunk_index": 1, "flags": [] },
+    { "text": "back.", "start_ms": 3030, "end_ms": 3400, "confidence": 0.93, "chunk_index": 1, "flags": [] },
+    { "text": "Thank", "start_ms": 6300, "end_ms": 6420, "confidence": 0.09, "chunk_index": 2, "flags": ["low_prob", "short_chunk_hallucination_risk"] },
+    { "text": "you.", "start_ms": 6420, "end_ms": 6550, "confidence": 0.31, "chunk_index": 2, "flags": ["short_chunk_hallucination_risk"] }
+  ],
+  "segments": [
+    { "start_ms": 300, "end_ms": 760, "text": "Hello and", "compression_ratio": 0.8 },
+    { "start_ms": 2310, "end_ms": 3400, "text": "um welcome back.", "compression_ratio": 0.9 },
+    { "start_ms": 6300, "end_ms": 6550, "text": "Thank you.", "compression_ratio": 0.7 }
+  ],
+  "resplits": []
+}

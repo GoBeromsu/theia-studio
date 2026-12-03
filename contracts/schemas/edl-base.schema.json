@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/edl-base.schema.json",
+  "title": "EdlBase",
+  "description": "C2 edl-base/1, written only by the cut card (role edl.base). Source times are integer ms on the original recording; segments keep source order (the cut timeline never reorders, spec line 94).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "source", "segments", "removed", "covers", "cold_open", "shorts"],
+  "properties": {
+    "schema": { "const": "edl-base/1" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "duration_ms"],
+      "properties": {
+        "sha256": { "$ref": "common.schema.json#/$defs/Sha256" },
+        "duration_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" }
+      }
+    },
+    "segments": {
+      "description": "Kept source ranges, in source order.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/EdlSegment" }
+    },
+    "removed": {
+      "description": "Removed source ranges with the reason shown on the cut timeline (AC25). Owner edits restore or re-request these by id (owner_edits).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/EdlRemoved" }
+    },
+    "covers": {
+      "description": "Timeline points where a jump cut needs a visual cover.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/EdlCover" }
+    },
+    "cold_open": {
+      "description": "Optional cold open lifted from later in the recording; null when not used (default key cut.cold_open).",
+      "anyOf": [{ "$ref": "#/$defs/EdlRange" }, { "type": "null" }]
+    },
+    "shorts": {
+      "description": "Shorts window candidates for the shorts card.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/EdlShortsWindow" }
+    }
+  },
+  "$defs": {
+    "EdlRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src_in_ms", "src_out_ms"],
+      "properties": {
+        "src_in_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "src_out_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" }
+      }
+    },
+    "EdlSegment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "src_in_ms", "src_out_ms"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^seg_[0-9]+$" },
+        "src_in_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "src_out_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" }
+      }
+    },
+    "EdlRemoved": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "src_in_ms", "src_out_ms", "kind", "reason"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^rm_[0-9]+$" },
+        "src_in_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "src_out_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "kind": {
+          "type": "string",
+          "enum": ["silence", "filler", "retake", "mistake", "off_topic", "other"]
+        },
+        "reason": {
+          "description": "Human readable reason shown on the cut timeline.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "EdlCover": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at_ms", "duration_ms", "kind"],
+      "properties": {
+        "at_ms": {
+          "description": "Position on the edited timeline.",
+          "$ref": "common.schema.json#/$defs/Milliseconds"
+        },
+        "duration_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "kind": { "type": "string", "enum": ["punch_in", "broll", "transition"] }
+      }
+    },
+    "EdlShortsWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "src_in_ms", "src_out_ms", "hook", "score"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^sw_[0-9]+$" },
+        "src_in_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "src_out_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "hook": { "type": "string" },
+        "score": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    }
+  }
+}

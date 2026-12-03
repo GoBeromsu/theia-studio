@@ -1,0 +1,49 @@
+{
+  "schema": "state-machine/1",
+  "initial": "blocked",
+  "states": [
+    { "name": "blocked", "description": "Waiting for order predecessors (cards and gate nodes) and C11 input producers." },
+    { "name": "ready", "description": "Runnable; waits for a concurrency slot." },
+    { "name": "running", "description": "run() in progress (worker call and/or media tools). Timeout kills the whole process group." },
+    { "name": "verifying", "description": "Machine checks, then LLM verification for cards with LLM verification (4.5 rule 2)." },
+    { "name": "done", "description": "Attempt passed; outputs are current." },
+    { "name": "failed", "description": "Attempt failed machine checks or verification, or errored. Transient." },
+    { "name": "needs_owner", "description": "3 failed attempts, call cap (60 per order) reached, or rate-limit wait cap exceeded. Left by a re-order, or by the owner deciding yes on every hard blocker its latest attempt reported (one more attempt, change 021)." },
+    { "name": "rate_limited", "description": "Worker reported a usage limit; waiting retryAfterMs. Not counted as an attempt." },
+    { "name": "stale", "description": "A C11 input role this card receives changed sha256 (input digest differs), or the card was re-ordered. Order-only predecessors never make a card stale." },
+    {
+      "name": "held",
+      "description": "Open privacy/credential/policy blocker (decision pending or latest decision no), or waiting for a delete_reupload confirmation. Not counted as an attempt.",
+      "only_cards": ["upload", "listing", "shorts"]
+    }
+  ],
+  "transitions": [
+    { "from": ["blocked"], "to": "ready", "trigger": "inputs_ready", "guard": "all order predecessors done, gate nodes open, and every C11 input producer done", "attempt": "none" },
+    { "from": ["ready"], "to": "running", "trigger": "scheduled", "guard": "concurrency slot free (per video, per machine for render/transcribe)", "attempt": "new" },
+    { "from": ["running"], "to": "verifying", "trigger": "run_finished", "guard": "run() returned a card-output/1 envelope", "attempt": "none" },
+    { "from": ["running"], "to": "failed", "trigger": "run_error", "guard": "run() threw, timed out (process group killed) or returned status failed", "attempt": "none" },
+    { "from": ["running", "verifying"], "to": "rate_limited", "trigger": "rate_limited", "guard": "worker result has rateLimited", "attempt": "none" },
+    { "from": ["rate_limited"], "to": "running", "trigger": "rate_limit_elapsed", "guard": "retryAfterMs elapsed and total wait below rate_limit_wait_cap_ms", "attempt": "same" },
+    { "from": ["rate_limited"], "to": "needs_owner", "trigger": "rate_limit_cap", "guard": "total wait reached rate_limit_wait_cap_ms", "attempt": "none" },
+    { "from": ["verifying"], "to": "done", "trigger": "verified", "guard": "all machine checks pass and, if the card has LLM verification, verify-verdict/1 verdict is pass", "attempt": "none" },
+    { "from": ["verifying"], "to": "failed", "trigger": "verification_failed", "guard": "a machine check failed or verdict is fail; fix_list becomes priorFailures", "attempt": "none" },
+    { "from": ["failed"], "to": "ready", "trigger": "retry", "guard": "attempt < 3 and order calls < 60", "attempt": "none" },
+    { "from": ["failed"], "to": "needs_owner", "trigger": "attempts_exhausted", "guard": "attempt = 3 or order calls reached 60", "attempt": "none" },
+    { "from": ["needs_owner"], "to": "ready", "trigger": "owner_decided", "guard": "the latest attempt reported at least one privacy/credential/policy hard blocker and no machine_check one, the latest decision on every one of them is yes, and at least one of those decisions is newer than that attempt's start (the attempt did not receive it); a decision no keeps the card in needs_owner", "attempt": "last" },
+    { "from": ["needs_owner"], "to": "ready", "trigger": "owner_retry", "guard": "the owner asked for one more attempt (POST /cards/:id/retry) and the card has no open blocker and its order is not discarded (open blockers are answered through POST /blockers/:id/decision); the order is reopened if it had ended", "attempt": "last" },
+    { "from": ["done"], "to": "stale", "trigger": "input_changed", "guard": "a producer re-ran and the sha256 of a role this card receives changed (input digest differs)", "attempt": "reset" },
+    { "from": ["done", "needs_owner"], "to": "stale", "trigger": "reordered", "guard": "owner re-ordered this card (POST /cards/:id/reorder, owner_edits for cut) or changed a selection slot it receives", "attempt": "reset" },
+    { "from": ["stale"], "to": "ready", "trigger": "inputs_ready", "guard": "all order predecessors done and every C11 input producer done (not stale or running)", "attempt": "none" },
+    { "from": ["ready"], "to": "held", "trigger": "hold", "guard": "open privacy/credential/policy blocker for this video (pending or latest decision no), or delete_reupload confirmation pending", "attempt": "none", "only_cards": ["upload", "listing", "shorts"] },
+    { "from": ["held"], "to": "ready", "trigger": "release", "guard": "every open blocker decided yes or closed by a later passing attempt, and any delete_reupload confirmation accepted", "attempt": "none", "only_cards": ["upload", "listing", "shorts"] },
+    { "from": ["blocked", "ready", "running", "verifying", "failed", "needs_owner", "rate_limited", "stale", "held"], "to": "done", "trigger": "reorder_discarded", "guard": "delete_reupload declined: every card with a new attempt or stale because of that order returns to its last done attempt before the order; selections and owner_edits revert; order marked discarded", "attempt": "none" },
+    { "from": ["running"], "to": "ready", "trigger": "restart_recovery", "guard": "server restarted and no .done marker (C9) for the attempt", "attempt": "none" },
+    { "from": ["running"], "to": "verifying", "trigger": "restart_recovery", "guard": "server restarted and the .done marker (C9) matches the attempt input sha256", "attempt": "none" }
+  ],
+  "limits": {
+    "max_attempts": 3,
+    "rate_limit_wait_cap_ms": 21600000,
+    "concurrency_per_video": 3,
+    "exclusive_per_machine": ["render", "transcribe", "motion-render"]
+  }
+}

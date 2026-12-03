@@ -1,0 +1,10 @@
+{
+  "name": "@studio/ownership",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ownership checker (plan 4.4, 5.1): fails when a change touches a path its workstream does not own, or breaks an import boundary.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  }
+}

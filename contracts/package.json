@@ -1,0 +1,21 @@
+{
+  "name": "@studio/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "C1-C13 contracts: JSON Schema sources, generated TS/Python types, cards.json, routes.json, state machine, migration 0001.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./canonical": "./src/canonical.ts",
+    "./transcribe-defaults": "./src/transcribe-defaults.ts",
+    "./cards.json": "./cards.json",
+    "./routes.json": "./routes.json",
+    "./state-machine.json": "./state-machine.json",
+    "./bundle.schema.json": "./gen/bundle.schema.json",
+    "./schemas/*": "./schemas/*",
+    "./db/migrations/*": "./db/migrations/*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  }
+}

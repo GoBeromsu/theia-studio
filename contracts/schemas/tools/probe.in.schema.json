@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/probe.in.schema.json",
+  "title": "ToolProbeIn",
+  "description": "C9 media tool `probe` input (--in in.json). Probe a recording (ffprobe) and hash it. Used by preflight. Invoked as `uv run --directory tools/media studio-tool probe --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "out_dir",
+    "source"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.probe.in/1"
+    },
+    "out_dir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Folder for outputs and the .done marker (C9)."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path or path relative to the tool's working directory."
+    }
+  }
+}

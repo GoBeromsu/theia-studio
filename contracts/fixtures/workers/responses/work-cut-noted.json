@@ -1,0 +1,20 @@
+{
+  "output": {
+    "decisions": [
+      {
+        "id": "rm_4",
+        "reason": "the owner keeps this pause: it sets up the closing lines",
+        "remove": false
+      }
+    ],
+    "extra_removals": [],
+    "summary": "The owner asked to keep the pause before the closing lines."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1900,
+    "model": "fake",
+    "outputTokens": 170
+  }
+}

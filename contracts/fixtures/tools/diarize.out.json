@@ -1,0 +1,10 @@
+{
+  "schema": "tool.diarize.out/1",
+  "turns": [
+    {
+      "end_ms": 59600,
+      "speaker": "S1",
+      "start_ms": 1200
+    }
+  ]
+}

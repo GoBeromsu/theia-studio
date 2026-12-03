@@ -1,0 +1,23 @@
+# uv workspace root. Python members: contracts (generated models). tools/media (WS3) joins as a member when it exists.
+[project]
+name = "youtube-agent-studio"
+version = "0.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["studio-contracts"]
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "jsonschema>=4.23",
+  "datamodel-code-generator[ruff]>=0.30",
+  "hypothesis>=6",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+studio-contracts = { workspace = true }
+
+[tool.uv.workspace]
+members = ["contracts", "tools/media"]

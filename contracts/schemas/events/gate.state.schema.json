@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/events/gate.state.schema.json",
+  "title": "SseGateState",
+  "description": "C7 SSE event sse-gate.state/1. A gate node changed state. Common header {type, video_id, at, seq}; payload fields sit next to the header.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "video_id",
+    "at",
+    "seq",
+    "gate",
+    "state"
+  ],
+  "properties": {
+    "type": {
+      "const": "gate.state"
+    },
+    "video_id": {
+      "$ref": "../common.schema.json#/$defs/VideoId"
+    },
+    "at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Server-wide monotonic sequence; also the SSE id used for Last-Event-ID replay."
+    },
+    "gate": {
+      "$ref": "../common.schema.json#/$defs/GateName"
+    },
+    "state": {
+      "anyOf": [
+        {
+          "$ref": "../api/engine.schema.json#/$defs/DraftGateState"
+        },
+        {
+          "$ref": "../api/publishing.schema.json#/$defs/ApprovalGateState"
+        }
+      ]
+    }
+  }
+}

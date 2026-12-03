@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/loudness-measure.in.schema.json",
+  "title": "ToolLoudnessMeasureIn",
+  "description": "C9 media tool `loudness-measure` input (--in in.json). EBU R128 measurement (integrated loudness, true peak, LRA). Invoked as `uv run --directory tools/media studio-tool loudness-measure --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "out_dir",
+    "audio"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.loudness-measure.in/1"
+    },
+    "out_dir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Folder for outputs and the .done marker (C9)."
+    },
+    "audio": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path or path relative to the tool's working directory."
+    }
+  }
+}

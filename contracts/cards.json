@@ -1,0 +1,268 @@
+{
+  "schema": "card-manifest/1",
+  "cards": [
+    {
+      "name": "preflight",
+      "owner": "WS4a",
+      "verification": { "machine": true, "llm": false, "note": "machine" },
+      "work_calls": 1,
+      "fallback_calls": 0,
+      "inputs": { "roles": ["source.recording"], "selection_slots": [], "order_settings": [], "owner_edits": false, "reorder_segments": false },
+      "outputs": [{ "role": "preflight.report", "depends_on": "all" }],
+      "after": [],
+      "accepts_reorder": false
+    },
+    {
+      "name": "cut",
+      "owner": "WS4a",
+      "verification": { "machine": true, "llm": true, "note": "machine + LLM" },
+      "work_calls": 1,
+      "fallback_calls": 0,
+      "inputs": { "roles": ["preflight.report", "source.recording"], "selection_slots": [], "order_settings": [], "owner_edits": true, "reorder_segments": false },
+      "outputs": [
+        { "role": "edl.base", "depends_on": "all" },
+        { "role": "transcript.raw", "depends_on": "all" },
+        { "role": "audio.preview", "depends_on": "all" }
+      ],
+      "after": ["preflight"],
+      "accepts_reorder": true
+    },
+    {
+      "name": "transcript",
+      "owner": "WS4a",
+      "verification": { "machine": true, "llm": false, "note": "machine (caption count and timing unchanged)" },
+      "work_calls": 1,
+      "fallback_calls": 0,
+      "inputs": { "roles": ["transcript.raw"], "selection_slots": [], "order_settings": [], "owner_edits": false, "reorder_segments": false },
+      "outputs": [{ "role": "transcript.final", "depends_on": "all" }],
+      "after": ["cut"],
+      "accepts_reorder": true
+    },
+    {
+      "name": "audio",
+      "owner": "WS4a",
+      "verification": { "machine": true, "llm": false, "note": "machine (against loudness target)" },
+      "work_calls": 0,
+      "fallback_calls": 0,
+      "inputs": {
+        "roles": ["edl.base", "source.recording"],
+        "selection_slots": [],
+        "order_settings": ["audio.loudness_target_lufs", "audio.denoise_strength", "audio.bgm"],
+        "owner_edits": false,
+        "reorder_segments": false
+      },
+      "outputs": [
+        { "role": "edl.audio", "depends_on": "all" },
+        { "role": "audio.master", "depends_on": "all" }
+      ],
+      "after": ["cut"],
+      "accepts_reorder": true
+    },
+    {
+      "name": "captions",
+      "owner": "WS4b",
+      "verification": { "machine": true, "llm": true, "note": "machine + LLM" },
+      "work_calls": 1,
+      "fallback_calls": 0,
+      "inputs": { "roles": ["transcript.final", "edl.base", "source.recording"], "selection_slots": [], "order_settings": [], "owner_edits": false, "reorder_segments": false },
+      "outputs": [
+        { "role": "edl.captions", "depends_on": ["transcript.final", "edl.base"] },
+        { "role": "captions.tracks", "depends_on": ["transcript.final", "edl.base"] },
+        { "role": "captions.candidates", "depends_on": "all" }
+      ],
+      "after": ["transcript"],
+      "accepts_reorder": true
+    },
+    {
+      "name": "motion",
+      "owner": "WS4b",
+      "verification": { "machine": true, "llm": true, "note": "machine + LLM" },
+      "work_calls": 1,
+      "fallback_calls": 0,
+      "inputs": { "roles": ["transcript.final", "edl.base"], "selection_slots": [], "order_settings": [], "owner_edits": false, "reorder_segments": true },
+      "outputs": [
+        { "role": "edl.overlays", "depends_on": "all" },
+        { "role": "motion.candidates", "depends_on": "all" }
+      ],
+      "after": ["transcript"],
+      "accepts_reorder": true
+    },
+    {
+      "name": "thumbnail",
+      "owner": "WS4c",
+      "verification": { "machine": true, "llm": true, "note": "machine + LLM" },
+      "work_calls": 1,
+      "fallback_calls": 0,
+      "inputs": { "roles": ["transcript.final", "source.recording"], "selection_slots": [], "order_settings": [], "owner_edits": false, "reorder_segments": false },
+      "outputs": [{ "role": "thumb.candidates", "depends_on": "all" }],
+      "after": ["transcript"],
+      "accepts_reorder": true
+    },
+    {
+      "name": "metadata",
+      "owner": "WS4c",
+      "verification": { "machine": true, "llm": true, "note": "machine + LLM" },
+      "work_calls": 1,
+      "fallback_calls": 0,
+      "inputs": { "roles": ["transcript.final"], "selection_slots": [], "order_settings": [], "owner_edits": false, "reorder_segments": false },
+      "outputs": [
+        { "role": "meta.candidates", "depends_on": "all" },
+        { "role": "meta.localizations", "depends_on": "all" },
+        { "role": "meta.pinned_comment", "depends_on": "all" },
+        { "role": "meta.studio_plan", "depends_on": "all" }
+      ],
+      "after": ["transcript"],
+      "accepts_reorder": true
+    },
+    {
+      "name": "assemble",
+      "owner": "WS4a",
+      "verification": { "machine": true, "llm": false, "note": "machine (deterministic; duration and proxy checks)" },
+      "work_calls": 0,
+      "fallback_calls": 0,
+      "inputs": {
+        "roles": ["edl.base", "edl.audio", "audio.master", "edl.captions", "edl.overlays", "source.recording"],
+        "selection_slots": ["captions.style", "motion.seg.*"],
+        "order_settings": [],
+        "owner_edits": false,
+        "reorder_segments": false
+      },
+      "outputs": [
+        { "role": "edl.resolved", "depends_on": "all" },
+        { "role": "proxy", "depends_on": "all" }
+      ],
+      "after": ["audio", "captions", "motion"],
+      "accepts_reorder": false
+    },
+    {
+      "name": "review",
+      "owner": "WS4c",
+      "verification": { "machine": true, "llm": false, "note": "one combined judgement + machine checks, no separate verifier (YU/references/run-gates.md:104)" },
+      "work_calls": 1,
+      "fallback_calls": 0,
+      "inputs": {
+        "roles": ["proxy", "edl.resolved", "captions.tracks", "thumb.candidates", "meta.candidates", "meta.localizations", "meta.pinned_comment"],
+        "selection_slots": [],
+        "order_settings": [],
+        "owner_edits": false,
+        "reorder_segments": false
+      },
+      "outputs": [
+        { "role": "review.media_verdict", "depends_on": ["proxy", "edl.resolved"] },
+        { "role": "review.text_verdict", "depends_on": "all" }
+      ],
+      "after": ["assemble", "thumbnail", "metadata"],
+      "accepts_reorder": true
+    },
+    {
+      "name": "render",
+      "owner": "WS4a",
+      "verification": { "machine": true, "llm": false, "note": "machine (same values as the proxy)" },
+      "work_calls": 0,
+      "fallback_calls": 0,
+      "inputs": { "roles": ["edl.resolved", "audio.master", "review.media_verdict", "source.recording"], "selection_slots": [], "order_settings": [], "owner_edits": false, "reorder_segments": false },
+      "outputs": [{ "role": "video.final", "depends_on": ["edl.resolved", "audio.master", "source.recording"] }],
+      "after": ["draft"],
+      "accepts_reorder": false
+    },
+    {
+      "name": "upload",
+      "owner": "WS5b",
+      "verification": { "machine": true, "llm": false, "note": "machine (readback)" },
+      "work_calls": 0,
+      "fallback_calls": 0,
+      "inputs": { "roles": ["video.final"], "selection_slots": [], "order_settings": [], "owner_edits": false, "reorder_segments": false },
+      "outputs": [{ "role": "yt.video_id", "depends_on": "all" }],
+      "after": ["render"],
+      "accepts_reorder": false
+    },
+    {
+      "name": "listing",
+      "owner": "WS5b",
+      "verification": { "machine": true, "llm": false, "note": "machine (readback)" },
+      "work_calls": 0,
+      "fallback_calls": 0,
+      "inputs": {
+        "roles": ["yt.video_id", "meta.candidates", "meta.localizations", "meta.pinned_comment", "meta.studio_plan", "thumb.candidates", "captions.tracks", "review.text_verdict"],
+        "selection_slots": ["meta.title", "thumbnail.pick"],
+        "order_settings": [],
+        "owner_edits": false,
+        "reorder_segments": false
+      },
+      "outputs": [{ "role": "yt.listing", "depends_on": "all" }],
+      "after": ["upload"],
+      "accepts_reorder": false
+    },
+    {
+      "name": "shorts",
+      "owner": "WS4b",
+      "verification": { "machine": true, "llm": true, "note": "machine + LLM" },
+      "work_calls": 1,
+      "fallback_calls": 0,
+      "inputs": {
+        "roles": ["yt.video_id", "video.final", "edl.base", "edl.captions", "meta.candidates"],
+        "selection_slots": [],
+        "order_settings": [],
+        "owner_edits": false,
+        "reorder_segments": false
+      },
+      "outputs": [
+        { "role": "shorts.windows", "depends_on": ["video.final", "edl.base", "edl.captions"] },
+        { "role": "shorts.files", "depends_on": ["video.final", "edl.base", "edl.captions"] },
+        { "role": "shorts.meta", "depends_on": "all" },
+        { "role": "yt.shorts_ids", "depends_on": ["video.final", "edl.base", "edl.captions"] }
+      ],
+      "after": ["upload"],
+      "accepts_reorder": true
+    },
+    {
+      "name": "publish",
+      "owner": "WS5b",
+      "verification": { "machine": true, "llm": false, "note": "machine (readback)" },
+      "work_calls": 0,
+      "fallback_calls": 1,
+      "inputs": {
+        "roles": ["yt.listing", "yt.shorts_ids", "meta.pinned_comment", "thumb.candidates"],
+        "selection_slots": [],
+        "order_settings": [],
+        "owner_edits": false,
+        "reorder_segments": false
+      },
+      "outputs": [{ "role": "yt.published", "depends_on": "all" }],
+      "after": ["approval"],
+      "accepts_reorder": false
+    },
+    {
+      "name": "wrapup",
+      "owner": "WS4c",
+      "verification": { "machine": true, "llm": false, "note": "machine" },
+      "work_calls": 1,
+      "fallback_calls": 0,
+      "inputs": {
+        "roles": ["yt.published", "review.media_verdict", "review.text_verdict"],
+        "selection_slots": [],
+        "order_settings": [],
+        "owner_edits": false,
+        "reorder_segments": false
+      },
+      "outputs": [
+        { "role": "report", "depends_on": "all" },
+        { "role": "archive", "depends_on": "all" }
+      ],
+      "after": ["publish"],
+      "accepts_reorder": true
+    }
+  ],
+  "gates": [
+    { "name": "draft", "after": ["review"], "description": "초안 확정: opens when the owner confirms the draft or after the idle timer (default 120 min) with no owner write activity; never closes again." },
+    { "name": "approval", "after": ["listing", "shorts"], "description": "Owner approval: opens when an approval exists whose bundle digest equals the current digest (C6) and no blocker locks it." }
+  ],
+  "budget": {
+    "order_alarm_calls": 30,
+    "order_cap_calls": 60,
+    "video_alarm_calls": 100,
+    "nominal_calls": 16,
+    "worst_case_calls": 49,
+    "max_attempts": 3
+  }
+}

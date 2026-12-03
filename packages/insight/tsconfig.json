@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["src", "routes", "test", "patterns", "suggest", "vitest.config.ts"]
+}

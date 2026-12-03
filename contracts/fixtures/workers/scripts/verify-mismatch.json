@@ -1,0 +1,16 @@
+{
+  "cards": {
+    "metadata": {
+      "verify": [
+        "verify-mismatch.json",
+        "verify-pass.json"
+      ]
+    }
+  },
+  "defaults": {
+    "verify": "verify-pass.json",
+    "work": "work-{card}.json"
+  },
+  "description": "metadata's first verdict says pass with a failed major row (verdictMatchesRows false), then a real pass.",
+  "schema": "fake-worker-script/1"
+}

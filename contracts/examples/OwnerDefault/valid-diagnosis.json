@@ -1,0 +1,8 @@
+{
+  "slot": "cut.cold_open",
+  "value": "on",
+  "source": "diagnosis",
+  "source_video_id": null,
+  "rationale": "30초 이탈이 채널 평균보다 12%p 높음",
+  "at": "2026-11-14T01:00:00Z"
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tool-done.schema.json",
+  "title": "ToolDone",
+  "description": "C9 tool-done/1: the `.done` marker every media tool run writes into its out_dir after a successful run (exit 0 or 2). Restart recovery (C5) accepts a running card whose marker input_sha256 matches. Tools run with STUDIO_TOOLS=fixture|real; fixture returns fixed results.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "tool", "input_sha256", "exit_code", "outputs", "failures"],
+  "properties": {
+    "schema": { "const": "tool-done/1" },
+    "tool": { "$ref": "#/$defs/ToolName" },
+    "input_sha256": {
+      "description": "sha256 of the --in JSON file bytes, which are the C1 canonical JSON of the tool input: sha256(canonicalJson(in)) (change 003). The engine reuses a marker only when tool and this hash match.",
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "exit_code": { "type": "integer", "enum": [0, 2] },
+    "outputs": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/FileRef" }
+    },
+    "failures": {
+      "description": "The tool's failed machine-check lines in the order the tool found them (change 018): empty when exit_code is 0, at least one line when it is 2. The tool also prints them to stderr; cards read them from here, because a reused run has no stderr.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "inputs": {
+      "description": "Every file the input names (absolute path) with the sha256 of its content when the run started. Added by the engine's tool caller (packages/engine media-tools.ts) after the tool wrote the marker; the engine reuses a run only when every one of these hashes still matches (a file rewritten at the same path is run again, a file only touched is not). A marker without it is never reused.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/FileRef" }
+    }
+  },
+  "$defs": {
+    "ToolName": {
+      "description": "C9 media tools (tools/media, WS3). Schemas: contracts/schemas/tools/<name>.{in,out}.schema.json.",
+      "type": "string",
+      "enum": ["probe", "transcribe", "diarize", "detect-pauses", "loudness-measure", "audio-process", "bgm-mix", "render", "extract-frames", "caption-file", "motion-render"]
+    },
+    "ToolExitCode": {
+      "description": "0 success, 2 check failed, 1 error.",
+      "type": "integer",
+      "enum": [0, 1, 2]
+    }
+  }
+}

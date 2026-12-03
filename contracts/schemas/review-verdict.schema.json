@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/review-verdict.schema.json",
+  "title": "ReviewVerdict",
+  "description": "review-verdict/1, written only by the review card (roles review.media_verdict and review.text_verdict). Media inputs are exactly proxy and edl.resolved, text inputs the five text roles. A row whose finding became a HardBlocker is severity minor with evidence hard_blockers#<id>: the owner decision (C6) gates it, not the verdict.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "kind",
+    "rules_version",
+    "inputs",
+    "verdict",
+    "rows",
+    "findings",
+    "frames",
+    "summary"
+  ],
+  "properties": {
+    "schema": {
+      "const": "review-verdict/1"
+    },
+    "kind": {
+      "enum": [
+        "media",
+        "text"
+      ]
+    },
+    "rules_version": {
+      "type": "string"
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/Sha256"
+      },
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/Role"
+      }
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/CheckRow"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule",
+          "scope",
+          "role",
+          "at_ms",
+          "detail",
+          "blocker_id",
+          "source"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string",
+            "pattern": "^(privacy|credential|policy|machine)\\.[a-z0-9_]+$"
+          },
+          "scope": {
+            "$ref": "common.schema.json#/$defs/HardBlockerScope"
+          },
+          "role": {
+            "$ref": "common.schema.json#/$defs/Role"
+          },
+          "at_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "detail": {
+            "type": "string"
+          },
+          "blocker_id": {
+            "type": "string",
+            "pattern": "^hb_[0-9a-f]{64}$"
+          },
+          "source": {
+            "enum": [
+              "check",
+              "worker"
+            ]
+          }
+        }
+      }
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at_ms",
+          "file"
+        ],
+        "properties": {
+          "at_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "file": {
+            "$ref": "common.schema.json#/$defs/FileRef"
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "string"
+    }
+  }
+}

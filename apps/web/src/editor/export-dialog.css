@@ -1,0 +1,4 @@
+/* Export dialog: only the preview video needs a rule; everything else is kit utilities. */
+.ed-app .xd-video{display:block;width:100%;max-height:240px;border-radius:var(--r-1);background:var(--c-gap);object-fit:contain}
+.ed-app .xd-thumb{width:100%;max-width:360px;aspect-ratio:16/9;overflow:hidden;border-radius:var(--r-1);background:var(--c-gap)}
+.ed-app .xd-thumb img{display:block;width:100%;height:100%;object-fit:cover}

@@ -1,0 +1,15 @@
+{
+  "cards": {
+    "cut": {
+      "verify": [
+        "verify-fail.json"
+      ]
+    }
+  },
+  "defaults": {
+    "verify": "verify-pass.json",
+    "work": "work-{card}.json"
+  },
+  "description": "cut verification fails on all 3 attempts (AC4: needs_owner); other cards pass.",
+  "schema": "fake-worker-script/1"
+}

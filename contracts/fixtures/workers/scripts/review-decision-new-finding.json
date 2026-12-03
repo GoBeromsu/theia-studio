@@ -1,0 +1,21 @@
+{
+  "cards": {
+    "review": {
+      "when_prompt": [
+        {
+          "contains": "<<<DATA owner decisions",
+          "work": "work-review-findings-new.json"
+        }
+      ],
+      "work": [
+        "work-review-findings-fail.json"
+      ]
+    }
+  },
+  "defaults": {
+    "verify": "verify-pass.json",
+    "work": "work-{card}.json"
+  },
+  "description": "Review fails 3 times with two blockers and a major media row (needs_owner); the attempt with the owner's decisions reports the same two findings plus a new privacy.plate finding.",
+  "schema": "fake-worker-script/1"
+}

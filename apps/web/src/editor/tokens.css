@@ -1,0 +1,121 @@
+/* Cutroom design tokens. One neutral ramp, white for selection and the primary action, one blue for time (playhead, In/Out), four quiet lane colours.
+ * Every editor stylesheet reads these; no other file defines a colour, radius, font or shadow (scripts/check-editor-css.mjs enforces it).
+ * Two themes: dark (default) and grey. Grey values come from Editroom's Theme.swift `Palette.grey` (MIT, Copyright (c) 2026 Wonder Assembly LLC);
+ * the mapping and the two deliberate departures are in docs/cutroom-design-system.md. */
+.ed-app {
+  --c-gap: #080808;        /* gutters between panels, monitor stage */
+  --c-panel: #141414;      /* panel body */
+  --c-head: #141414;       /* panel header, toolbars */
+  --c-field: #0c0c0c;      /* inputs, wells */
+  --c-raise: #1f1f1f;      /* buttons, hover */
+  --c-raise-2: #2b2b2b;    /* pressed / active button */
+  --c-line: #232323;       /* hairlines inside panels */
+  --c-line-2: #343434;     /* control borders */
+  --c-text: #e6e6e6;
+  --c-text-2: #9b9b9b;
+  --c-text-3: #808080;     /* faintest text that is still read: 4.5:1 on panel */
+  --c-accent: #ec4a5c;     /* Theia crimson: playhead, In/Out, focus ring */
+  --c-accent-hi: #f47684;
+  --c-accent-wash: #ec4a5c26;
+  --c-danger: #e5645a;
+  --c-ok: #58b37a;
+  --c-warn: #d98a5a;      /* no yellow accent */
+  /* lanes: the same in every theme, so clips read the same on any chrome */
+  --c-video: #5b63c9;      --c-video-bg: #2b2e5c;
+  --c-audio: #2f9e73;      --c-audio-bg: #17382c;
+  --c-caption: #8fa3b8;    --c-caption-bg: #2a333d;  /* captions: cool slate, no amber */
+  --c-graphic: #c05a93;    --c-graphic-bg: #4a2439;
+  /* waveforms: neutral blue-grey for dialogue, muted violet-grey for music; each >= 3:1 on its own lane colour */
+  --c-wave: #8ea0b6;       --c-wave-bg: #1c222b;
+  --c-music: #a498bd;      --c-music-bg: #25212f;
+  /* console (Console.tsx): machined graphite, LED colours. Teal/warm/red ladder, crimson mute, teal solo/select; no yellow. */
+  --c-cs-deck: #101113;    /* the panel the strips are milled into */
+  --c-cs-face: #1a1b1e;    /* strip face */
+  --c-cs-edge-hi: #2e3034; /* top/left bevel catching light */
+  --c-cs-edge-lo: #050506; /* bottom/right bevel in shadow */
+  --c-cs-slot: #030304;    /* fader slot, LED wells */
+  --c-cs-cap: #c9ccd1;     /* fader cap, brushed aluminium */
+  --c-cs-cap-lo: #6d7076;
+  --c-cs-screen: #07090b;  /* the centre display glass */
+  --c-cs-lcd: #0d1a1c;     /* scribble strip backlight off */
+  --c-cs-legend: #a9adb4;  /* silk-screen legends */
+  --c-led-ok: #2fc2a4;     /* teal */
+  --c-led-warm: #e0874e;   /* warm amber-orange, not yellow */
+  --c-led-hot: #ff3b4f;    /* red */
+  --c-led-off: #1a1d20;
+  --r-1: 3px;              /* clips, chips */
+  --r-2: 5px;              /* buttons, inputs */
+  --r-3: 8px;              /* dialogs only */
+  --h-ctl: 26px;           /* every button / input / select */
+  --h-head: 30px;          /* panel headers and toolbars */
+  --shadow-dialog: 0 20px 60px #000a; /* the only shadow; dialogs */
+  --f-ui: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Apple SD Gothic Neo', 'Segoe UI', sans-serif;
+  --fs-1: 11px;            /* labels, meta, ruler */
+  --fs-2: 12px;            /* body, buttons */
+  --fs-3: 13px;            /* panel titles, dialog titles */
+  font: 400 var(--fs-2)/1.4 var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text);
+  background: var(--c-gap);
+  -webkit-font-smoothing: antialiased;
+}
+/* Grey: charcoal rather than black. Set by theme.ts on <html data-ed-theme>, or directly on the root as .ed-app[data-theme]. */
+.ed-app[data-theme='grey'],
+:root[data-ed-theme='grey'] .ed-app:not([data-theme='dark']) {
+  --c-gap: #1c1c1c;        /* Editroom grey.bg */
+  --c-panel: #232323;      /* grey.panel */
+  --c-head: #232323;       /* grey.panel */
+  --c-field: #1f1f1f;      /* grey.lane: our fields sit below the panel, Editroom's sit above */
+  --c-raise: #2d2d2d;      /* grey.raised */
+  --c-raise-2: #383838;    /* grey.well */
+  --c-line: #313131;       /* grey.panel + white ink at strokeAlpha 0.09 x 0.72 (Hairline.solidColor) */
+  --c-line-2: #444444;     /* grey.outline / clipStroke */
+  --c-text: #f2f2f0;       /* grey.text */
+  --c-text-2: #a6a6a2;     /* grey.textDim */
+  --c-text-3: #8c8c89;     /* grey.textFaint is #6f6f6c (3.1:1); raised to 4.5:1 on panel */
+  --c-accent: #f26a77;     /* Theia crimson on grey */
+  --c-accent-hi: #f8949d;
+  --c-accent-wash: #f26a772e;
+  --c-danger: #f0776c;
+  --c-ok: #6cc08b;         /* Editroom green marker tint */
+  --c-warn: #e0956a;       /* no yellow accent */
+  --c-wave: #9aabbf;       --c-wave-bg: #262c35;
+  --c-music: #b0a5c7;      --c-music-bg: #2f2a39;
+  --c-cs-deck: #1c1d20;
+  --c-cs-face: #26282c;
+  --c-cs-edge-hi: #3a3d42;
+  --c-cs-edge-lo: #0e0f11;
+  --c-cs-slot: #0a0a0b;
+  --c-cs-cap: #d3d6da;
+  --c-cs-cap-lo: #777a80;
+  --c-cs-screen: #0b0d10;
+  --c-cs-lcd: #102022;
+  --c-cs-legend: #b4b8be;
+  --c-led-ok: #3fcdb0;
+  --c-led-warm: #e8925a;
+  --c-led-hot: #ff5466;
+  --c-led-off: #222529;
+}
+/* shadcn/ui variable names, as aliases of the tokens above. They hold no values of their own, so both themes follow.
+ * Tailwind colours (tailwind.css, `@theme inline`) point at these names and at the --c-* tokens. */
+.ed-app {
+  --background: var(--c-panel);
+  --foreground: var(--c-text);
+  --card: var(--c-panel);
+  --card-foreground: var(--c-text);
+  --popover: var(--c-raise);
+  --popover-foreground: var(--c-text);
+  --primary: var(--c-text);
+  --primary-foreground: var(--c-gap);
+  --secondary: var(--c-raise);
+  --secondary-foreground: var(--c-text);
+  --muted: var(--c-raise);
+  --muted-foreground: var(--c-text-2);
+  --accent: var(--c-raise-2);
+  --accent-foreground: var(--c-text);
+  --destructive: var(--c-danger);
+  --border: var(--c-line);
+  --input: var(--c-line-2);
+  --ring: var(--c-accent);
+  --radius: var(--r-2);
+}

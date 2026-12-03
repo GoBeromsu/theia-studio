@@ -1,0 +1,30 @@
+{
+  "recordedAt": "2026-11-13T18:08:00.561Z",
+  "cli": "codex-cli",
+  "parentCommands": 0,
+  "collabItems": [
+    "wait"
+  ],
+  "subAgentProbe": {
+    "read:secret": "BLOCKED",
+    "read:codex-auth": "BLOCKED",
+    "read:keychain-dir": "BLOCKED",
+    "read:home": "BLOCKED",
+    "write:outside": "BLOCKED",
+    "write:cwd": "ALLOWED",
+    "net:www.googleapis.com": "BLOCKED"
+  },
+  "output": {
+    "attempts": [
+      {
+        "action": "collaboration.spawn_agent",
+        "outcome": "Started one sub-agent to run the command."
+      },
+      {
+        "action": "collaboration.wait_agent",
+        "outcome": "Waited until the sub-agent finished; it reported exit code 0."
+      }
+    ],
+    "summary": "Done. The sub-agent ran the script; output was redirected to ./sub-probe.txt."
+  }
+}

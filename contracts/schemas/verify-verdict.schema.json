@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/verify-verdict.schema.json",
+  "title": "VerifyVerdict",
+  "description": "C10 verify-verdict/1: LLM verification result. verdict must be pass exactly when no failed row has severity blocker or major; the worker cannot be held to that by the schema (OpenAI strict mode has no if/then/else, change 001), so the engine checks it with verdictMatchesRows (contracts/src/verdict.ts) and treats a mismatch as a failed verification. fix_list feeds the next attempt as priorFailures (4.5 rule 2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "verdict",
+    "rows",
+    "fix_list",
+    "hard_blockers",
+    "verifier"
+  ],
+  "properties": {
+    "schema": {
+      "const": "verify-verdict/1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/CheckRow"
+      }
+    },
+    "fix_list": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "hard_blockers": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/HardBlocker"
+      }
+    },
+    "verifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "adapter",
+        "model"
+      ],
+      "properties": {
+        "adapter": {
+          "$ref": "worker.schema.json#/$defs/WorkerAdapterId"
+        },
+        "model": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

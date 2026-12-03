@@ -1,0 +1,15 @@
+{
+  "cards": {
+    "review": {
+      "work": [
+        "work-review-plate.json"
+      ]
+    }
+  },
+  "defaults": {
+    "verify": "verify-pass.json",
+    "work": "work-{card}.json"
+  },
+  "description": "pnpm ic1 video D (AC27): review finds a readable licence plate (privacy).",
+  "schema": "fake-worker-script/1"
+}

@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/preflight-report.schema.json",
+  "title": "PreflightReport",
+  "description": "preflight-report/1, written only by the preflight card (role preflight.report). The probed recording, the problems found (probe = measured, worker = raised by the preflight worker; any blocker makes the recording unusable) and editing notes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "source",
+    "usable",
+    "issues",
+    "notes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "preflight-report/1"
+    },
+    "source": {
+      "description": "tool.probe.out/1 without its schema field.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256",
+        "duration_ms",
+        "container",
+        "video",
+        "audio"
+      ],
+      "properties": {
+        "sha256": {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        "duration_ms": {
+          "$ref": "common.schema.json#/$defs/Milliseconds"
+        },
+        "container": {
+          "type": "string"
+        },
+        "video": {
+          "$ref": "tools/probe.out.schema.json#/$defs/ProbeVideo"
+        },
+        "audio": {
+          "$ref": "tools/probe.out.schema.json#/$defs/ProbeAudio"
+        }
+      }
+    },
+    "usable": {
+      "description": "False when any issue has severity blocker.",
+      "type": "boolean"
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "code",
+          "severity",
+          "detail"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "probe",
+              "worker"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "severity": {
+            "$ref": "common.schema.json#/$defs/Severity"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "notes": {
+      "description": "The preflight worker's editing notes for later cards.",
+      "type": "string"
+    }
+  }
+}

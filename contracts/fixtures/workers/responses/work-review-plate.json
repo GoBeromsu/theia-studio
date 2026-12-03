@@ -1,0 +1,21 @@
+{
+  "output": {
+    "findings": [
+      {
+        "at_ms": 12000,
+        "detail": "A licence plate is readable at 00:12.",
+        "role": "proxy",
+        "rule": "privacy.plate"
+      }
+    ],
+    "rows": [],
+    "summary": "One privacy.plate finding in the proxy."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

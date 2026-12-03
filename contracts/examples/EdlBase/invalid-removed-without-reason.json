@@ -1,0 +1,44 @@
+{
+  "schema": "edl-base/1",
+  "source": {
+    "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "duration_ms": 60000
+  },
+  "segments": [
+    {
+      "id": "seg_0",
+      "src_in_ms": 0,
+      "src_out_ms": 12000
+    },
+    {
+      "id": "seg_1",
+      "src_in_ms": 14500,
+      "src_out_ms": 60000
+    }
+  ],
+  "removed": [
+    {
+      "id": "rm_0",
+      "src_in_ms": 12000,
+      "src_out_ms": 14500,
+      "kind": "retake"
+    }
+  ],
+  "covers": [
+    {
+      "at_ms": 12000,
+      "duration_ms": 400,
+      "kind": "punch_in"
+    }
+  ],
+  "cold_open": null,
+  "shorts": [
+    {
+      "id": "sw_0",
+      "src_in_ms": 20000,
+      "src_out_ms": 45000,
+      "hook": "가장 흔한 실수",
+      "score": 82
+    }
+  ]
+}

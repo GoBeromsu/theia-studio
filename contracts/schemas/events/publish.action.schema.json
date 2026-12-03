@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/events/publish.action.schema.json",
+  "title": "SsePublishAction",
+  "description": "C7 SSE event sse-publish.action/1. A publish_actions row changed (pending -> done | failed). Common header {type, video_id, at, seq}; payload fields sit next to the header.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "video_id",
+    "at",
+    "seq",
+    "action_id",
+    "kind",
+    "status"
+  ],
+  "properties": {
+    "type": {
+      "const": "publish.action"
+    },
+    "video_id": {
+      "$ref": "../common.schema.json#/$defs/VideoId"
+    },
+    "at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Server-wide monotonic sequence; also the SSE id used for Last-Event-ID replay."
+    },
+    "action_id": {
+      "$ref": "../common.schema.json#/$defs/EntityId"
+    },
+    "kind": {
+      "$ref": "../common.schema.json#/$defs/PublishActionKind"
+    },
+    "status": {
+      "$ref": "../common.schema.json#/$defs/PublishActionStatus"
+    }
+  }
+}

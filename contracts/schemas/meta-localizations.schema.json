@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/meta-localizations.schema.json",
+  "title": "MetaLocalizations",
+  "description": "meta-localizations/1, written only by the metadata card (role meta.localizations): the default title and description per language (the shape Listing.localizations uses) and the translated title of every meta.title candidate, so listing applies the owner's pick in every language.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "source_language",
+    "localizations",
+    "titles"
+  ],
+  "properties": {
+    "schema": {
+      "const": "meta-localizations/1"
+    },
+    "source_language": {
+      "$ref": "common.schema.json#/$defs/LanguageTag"
+    },
+    "localizations": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/LanguageTag"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "description"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          }
+        }
+      }
+    },
+    "titles": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/LanguageTag"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      }
+    }
+  }
+}

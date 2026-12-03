@@ -1,0 +1,28 @@
+{
+  "name": "@studio/publishing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WS5a publishing base: PublishGuard and tokens (C6), blocker decisions, approvals and confirmations with their routes (C7), publish_actions with restart recovery and quota_ledger (C5, 4.5 rule 6), privacy_watch (4.5 rule 7), ApprovalBundle and the PublishingPort implementation (C8). studio/ belongs to WS5b.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./routes": "./routes/index.ts",
+    "./studio": "./studio/index.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*",
+    "@studio/youtube": "workspace:*",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "fastify": "^5.12.8",
+    "playwright-core": "^1.65.0",
+    "vitest": "^5.1.0"
+  }
+}

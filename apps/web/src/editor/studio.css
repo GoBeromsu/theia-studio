@@ -1,0 +1,689 @@
+/* Cutroom shell: app frame, left panel, dialogs. Colours, radii and fonts come from tokens.css only.
+ * Inside the dock panes (dock.css), the timeline (timeline.css) and the monitor (monitor.css) other files rule. */
+
+/* ---------- Base ---------- */
+.ed-app {
+  color-scheme: dark;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 540px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.ed-app *,
+.ed-app *::before,
+.ed-app *::after {
+  box-sizing: border-box;
+}
+.ed-app :is(h1, h2, h3, p, dl, dd, label) {
+  margin: 0;
+}
+.ed-app :is(button, input, textarea, select, kbd, code) {
+  font-family: inherit;
+}
+.ed-app button {
+  cursor: pointer;
+}
+.ed-app button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.ed-app :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 1px solid var(--c-accent);
+  outline-offset: 1px;
+}
+/* The legacy app stylesheet styles bare button/input/h2; undo it on the shell's own surfaces.
+ * The dock, timeline and monitor reset their own elements. */
+.ed-app :where(.ed-top, .ed-tabs, .ed-mobile-tabs, .ed-source, .ed-save-problem, .ed-graphic-inspector, .xd, .ed-gate) button {
+  gap: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
+}
+.ed-app :where(.ed-top, .ed-source, .ed-save-problem, .ed-graphic-inspector, .xd) button:hover:not(:disabled) {
+  background: var(--c-raise);
+}
+.ed-app :where(.ed-source, .ed-graphic-inspector, .xd) :where(input:not([type='range'], [type='checkbox'], [type='file']), textarea, select) {
+  height: var(--h-ctl);
+  min-height: 0;
+  padding: 0 7px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-2);
+  background: var(--c-field);
+  color: var(--c-text);
+}
+.ed-app :where(.ed-source, .ed-graphic-inspector, .xd) :where(textarea) {
+  height: auto;
+  padding: 5px 7px;
+  resize: vertical;
+}
+.ed-app :where(.ed-source, .ed-graphic-inspector, .xd) :is(input, textarea, select):hover {
+  border-color: var(--c-line-2);
+}
+.ed-app :where(.ed-source, .ed-graphic-inspector, .xd) :is(input, textarea, select):focus-visible {
+  border-color: var(--c-accent);
+  outline: 0;
+}
+.ed-app [hidden] {
+  display: none !important;
+}
+.ed-app {
+  scrollbar-color: var(--c-raise-2) transparent;
+  scrollbar-width: thin;
+}
+
+/* ---------- Shared controls (also used inside the dock) ---------- */
+.ed-app .ed-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ed-app .ed-dim {
+  color: var(--c-text-2);
+  font-size: var(--fs-1);
+}
+
+/* Tab row: left panel tools and right dock share it. */
+.ed-app .ed-tabs {
+  display: flex;
+  flex: none;
+  height: var(--h-head);
+  padding: 0 4px;
+  border-bottom: 1px solid var(--c-line);
+  background: var(--c-head);
+}
+.ed-app .ed-tabs button {
+  height: 100%;
+  padding: 0 8px;
+  color: var(--c-text-2);
+  font-weight: 500;
+  border-bottom: 1.5px solid transparent;
+}
+.ed-app .ed-tabs button:hover:not(:disabled) {
+  border-color: transparent;
+  background: none;
+  color: var(--c-text);
+}
+.ed-app .ed-tabs button[aria-pressed='true'],
+.ed-app .ed-tabs button[aria-pressed='true']:hover {
+  color: var(--c-text);
+  font-weight: 600;
+  border-bottom-color: var(--c-text);
+}
+
+/* Field groups: clip trim, caption editor, project rename. */
+
+/* ---------- Top bar ---------- */
+.ed-app .ed-top {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  height: 40px;
+  padding: 0 10px 0 12px;
+  border-bottom: 1px solid var(--c-line);
+  background: var(--c-head);
+}
+.ed-app .ed-brand {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 7px;
+  margin-right: 8px;
+}
+.ed-app .ed-brand b {
+  font-size: var(--fs-3);
+  font-weight: 600;
+}
+
+.ed-app .ed-save {
+  flex: none;
+  color: var(--c-text-3);
+  font-size: var(--fs-1);
+}
+.ed-app .ed-save.error {
+  color: var(--c-danger);
+}
+
+.ed-app .ed-save-problem {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+  min-height: var(--h-head);
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--c-line);
+  background: var(--c-head);
+  color: var(--c-danger);
+}
+.ed-app .ed-save-problem button {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--r-2);
+  background: var(--c-raise);
+  color: var(--c-text);
+}
+
+/* ---------- Frame grid ---------- */
+.ed-app .ed-mobile-tabs {
+  display: none;
+}
+.ed-app .ed-workarea {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: 260px minmax(0, 1fr) 300px;
+  min-height: 0;
+}
+.ed-app .ed-source,
+.ed-app .wb-dock {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--c-panel);
+}
+.ed-app .ed-source {
+  border-right: 1px solid var(--c-line);
+}
+.ed-app .wb-dock {
+  border-left: 1px solid var(--c-line);
+}
+.ed-app .wb-dock-body {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.wb-dock-body > * {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+.ed-app .ed-screen {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--c-gap);
+}
+.ed-screen > .ed-monitor {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.ed-app .ed-preview-banner {
+  flex: none;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--c-line);
+  background: var(--c-head);
+  color: var(--c-text-2);
+  font-size: var(--fs-1);
+}
+.ed-app .ed-timeline-slot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  /* --tl-need is set by the timeline from its lanes: 306 px at least, up to 46vh so the monitor keeps its room. */
+  height: clamp(306px, var(--tl-need, 306px), 46vh);
+  min-height: 0;
+  border-top: 1px solid var(--c-line);
+}
+.ed-timeline-slot > * {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.ed-app .ed-statusbar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  height: 22px;
+  padding: 0 12px;
+  border-top: 1px solid var(--c-line);
+  background: var(--c-head);
+  color: var(--c-text-3);
+  font-size: var(--fs-1);
+  white-space: nowrap;
+}
+
+/* Connection gate (before a project is open). */
+.ed-app.ed-gate {
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--c-text-2);
+}
+.ed-gate h1 {
+  color: var(--c-text);
+  font-size: var(--fs-3);
+  font-weight: 600;
+}
+.ed-gate :is(small, a) {
+  color: var(--c-text-2);
+}
+
+/* ---------- Left panel ---------- */
+.ed-app .ed-tool-body {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+.ed-app .ed-tool-body[data-drop='true'] {
+  outline: 1.5px dashed var(--c-text-2);
+  outline-offset: -4px;
+}
+.ed-app .ed-panel-bar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  min-height: 38px;
+  padding: 0 10px;
+}
+.ed-app .ed-panel-bar select {
+  min-width: 0;
+  padding: 0 2px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--c-text-2);
+}
+.ed-app .ed-panel-bar select:hover {
+  border-color: transparent;
+  color: var(--c-text);
+}
+
+/* Media: two-column thumbnails by default, compact rows as the alternative view. */
+.ed-app .ed-assets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 8px;
+  padding: 0 10px 12px;
+}
+.ed-app .ed-asset {
+  position: relative;
+  min-width: 0;
+}
+.ed-app .ed-thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-1);
+  background: var(--c-field);
+}
+.ed-app .ed-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ed-app .ed-thumb time {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 4px;
+  border-radius: var(--r-1);
+  background: color-mix(in srgb, var(--c-gap) 78%, transparent);
+  color: var(--c-text);
+  font-size: var(--fs-1);
+  line-height: 16px;
+}
+.ed-app .ed-asset.is-current .ed-thumb {
+  outline: 1.5px solid var(--c-text);
+  outline-offset: -1.5px;
+}
+.ed-app .ed-asset-copy {
+  min-width: 0;
+  padding-top: 4px;
+}
+.ed-app .ed-asset-copy b {
+  display: block;
+  overflow: hidden;
+  color: var(--c-text-2);
+  font-size: var(--fs-1);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ed-app .ed-asset:hover .ed-asset-copy b,
+.ed-app .ed-asset.is-current .ed-asset-copy b {
+  color: var(--c-text);
+}
+.ed-app .ed-asset-meta {
+  display: none;
+  overflow: hidden;
+  color: var(--c-text-3);
+  font-size: var(--fs-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ed-app .ed-asset-add {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-1);
+  background: color-mix(in srgb, var(--c-gap) 78%, transparent);
+  color: var(--c-text);
+  opacity: 0;
+}
+.ed-app .ed-asset:hover .ed-asset-add,
+.ed-app .ed-asset-add:focus-visible {
+  opacity: 1;
+}
+.ed-app .ed-asset .ed-asset-add:hover:not(:disabled) {
+  background: var(--c-text);
+  color: var(--c-gap);
+}
+.ed-app .ed-asset-list {
+  grid-template-columns: 1fr;
+  gap: 2px;
+  padding: 0 4px 8px;
+}
+.ed-app .ed-asset-list .ed-asset {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 4px 28px 4px 6px;
+  border-radius: var(--r-1);
+}
+.ed-app .ed-asset-list .ed-asset:hover {
+  background: var(--c-raise);
+}
+.ed-app .ed-asset-list .ed-asset-copy {
+  padding: 0;
+}
+.ed-app .ed-asset-list .ed-asset-meta {
+  display: block;
+}
+.ed-app .ed-asset-list .ed-asset-add {
+  top: 50%;
+  right: 4px;
+  background: none;
+  transform: translateY(-50%);
+}
+
+/* Captions: flat rows, editor pinned under the list. */
+.ed-app .ed-cues {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding: 0 4px;
+}
+.ed-app .ed-cue {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--r-1);
+  text-align: left;
+}
+.ed-app .ed-cue:hover {
+  background: var(--c-raise);
+}
+.ed-app .ed-cue time {
+  color: var(--c-text-3);
+  font-size: var(--fs-1);
+}
+.ed-app .ed-cue.active {
+  outline: 1.5px solid var(--c-text);
+  outline-offset: -1.5px;
+}
+
+/* Clip properties. */
+.ed-app .ed-inspect {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+}
+.ed-app .ed-inspect img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-1);
+  background: var(--c-field);
+  object-fit: cover;
+}
+.ed-app .ed-inspect strong {
+  display: block;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Dialogs (projects, shortcuts, graphic editor) ---------- */
+.ed-app :is(.ed-graphic-inspector) {
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-3);
+  background: var(--c-panel);
+  color: var(--c-text);
+  font: 400 var(--fs-2) / 1.4 var(--f-ui);
+  box-shadow: 0 20px 60px #000a;
+}
+.ed-app :is(.ed-graphic-inspector)::backdrop {
+  background: color-mix(in srgb, var(--c-gap) 70%, transparent);
+}
+.ed-app :is(.ed-graphic-inspector header) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 8px 0 14px;
+  border-bottom: 1px solid var(--c-line);
+}
+.ed-app :is(.ed-graphic-inspector) h2 {
+  color: inherit;
+  letter-spacing: 0;
+  font-size: var(--fs-3);
+  font-weight: 600;
+}
+
+/* Graphic editor (opened from the timeline's graphics lane). */
+.ed-app .ed-graphic-inspector {
+  width: min(340px, calc(100vw - 24px));
+}
+.ed-app .ed-graphic-inspector .ed-graphic-close {
+  display: grid;
+  place-items: center;
+  width: var(--h-ctl);
+  height: var(--h-ctl);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--c-text-2);
+}
+.ed-app .ed-graphic-inspector .ed-graphic-close:hover {
+  background: var(--c-raise);
+  color: var(--c-text);
+}
+.ed-app .ed-graphic-fields {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+}
+.ed-app .ed-graphic-fields label {
+  display: grid;
+  gap: 4px;
+  color: var(--c-text-2);
+  font: 400 var(--fs-1) / 1.4 var(--f-ui);
+}
+.ed-app .ed-graphic-fields :is(input, select) {
+  width: 100%;
+  height: var(--h-ctl);
+  padding: 0 7px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-2);
+  background: var(--c-field);
+  color: var(--c-text);
+  font: 400 var(--fs-2) / 1.4 var(--f-ui);
+  outline: 0;
+}
+.ed-app .ed-graphic-fields :is(input, select):focus-visible {
+  border-color: var(--c-accent);
+}
+.ed-app .ed-graphic-fields input[aria-invalid='true'] {
+  border-color: var(--c-danger);
+}
+.ed-app .ed-graphic-fields :is(small, .ed-graphic-range) {
+  color: var(--c-text-3);
+  font: 400 var(--fs-1) / 1.4 var(--f-ui);
+}
+.ed-app .ed-graphic-inspector footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--c-line);
+}
+.ed-app .ed-graphic-inspector footer button {
+  height: var(--h-ctl);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--c-raise);
+  color: var(--c-text);
+  font: 500 var(--fs-2) / 1 var(--f-ui);
+  filter: none;
+}
+.ed-app .ed-graphic-inspector footer .ed-graphic-remove,
+.ed-app .ed-graphic-inspector footer .ed-graphic-remove:hover:not(:disabled) {
+  margin-right: auto;
+  padding: 0;
+  background: none;
+  color: var(--c-danger);
+}
+.ed-app .ed-graphic-inspector footer .ed-graphic-save,
+.ed-app .ed-graphic-inspector footer .ed-graphic-save:hover:not(:disabled) {
+  background: var(--c-text);
+  color: var(--c-gap);
+  font-weight: 600;
+}
+
+/* ---------- Layout variants ---------- */
+@media (max-width: 1149px) and (min-width: 831px) {
+  .ed-app .ed-workarea {
+    grid-template-columns: 220px minmax(0, 1fr) 260px;
+  }
+}
+@media (max-height: 780px) and (min-width: 831px) {
+  .ed-app .ed-timeline-slot {
+    height: clamp(206px, var(--tl-need, 250px), 40vh);
+  }
+}
+/* Focus mode: side panels collapse (still mounted), monitor and timeline take the room. */
+@media (min-width: 831px) {
+  .ed-app[data-focus='true'] .ed-workarea {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ed-app[data-focus='true'] :is(.ed-source, .wb-dock, .ed-statusbar) {
+    display: none;
+  }
+}
+/* Mobile: one pane at a time above the timeline. */
+@media (max-width: 830px) {
+  .ed-app {
+    min-height: 560px;
+  }
+  .ed-app .ed-top {
+    padding: 0 8px;
+  }
+  .ed-app :is(.wb-layout-toggle) {
+    display: none;
+  }
+  .ed-app .ed-brand {
+    margin-right: 0;
+  }
+
+  .ed-app .ed-mobile-tabs {
+    display: flex;
+    flex: none;
+    height: var(--h-head);
+    border-bottom: 1px solid var(--c-line);
+    background: var(--c-head);
+  }
+  .ed-app .ed-mobile-tabs button {
+    flex: 1 1 0;
+    justify-content: center;
+    height: 100%;
+    overflow: hidden;
+    min-width: 0;
+    color: var(--c-text-2);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-bottom: 1.5px solid transparent;
+  }
+  .ed-app .ed-mobile-tabs button:hover:not(:disabled) {
+    border-color: transparent;
+    background: none;
+  }
+  .ed-app .ed-mobile-tabs button[aria-pressed='true'],
+  .ed-app .ed-mobile-tabs button[aria-pressed='true']:hover {
+    color: var(--c-text);
+    border-bottom-color: var(--c-text);
+  }
+  .ed-app .ed-workarea {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ed-app :is(.ed-source, .ed-screen, .wb-dock) {
+    display: none;
+    border: 0;
+  }
+  .ed-app[data-mobile='tools'] .ed-source,
+  .ed-app[data-mobile='monitor'] .ed-screen,
+  .ed-app[data-mobile='agent'] .wb-dock {
+    display: flex;
+  }
+  .ed-app .ed-assets:not(.ed-asset-list) {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  }
+  .ed-app .ed-asset-add {
+    opacity: 1;
+  }
+  .ed-app .ed-timeline-slot {
+    height: clamp(196px, 30vh, 260px);
+  }
+  .ed-app .ed-save-problem {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 390px) {
+  .ed-app .ed-brand b {
+    display: none;
+  }
+}
+.ed-app .ed-thumb-audio {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--c-audio-fg, var(--c-text-2));
+}
+.ed-app .ed-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

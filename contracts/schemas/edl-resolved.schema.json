@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/edl-resolved.schema.json",
+  "title": "EdlResolved",
+  "description": "C2 edl-resolved/1, written only by the deterministic assemble card (role edl.resolved): the four fragments merged with owner selections. The proxy (assemble) and the final render (render) use only this file, never the fragments.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "fragments", "selections", "duration_ms", "segments", "cold_open", "audio", "captions", "overlays"],
+  "properties": {
+    "schema": { "const": "edl-resolved/1" },
+    "fragments": {
+      "description": "sha256 of the inputs merged; any change gives a different edl.resolved.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["edl_base", "edl_audio", "audio_master", "edl_captions", "edl_overlays"],
+      "properties": {
+        "edl_base": { "$ref": "common.schema.json#/$defs/Sha256" },
+        "edl_audio": { "$ref": "common.schema.json#/$defs/Sha256" },
+        "audio_master": { "$ref": "common.schema.json#/$defs/Sha256" },
+        "edl_captions": { "$ref": "common.schema.json#/$defs/Sha256" },
+        "edl_overlays": { "$ref": "common.schema.json#/$defs/Sha256" }
+      }
+    },
+    "selections": {
+      "description": "Selection slots applied (captions.style, motion.seg.<n>). null value means excluded.",
+      "type": "array",
+      "items": { "$ref": "selection.schema.json" }
+    },
+    "duration_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "edl-base.schema.json#/$defs/EdlSegment" }
+    },
+    "cold_open": {
+      "anyOf": [{ "$ref": "edl-base.schema.json#/$defs/EdlRange" }, { "type": "null" }]
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["master", "ducking", "bgm"],
+      "properties": {
+        "master": { "$ref": "common.schema.json#/$defs/FileRef" },
+        "ducking": { "type": "array", "items": { "$ref": "edl-audio.schema.json#/$defs/EdlDuck" } },
+        "bgm": { "$ref": "common.schema.json#/$defs/Bgm" }
+      }
+    },
+    "captions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["style", "cues"],
+      "properties": {
+        "style": { "$ref": "edl-captions.schema.json#/$defs/CaptionStyle" },
+        "cues": { "type": "array", "items": { "$ref": "edl-captions.schema.json#/$defs/CaptionCue" } }
+      }
+    },
+    "overlays": {
+      "description": "Chosen overlay per segment; excluded segments are absent.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/ResolvedOverlay" }
+    }
+  },
+  "$defs": {
+    "ResolvedOverlay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seg", "start_ms", "end_ms", "box", "candidate_id", "asset"],
+      "properties": {
+        "seg": { "type": "integer", "minimum": 0 },
+        "start_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "end_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "box": { "$ref": "edl-overlays.schema.json#/$defs/OverlayBox" },
+        "candidate_id": { "type": "string" },
+        "asset": { "$ref": "common.schema.json#/$defs/FileRef" }
+      }
+    }
+  }
+}

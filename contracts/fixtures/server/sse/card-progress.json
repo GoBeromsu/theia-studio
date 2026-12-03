@@ -1,0 +1,102 @@
+{
+  "description": "V2 after the draft gate opens: render runs, logs, verifies and finishes; usage and a budget alarm follow.",
+  "schema": "fake-sse-script/1",
+  "steps": [
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "gate": "draft",
+        "state": "open",
+        "type": "gate.state",
+        "video_id": "vid_01JW0B00000000000000000001"
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "attempt": 0,
+        "card": "render",
+        "from": "blocked",
+        "to": "ready",
+        "type": "card.state",
+        "video_id": "vid_01JW0B00000000000000000001"
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "at": "2026-11-14T10:32:00Z",
+        "attempt": 1,
+        "card": "render",
+        "from": "ready",
+        "to": "running",
+        "type": "card.state",
+        "video_id": "vid_01JW0B00000000000000000001"
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "at": "2026-11-14T10:32:00Z",
+        "attempt": 1,
+        "card": "render",
+        "level": "info",
+        "message": "rendering render at 1280x720",
+        "type": "card.log",
+        "video_id": "vid_01JW0B00000000000000000001"
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "at": "2026-11-14T10:33:00Z",
+        "attempt": 1,
+        "card": "render",
+        "from": "running",
+        "to": "verifying",
+        "type": "card.state",
+        "video_id": "vid_01JW0B00000000000000000001"
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "at": "2026-11-14T10:33:00Z",
+        "attempt": 1,
+        "calls": 0,
+        "card": "render",
+        "order_calls": 13,
+        "order_id": "ord_01JW0B00000000000000000002",
+        "type": "attempt.usage",
+        "video_calls": 13,
+        "video_id": "vid_01JW0B00000000000000000001",
+        "wait_ms": 0
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "at": "2026-11-14T10:34:00Z",
+        "attempt": 1,
+        "card": "render",
+        "from": "verifying",
+        "to": "done",
+        "type": "card.state",
+        "video_id": "vid_01JW0B00000000000000000001"
+      }
+    },
+    {
+      "delay_ms": 100,
+      "event": {
+        "at": "2026-11-14T10:34:00Z",
+        "calls": 30,
+        "order_id": "ord_01JW0B00000000000000000002",
+        "threshold": 30,
+        "type": "budget.alarm",
+        "video_id": "vid_01JW0B00000000000000000001"
+      }
+    }
+  ]
+}

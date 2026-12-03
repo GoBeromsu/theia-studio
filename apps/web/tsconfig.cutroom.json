@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["src/editor", "editor-e2e", "vite.config.ts", "playwright.editor.config.ts"]
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/bgm-mix.out.schema.json",
+  "title": "ToolBgmMixOut",
+  "description": "C9 media tool `bgm-mix` output (--out out.json). Mix background music under the voice track with ducking. Invoked as `uv run --directory tools/media studio-tool bgm-mix --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "mixed"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.bgm-mix.out/1"
+    },
+    "mixed": {
+      "$ref": "../common.schema.json#/$defs/FileRef"
+    }
+  }
+}

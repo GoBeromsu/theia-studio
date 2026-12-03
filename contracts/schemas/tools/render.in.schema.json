@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/render.in.schema.json",
+  "title": "ToolRenderIn",
+  "description": "C9 media tool `render` input (--in in.json). Render edl.resolved with ffmpeg (-map_metadata -1 -fflags +bitexact). mode proxy = 960px fast encode (assemble), final = full quality (render). Same input gives the same bytes. Invoked as `uv run --directory tools/media studio-tool render --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "out_dir",
+    "edl_resolved",
+    "source",
+    "mode",
+    "output"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.render.in/1"
+    },
+    "out_dir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Folder for outputs and the .done marker (C9)."
+    },
+    "edl_resolved": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path or path relative to the tool's working directory."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The video whose frames edl-resolved segments and cold_open cut (source times): source.recording for assemble and render, video.final for shorts windows (change 005). An absolute path; the engine hands cards absolute paths."
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "proxy",
+        "final"
+      ]
+    },
+    "frame": {
+      "type": "string",
+      "enum": ["landscape", "vertical"],
+      "default": "landscape",
+      "description": "Vertical uses a 1080x1920 9:16 canvas: the edited picture, including captions and overlays, fills the 1080 width centred over a blurred, cropped fill of the same picture, preserving all burned-in content."
+    },
+    "output": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "description": "File name created inside out_dir."
+    }
+  }
+}

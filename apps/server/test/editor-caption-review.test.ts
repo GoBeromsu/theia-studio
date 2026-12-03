@@ -1,0 +1,13 @@
+import {describe,expect,it} from 'vitest';
+import {applyCaptionReview,previewCaptionReview} from '../src/editor/caption-review.ts';
+import type {EditorProject} from '../../../contracts/editor.ts';
+const project=():EditorProject=>({version:1,title:'demo',muted:false,aspect:'16:9',clips:[],captions:[{id:'a',clipId:'x',startMs:0,endMs:1000,text:'노이즈 리덕션'},{id:'b',clipId:'x',startMs:1300,endMs:2600,text:'소음 업체 작업'}],translations:{en:{b:'noise reduction and cleanup'}}});
+describe('local caption review',()=>{
+  it('requires context and guards both original tracks',()=>{const p=project(),v=previewCaptionReview(p);expect(v.review).toHaveLength(0);const patch=v.highConfidence[0]!.patch; const q=applyCaptionReview(p,[patch]);expect(q.captions[1]).toEqual({...p.captions[1],text:'소음 억제 작업'});expect(q.translations?.en?.b).toContain('suppression');expect(()=>applyCaptionReview(q,[patch])).toThrow();expect(p.captions[1]!.text).toContain('업체');});
+  it('does not trust distant, off-clip or translated-only evidence',()=>{for(const kind of ['distant','clip','en']){const p=project();const witness=p.captions[0]!;if(kind==='distant')p.captions[1]!.startMs=20000; if(kind==='clip')witness.clipId='y';if(kind==='en')witness.text='회사';expect(previewCaptionReview(p).highConfidence).toHaveLength(0);expect(previewCaptionReview(p).review).toHaveLength(1);}});
+  it("retains legitimate alternatives for review",()=>{const p=project();p.captions[1]!.text="소음 업체 견적";expect(previewCaptionReview(p).review[0]?.reason).toContain("기존 표현");});
+
+  it('holds repeated matches or translations it cannot synchronize',()=>{const p=project();p.captions[1]!.text+=' 소음 업체';expect(previewCaptionReview(p).review).toHaveLength(1);p.captions[1]!.text='소음 업체';p.translations!.en!.b='a company';expect(previewCaptionReview(p).review).toHaveLength(1);});
+  it('accepts a supplied glossary, without requiring an existing EN track',()=>{const p=project();delete p.translations;p.captions[0]!.text='해마다 보내는 카드';p.captions[1]!.text='연어장 프로젝트';const v=previewCaptionReview(p,[{from:'연어장',to:'연하장',cues:['보내는 카드']}]);expect(v.highConfidence[0]?.patch.after).toBe('연하장 프로젝트');expect(applyCaptionReview(p,[v.highConfidence[0]!.patch]).translations).toBeUndefined();});
+  it('rejects foreign fields, stale translations, duplicate IDs and partial batches atomically',()=>{const p=project(),s=JSON.stringify(p),x=previewCaptionReview(p).highConfidence[0]!.patch;for(const bad of [[{...x,startMs:90}],[{...x,enBefore:'stale'}],[x,x],[x,{...x,id:'missing'}]]) expect(()=>applyCaptionReview(p,bad)).toThrow();expect(JSON.stringify(p)).toBe(s);});
+});

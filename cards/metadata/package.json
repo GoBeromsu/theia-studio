@@ -1,0 +1,21 @@
+{
+  "name": "@studio/card-metadata",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WS4c metadata card (C8 CardRunner, C11): title candidates, description, tags, localizations, pinned comment text and studio plan. Default export of run.ts; ws4c-kit.ts is the runtime shared by the four WS4c cards.",
+  "exports": {
+    ".": "./run.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@studio/workers-fake": "workspace:*",
+    "vitest": "^5.1.0"
+  }
+}

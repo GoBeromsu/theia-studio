@@ -1,0 +1,15 @@
+{
+  "output": null,
+  "rateLimit": {
+    "resetsAt": 1794787200,
+    "status": "rejected",
+    "usedPercent": 100,
+    "window": "seven_day"
+  },
+  "usage": {
+    "calls": 1,
+    "inputTokens": 0,
+    "model": "fake",
+    "outputTokens": 0
+  }
+}

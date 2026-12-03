@@ -1,0 +1,40 @@
+{
+  "description": "AC27: V1 gets a policy blocker (owner decides yes/no) and a machine_check blocker (no buttons, locks approval).",
+  "schema": "fake-sse-script/1",
+  "steps": [
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "blocker_id": "hb_756c02ed58b0595078208b1ba35fd728a702042a0555766239f5d153bf893891",
+        "card": "audio",
+        "detail": "Background music may be claimed by a rights holder.",
+        "scope": "policy",
+        "target": {
+          "role": "audio.master",
+          "sha256": "7d7a32fed3895e9e135b7d77fc53af3923c46fe06e8496c565ad021c759df604"
+        },
+        "type": "blocker.created",
+        "video_id": "vid_01JW0B00000000000000000000"
+      },
+      "rule": "policy.music_claim"
+    },
+    {
+      "delay_ms": 200,
+      "event": {
+        "at": "2026-11-14T10:32:00Z",
+        "blocker_id": "hb_f3a08e1359de2db13e6a5d789a44c89675fb3ccc8a43beb3290f41b9f65b05c7",
+        "card": "review",
+        "detail": "Captions overlap the lower third at 00:21.",
+        "scope": "machine_check",
+        "target": {
+          "role": "proxy",
+          "sha256": "e4dd9579d5177ecc680af1b1318a51f66c09dc1362534a08af1fb36c7245ccd3"
+        },
+        "type": "blocker.created",
+        "video_id": "vid_01JW0B00000000000000000000"
+      },
+      "rule": "machine.caption_overlap"
+    }
+  ]
+}

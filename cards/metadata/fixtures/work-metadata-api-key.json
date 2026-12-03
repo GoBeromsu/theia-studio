@@ -1,0 +1,46 @@
+{
+  "output": {
+    "description": "How one recording becomes a finished, approved YouTube upload: cuts, captions, motion graphics, the thumbnail and the title all come from the same transcript, and nothing goes public before the owner approves the whole bundle. Config used: OPENAI_API_KEY=sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+    "end_screen": [
+      {
+        "kind": "subscribe",
+        "target": null
+      },
+      {
+        "kind": "best_for_viewer",
+        "target": null
+      }
+    ],
+    "localizations": [
+      {
+        "description": "How one recording becomes a finished, approved YouTube upload.",
+        "language": "en",
+        "titles": [
+          "One recording to a finished video",
+          "I let agents edit my video",
+          "From raw take to upload in one loop"
+        ]
+      }
+    ],
+    "pinned_comment": "What should the next video in this series cover?",
+    "tags": [
+      "youtube agent studio",
+      "video editing",
+      "automation",
+      "captions",
+      "behind the scenes"
+    ],
+    "titles": [
+      "One recording to a finished video",
+      "I let agents edit my video",
+      "From raw take to upload in one loop"
+    ]
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

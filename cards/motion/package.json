@@ -1,0 +1,23 @@
+{
+  "name": "@studio/card-motion",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WS4b motion card (C8 CardRunner, C11): recommended overlay segments with 2 or more HyperFrames candidates each, rendered through tools/motion; per-segment re-requests. Default export of run.ts.",
+  "exports": {
+    ".": "./run.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*",
+    "@studio/motion-tool": "workspace:*",
+    "ajv": "^8.20.0"
+  },
+  "devDependencies": {
+    "@studio/workers-fake": "workspace:*",
+    "vitest": "^5.1.0"
+  }
+}

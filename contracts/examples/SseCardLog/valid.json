@@ -1,0 +1,10 @@
+{
+  "type": "card.log",
+  "video_id": "vid_01JCZ0000000000000000000AB",
+  "at": "2026-11-14T01:00:00Z",
+  "seq": 1,
+  "card": "audio",
+  "attempt": 1,
+  "level": "info",
+  "message": "loudness -14.2 LUFS"
+}

@@ -1,0 +1,16 @@
+{
+  "output": {
+    "bgm_gain_db": null,
+    "bgm_off": false,
+    "denoise_strength": "low",
+    "loudness_target_lufs": -14,
+    "reason": "The note asks for no audio change; the order's settings stay."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 600,
+    "model": "fake",
+    "outputTokens": 60
+  }
+}

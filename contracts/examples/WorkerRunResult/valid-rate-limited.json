@@ -1,0 +1,5 @@
+{
+  "output": null,
+  "usage": { "calls": 1, "inputTokens": 0, "outputTokens": 0 },
+  "rateLimit": { "status": "rejected", "resetsAt": 1794700800, "window": "seven_day", "usedPercent": 100 }
+}

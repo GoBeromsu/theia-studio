@@ -1,0 +1,15 @@
+{
+  "cards": {
+    "review": {
+      "work": [
+        "work-review-face.json"
+      ]
+    }
+  },
+  "defaults": {
+    "verify": "verify-pass.json",
+    "work": "work-{card}.json"
+  },
+  "description": "pnpm ic1 video C (AC27): review finds a bystander's face (privacy.face on the proxy).",
+  "schema": "fake-worker-script/1"
+}

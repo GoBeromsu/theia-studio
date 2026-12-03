@@ -1,0 +1,15 @@
+{
+  "probes": [
+    {
+      "name": "studio_home",
+      "url": "https://studio.youtube.com/",
+      "finalUrl": "https://accounts.google.com/v3/signin/identifier",
+      "redirectedToLogin": true,
+      "found": {}
+    }
+  ],
+  "blockedWriteRequests": [],
+  "mainFrameHosts": [
+    "accounts.google.com"
+  ]
+}

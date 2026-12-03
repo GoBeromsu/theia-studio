@@ -1,0 +1,64 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change project or command formats; the notes say so when it does.
+
+## 0.8.0 - 2026-12-03
+
+### Added
+- Audio console (X32-style): CLIP, A1, A2 strips for parts of the programme and a separate MAIN LR strip for the whole video, each labelled with its scope. Faders, encoders, real meters from the preview chain, measured numbers when stopped.
+- Recommendations: the thumbnail tab shows three different concepts with measured reasons and "Use this"; the shorts tab ranks recommended segments with a score breakdown and makes one short per row. Tools `recommend_thumbnails`, `recommend_shorts`, `use_thumbnail`.
+- Motion: `place` for every graphic kind, `set_graphic`, project `motion` (calm, standard, lively) with a numbered chapter card, and `plan_graphic_placement`, which measures the face locally and moves graphics off it. `review_edit` warns with `graphic_covers_face`. Skill `/motion`.
+
+### Fixed
+- Graphic text no longer breaks in the middle of a Latin word when a space is available.
+
+## 0.7.0 - 2026-12-03
+
+### Added
+- Chat panel on the right (default tab). One input with `/` skills and `@` mentions of clips, captions and ranges; each run shows its steps as collapsible rows, with the tool name and arguments one click away; a finished draft arrives as a card with Open draft. Cmd+K or `/` focuses it.
+- Skills: named recipes that only call registered tools, on a new draft, never on the source project. `auto-edit`, `silence`, `captions`, `loudness`, `glossary`, `review`, `shorts`, `thumbnails`, `audio-check`. Routes under `/editor/skills`, tools `list_skills` / `run_skill` / `skill_status`, and `pnpm theia skill <id> <project>`. See docs/skills.md.
+- Audio tools (FFmpeg, no model): `analyze_audio_quality`, `compare_audio`, and `enhance_audio`, which refuses a result whose energy above 6 kHz rose by more than 1 dB.
+- Cut planning tools: `plan_silence_cut` (padding, word-edge guard, `threshold_db`), `plan_captions`, and `plan_cuts_external` for an installed auto-editor.
+- Auto-edit fits the pause threshold to the measured noise floor, so outdoor recordings are not judged against a studio threshold.
+
+### Changed
+- Timeline lanes draw by level of detail: captions too narrow to read merge into one calm bar per run ("자막 488") instead of hundreds of slivers; short video clips become a filmstrip with cut marks; graphics cluster into counted chips; gain badges appear only where they fit.
+- The centre prompt row is gone; the monitor uses that space.
+- `analyze_audio_quality` measures projects of any clip count.
+
+### Removed
+- PromptComposer (replaced by the chat panel).
+
+## 0.6.1 (2026-12-03)
+
+### Fixed
+- `theia audio enhance` distorted stereo recordings whose left and right differ (wind, room tone). It derived one gain per sample from the mono sum and applied it to both channels, which added energy above 6 kHz (up to +10.5 dB on a 26-minute outdoor recording). Each channel is now cleaned on its own and blended with its own original; on the same recording no 5-second window gains high-band energy. The command also warns when the result has more high-band energy than the input.
+- The editor preview hard-clipped clips with a positive gain, because a boosted clip went straight to the browser output. A safety limiter now sits at the end of the preview chain. Exports were not affected: they normalise and limit.
+- A combined request such as "trim silence and add English captions" no longer runs only the local silence trim; it goes to the crew.
+
+### Changed
+- The prompt composer is one message box with a send button. Role chips, models, presets and the call count are behind "⋯".
+
+## 0.6.0 (2026-12-03)
+
+First release under the name Theia (formerly Cutroom).
+
+### Added
+- Prompt composer in the centre of the workbench (`⌘K`): one request is routed to the cut, audio, caption, motion, colour and translate roles, with the reason shown.
+- Agent connections in Settings: status, re-check, connect and disconnect per provider, and a switch for external agents (MCP and CLI).
+- `pnpm theia` CLI: `start`, `doctor`, `tools`, `call`, `workflow`, `mcp-config`, `audio enhance`, `audio diarize`.
+- `review_edit`: a read-only finishing check for flash cuts, caption reading speed, an opening card that repeats the title, limiter ceiling and more, each with the basis of its limit.
+- 32-band master graphic EQ, the same in preview and export. Command: `set_master` with `geq_bands`.
+- Resizable side panels and timeline, context menus on timeline items, Ripple trim and Slip tools, a thumbnails result tab, grade presets, prompt presets.
+- Term cards measure faces and busy areas on real frames and switch to a full-frame explainer when no place is clear (`display: "full"`).
+- Korean and English interface.
+
+### Changed
+- Agents and the CLI identify as `x-studio-client: agent`. That identity can call tools and is refused on every publishing route. A live public switch also needs a native macOS confirmation.
+- The exported file's true peak is measured after the AAC encode. If it is above the ceiling, the audio alone is lowered and encoded again.
+- Accent colour is crimson; yellow accents are gone from graphics, thumbnails and the timeline.
+
+### Fixed
+- A local agent could reach the public-visibility route with the web client header.
+- The finished export was hashed again on every public review.
+- A stale thumbnail request could land on a different project.

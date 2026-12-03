@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/edl-captions.schema.json",
+  "title": "EdlCaptions",
+  "description": "C2 edl-captions/1, written only by the captions card (role edl.captions). Cues on the edited timeline plus the burned-in style candidates; the chosen style comes from selection slot captions.style and is applied by assemble.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "language", "cues", "styles", "default_style"],
+  "properties": {
+    "schema": { "const": "edl-captions/1" },
+    "language": { "$ref": "common.schema.json#/$defs/LanguageTag" },
+    "cues": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/CaptionCue" }
+    },
+    "styles": {
+      "description": "Style candidates (at least 3, AC22). Previews rendered on the owner's video are in role captions.candidates.",
+      "type": "array",
+      "minItems": 3,
+      "items": { "$ref": "#/$defs/CaptionStyle" }
+    },
+    "default_style": {
+      "description": "Style id used when captions.style is not selected (recorded in defaults_taken).",
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "CaptionCue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "start_ms", "end_ms", "text"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^cue_[0-9]+$" },
+        "start_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "end_ms": { "$ref": "common.schema.json#/$defs/Milliseconds" },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "CaptionStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "font", "size_px", "color", "outline_color", "position"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^cs_[a-z0-9_]+$" },
+        "label": { "type": "string" },
+        "font": { "type": "string" },
+        "size_px": { "type": "integer", "minimum": 8 },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "outline_color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "position": { "type": "string", "enum": ["bottom", "middle", "top"] }
+      }
+    }
+  }
+}

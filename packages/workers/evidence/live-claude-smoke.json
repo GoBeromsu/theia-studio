@@ -1,0 +1,36 @@
+{
+  "recordedAt": "2026-11-13T18:07:01.898Z",
+  "cli": "claude-cli",
+  "initTools": [
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "StructuredOutput",
+    "Write"
+  ],
+  "mcpServers": 0,
+  "plugins": 0,
+  "skills": 0,
+  "slashCommands": 0,
+  "permissionMode": "acceptEdits",
+  "output": {
+    "firstWord": "hello",
+    "lineCount": 2
+  },
+  "usage": {
+    "calls": 1,
+    "inputTokens": 14960,
+    "outputTokens": 320,
+    "cachedInputTokens": 11357,
+    "reasoningTokens": 136,
+    "costUsd": 0.00099377,
+    "model": "claude-haiku-5-5"
+  },
+  "rateLimit": {
+    "status": "allowed",
+    "resetsAt": 1794819600,
+    "window": "seven_day",
+    "usedPercent": 49
+  }
+}

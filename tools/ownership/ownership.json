@@ -1,0 +1,117 @@
+{
+  "$comment": "Ownership table from plan 5.1 (refined by 4.4). A change may touch only paths its workstream owns or shared paths. Globs: ** any depth, * within one segment, {a,b} alternation, [0-9] character class. `except` wins over `owns`. Spike ids own their contracts/spikes/<id>.md report. Change this file only through contracts/changes (plan 5.2).",
+  "workstreams": {
+    "W0a": {
+      "name": "contracts",
+      "owns": [
+        "contracts/**",
+        "tools/ownership/**",
+        "apps/server/src/plugins.ts",
+        "apps/web/src/routes.tsx",
+        "packages/youtube/package.json",
+        "packages/youtube/tsconfig.json",
+        "packages/youtube/src/interfaces/**",
+        "package.json",
+        "pnpm-workspace.yaml",
+        "tsconfig.base.json",
+        "tsconfig.json",
+        "vitest.config.ts",
+        "pyproject.toml",
+        ".python-version",
+        ".gitignore"
+      ],
+      "except": ["contracts/fixtures/**"]
+    },
+    "W0b": {
+      "name": "stubs and fakes",
+      "owns": ["cards/**", "packages/workers-fake/**", "packages/youtube/fake/**", "packages/fake-server/**", "contracts/fixtures/**"],
+      "except": [],
+      "note": "cards/* only through wave 1; from wave 2 each card folder belongs to its C11 owner."
+    },
+    "WS1": {
+      "name": "engine",
+      "owns": ["packages/engine/**", "apps/server/**"],
+      "except": ["apps/server/src/plugins.ts"]
+    },
+    "WS2": { "name": "workers", "owns": ["packages/workers/**"], "except": [] },
+    "WS3": { "name": "media tools", "owns": ["tools/media/**"], "except": [] },
+    "WS4a": {
+      "name": "production A",
+      "owns": ["cards/{preflight,cut,transcript,audio,assemble,render}/**"],
+      "except": []
+    },
+    "WS4b": {
+      "name": "production B",
+      "owns": ["cards/{captions,motion,shorts}/**", "tools/motion/**", "contracts/spikes/S6.md", "contracts/spikes/S6/**"],
+      "except": []
+    },
+    "WS4c": {
+      "name": "production C",
+      "owns": ["cards/{metadata,thumbnail,review,wrapup}/**"],
+      "except": []
+    },
+    "WS5a": {
+      "name": "publishing base",
+      "owns": ["packages/youtube/src/google/**", "packages/youtube/package.json", "packages/publishing/**", "contracts/spikes/S4.md", "contracts/spikes/S4/**"],
+      "except": ["packages/publishing/studio/**"]
+    },
+    "WS5b": {
+      "name": "publishing cards",
+      "owns": ["cards/{upload,listing,publish}/**", "packages/publishing/studio/**"],
+      "except": []
+    },
+    "WS6a": {
+      "name": "web app base",
+      "owns": [
+        "apps/web/features/{board,order,draft,approval,confirm,blockers,settings,insight}/**",
+        "apps/web/*",
+        "apps/web/{src,public,e2e}/**"
+      ],
+      "except": ["apps/web/src/routes.tsx"],
+      "note": "The web shell (apps/web outside features/ and routes.tsx) is not assigned in plan 5.1; it is given to WS6a, the web app base workstream. Plan 4.4 lists the shell under W0a; see contracts/IC0.md open points."
+    },
+    "WS6b": {
+      "name": "web app pickers",
+      "owns": ["apps/web/features/{captions-picker,motion-picker,cut-timeline,evidence}/**"],
+      "except": []
+    },
+    "WS7a": {
+      "name": "meta layer base",
+      "owns": ["packages/insight/**", "contracts/spikes/S5.md", "contracts/spikes/S5/**"],
+      "except": ["packages/insight/{patterns,suggest}/**"]
+    },
+    "WS7b": { "name": "meta layer suggestions", "owns": ["packages/insight/{patterns,suggest}/**"], "except": [] },
+    "S1": { "name": "spike S1 (W0a)", "owns": ["contracts/spikes/S1.md", "contracts/spikes/S1/**"], "except": [] },
+    "S2": { "name": "spike S2 (W0a)", "owns": ["contracts/spikes/S2.md", "contracts/spikes/S2/**"], "except": [] },
+    "S3": { "name": "spike S3 (W0a)", "owns": ["contracts/spikes/S3.md", "contracts/spikes/S3/**"], "except": [] },
+    "S4": { "name": "spike S4 (WS5a)", "owns": ["contracts/spikes/S4.md", "contracts/spikes/S4/**"], "except": [] },
+    "S5": { "name": "spike S5 (WS7a)", "owns": ["contracts/spikes/S5.md", "contracts/spikes/S5/**"], "except": [] },
+    "S6": { "name": "spike S6 (WS4b)", "owns": ["contracts/spikes/S6.md", "contracts/spikes/S6/**"], "except": [] },
+    "S7": { "name": "spike S7 (W0a)", "owns": ["contracts/spikes/S7.md", "contracts/spikes/S7/**"], "except": [] },
+    "orchestrator": { "name": "orchestrator: plan, spec, briefs (IC fix tasks pass it next to their contract ids)", "owns": ["docs/**", "README.md"], "except": [] }
+  },
+  "shared": ["pnpm-lock.yaml", "uv.lock", "contracts/changes/[0-9][0-9][0-9]-*.md"],
+  "imports": [
+    {
+      "id": "googleapis-outside-youtube",
+      "description": "googleapis may be imported only inside packages/youtube (plan 4.4).",
+      "specifiers": ["^googleapis(/|$)", "^@googleapis/"],
+      "resolvedPaths": [],
+      "allow": ["packages/youtube/**"]
+    },
+    {
+      "id": "youtube-write-outside-publishing",
+      "description": "The YouTube write side may be imported only from packages/publishing (plan 4.4, C12).",
+      "specifiers": ["^@studio/youtube/(google/)?write(\\.ts)?$"],
+      "resolvedPaths": ["packages/youtube/src/interfaces/write.ts", "packages/youtube/src/google/write.ts", "packages/youtube/src/google/write/**"],
+      "allow": ["packages/publishing/**", "packages/youtube/**"]
+    },
+    {
+      "id": "playwright-outside-publishing",
+      "description": "playwright may be imported only from packages/publishing, except web app e2e tests (plan 4.4).",
+      "specifiers": ["^playwright(-core)?(/|$)", "^@playwright/"],
+      "resolvedPaths": [],
+      "allow": ["packages/publishing/**", "apps/web/e2e/**", "apps/web/playwright.config.ts", "apps/web/playwright.ic1.config.ts", "apps/web/features/*/e2e/**"]
+    }
+  ]
+}

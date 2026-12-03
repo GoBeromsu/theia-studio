@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/order-settings.schema.json",
+  "title": "OrderSettings",
+  "description": "Settings chosen when the owner places an order (C8 CardContext.orderSettings). Keys map to C11 OrderSettingKey: audio.loudness_target_lufs -> loudness_target_lufs, audio.denoise_strength -> denoise_strength, audio.bgm -> bgm.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["loudness_target_lufs", "denoise_strength", "bgm"],
+  "properties": {
+    "loudness_target_lufs": { "type": "number", "minimum": -40, "maximum": 0, "default": -14 },
+    "denoise_strength": { "$ref": "common.schema.json#/$defs/DenoiseStrength" },
+    "bgm": { "$ref": "common.schema.json#/$defs/Bgm" }
+  }
+}

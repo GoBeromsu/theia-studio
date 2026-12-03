@@ -1,0 +1,15 @@
+{
+  "bytes": 1762912,
+  "companions": [
+    {
+      "description": "16 kHz mono PCM decode of the mp4 (S2 energy analysis)",
+      "path": "media/fixture-60s.wav",
+      "sha256": "ea547400fb64f917251aac9a611518f0b4621af8803613db3eb7bfb5a3126934"
+    }
+  ],
+  "duration_ms": 60030,
+  "path": "media/fixture-60s.mp4",
+  "schema": "fixture-recording/1",
+  "sha256": "d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3",
+  "source": "Spike S2 (contracts/spikes/S2.md, contracts/spikes/S2/s2_cut_fixture.sh): 60 s cut at 05:40 of the owner's 2026-11-12 recording (video.mov, mic track), 1280x720 x264 crf 23, AAC mono 48 kHz. Git-ignored; recreate with S2_SRC_DIR=<owner recording folder> contracts/spikes/S2/s2_cut_fixture.sh and check the sha256."
+}

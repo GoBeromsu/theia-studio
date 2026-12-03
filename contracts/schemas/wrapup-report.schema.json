@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/wrapup-report.schema.json",
+  "title": "WrapupReport",
+  "description": "wrapup-report/1, written only by the wrapup card (role report): what was published, the review outcome, time and worker calls per order and the blocker decisions (from CardContext.history), the lessons and the project note.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "video_id",
+    "published",
+    "review",
+    "history_source",
+    "orders",
+    "totals",
+    "decisions",
+    "summary",
+    "lessons",
+    "note"
+  ],
+  "properties": {
+    "schema": {
+      "const": "wrapup-report/1"
+    },
+    "video_id": {
+      "$ref": "common.schema.json#/$defs/VideoId"
+    },
+    "published": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "video",
+        "shorts",
+        "pinned_comment_posted"
+      ],
+      "properties": {
+        "video": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "youtube_video_id",
+                "privacy"
+              ],
+              "properties": {
+                "youtube_video_id": {
+                  "type": "string"
+                },
+                "privacy": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shorts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "youtube_video_id",
+              "privacy"
+            ],
+            "properties": {
+              "youtube_video_id": {
+                "type": "string"
+              },
+              "privacy": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "pinned_comment_posted": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "media",
+        "text"
+      ],
+      "properties": {
+        "media": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict",
+            "failed_rows",
+            "findings"
+          ],
+          "properties": {
+            "verdict": {
+              "enum": [
+                "pass",
+                "fail"
+              ]
+            },
+            "failed_rows": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rule",
+                  "scope",
+                  "blocker_id"
+                ],
+                "properties": {
+                  "rule": {
+                    "type": "string"
+                  },
+                  "scope": {
+                    "type": "string"
+                  },
+                  "blocker_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "text": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict",
+            "failed_rows",
+            "findings"
+          ],
+          "properties": {
+            "verdict": {
+              "enum": [
+                "pass",
+                "fail"
+              ]
+            },
+            "failed_rows": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rule",
+                  "scope",
+                  "blocker_id"
+                ],
+                "properties": {
+                  "rule": {
+                    "type": "string"
+                  },
+                  "scope": {
+                    "type": "string"
+                  },
+                  "blocker_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "history_source": {
+      "enum": [
+        "card_context",
+        "unavailable"
+      ]
+    },
+    "orders": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "order_id",
+              "kind",
+              "card",
+              "note",
+              "started_at",
+              "finished_at",
+              "duration_ms",
+              "calls",
+              "wait_ms"
+            ],
+            "properties": {
+              "order_id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "order",
+                  "reorder"
+                ]
+              },
+              "card": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "started_at": {
+                "type": "string"
+              },
+              "finished_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "duration_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "calls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "wait_ms": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "totals": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "orders",
+            "calls",
+            "wait_ms",
+            "duration_ms"
+          ],
+          "properties": {
+            "orders": {
+              "type": "integer"
+            },
+            "calls": {
+              "type": "integer"
+            },
+            "wait_ms": {
+              "type": "integer"
+            },
+            "duration_ms": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "decisions": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "blocker_id",
+              "card",
+              "scope",
+              "rule",
+              "decision",
+              "note",
+              "created_at"
+            ],
+            "properties": {
+              "blocker_id": {
+                "type": "string",
+                "pattern": "^hb_[0-9a-f]{64}$"
+              },
+              "card": {
+                "$ref": "common.schema.json#/$defs/CardName"
+              },
+              "scope": {
+                "$ref": "common.schema.json#/$defs/HardBlockerScope"
+              },
+              "rule": {
+                "type": "string"
+              },
+              "decision": {
+                "enum": [
+                  "yes",
+                  "no"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "created_at": {
+                "$ref": "common.schema.json#/$defs/Timestamp"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "lessons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "note": {
+      "$ref": "common.schema.json#/$defs/FileRef"
+    }
+  }
+}

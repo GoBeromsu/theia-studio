@@ -1,0 +1,4 @@
+{
+  "output": { "verdict": "pass", "items": [], "count": 0 },
+  "usage": { "calls": 1, "inputTokens": 12011, "outputTokens": 88, "cachedInputTokens": 3456, "reasoningTokens": 64 }
+}

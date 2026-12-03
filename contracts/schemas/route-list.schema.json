@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/route-list.schema.json",
+  "title": "RouteList",
+  "description": "C7 route-list/1: shape of contracts/routes.json. Every REST route with its owning workstream (the only writer of that route module), request/response schema references (`<file relative to contracts/schemas>#/$defs/<Name>` or a file), and documented error statuses. No auth headers or login routes (single-owner local app).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "sse", "routes"],
+  "properties": {
+    "schema": { "const": "route-list/1" },
+    "sse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "owner", "event_schema", "query"],
+      "properties": {
+        "path": { "const": "/events" },
+        "owner": { "const": "WS1" },
+        "event_schema": { "const": "sse-event.schema.json" },
+        "query": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/RouteSpec" }
+    }
+  },
+  "$defs": {
+    "RouteSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "path", "owner", "module", "request", "response", "errors", "owner_activity"],
+      "properties": {
+        "method": { "type": "string", "enum": ["GET", "POST", "PUT", "DELETE"] },
+        "path": {
+          "description": "Fastify path; a trailing /* matches the rest of the URL as one RelPath (change 010 files route).",
+          "type": "string",
+          "pattern": "^/[a-z0-9/:_-]*(/\\*)?$"
+        },
+        "owner": { "type": "string", "enum": ["WS1", "WS5a", "WS7a"] },
+        "module": {
+          "type": "string",
+          "enum": ["packages/engine/routes", "packages/publishing/routes", "packages/insight/routes"]
+        },
+        "request": { "anyOf": [{ "$ref": "#/$defs/SchemaRef" }, { "type": "null" }] },
+        "response": {
+          "description": "A JSON body schema, or \"file\": the raw bytes of a file with its content type and Range support (change 010).",
+          "anyOf": [{ "$ref": "#/$defs/SchemaRef" }, { "const": "file" }]
+        },
+        "query": { "type": "array", "items": { "type": "string" } },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "when"],
+            "properties": {
+              "status": { "type": "integer", "minimum": 400, "maximum": 599 },
+              "when": { "type": "string" }
+            }
+          }
+        },
+        "owner_activity": {
+          "description": "true for the five owner write routes that restart the draft gate timer (plan section 3).",
+          "type": "boolean"
+        }
+      }
+    },
+    "SchemaRef": {
+      "type": "string",
+      "pattern": "^[a-z0-9/._-]+\\.schema\\.json(#/\\$defs/[A-Za-z0-9]+)?$"
+    }
+  }
+}

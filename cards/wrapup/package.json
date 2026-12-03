@@ -1,0 +1,21 @@
+{
+  "name": "@studio/card-wrapup",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WS4c wrapup card (C8 CardRunner, C11): report, archive manifest and the project note. Default export of run.ts.",
+  "exports": {
+    ".": "./run.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@studio/workers-fake": "workspace:*",
+    "vitest": "^5.1.0"
+  }
+}

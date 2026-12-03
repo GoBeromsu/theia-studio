@@ -1,0 +1,21 @@
+{
+  "output": {
+    "findings": [],
+    "rows": [
+      {
+        "detail": "The audio drops out between 20 s and 24 s.",
+        "kind": "media",
+        "pass": false,
+        "severity": "blocker"
+      }
+    ],
+    "summary": "Audio drop-out."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

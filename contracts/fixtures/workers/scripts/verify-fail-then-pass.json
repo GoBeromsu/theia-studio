@@ -1,0 +1,16 @@
+{
+  "cards": {
+    "captions": {
+      "verify": [
+        "verify-fail.json",
+        "verify-pass.json"
+      ]
+    }
+  },
+  "defaults": {
+    "verify": "verify-pass.json",
+    "work": "work-{card}.json"
+  },
+  "description": "captions verification fails once, then passes (attempt 2 is done).",
+  "schema": "fake-worker-script/1"
+}

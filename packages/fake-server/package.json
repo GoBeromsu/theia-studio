@@ -1,0 +1,28 @@
+{
+  "name": "@studio/fake-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "W0b: C7 fake server for the web app e2e tests (WS6a, WS6b). Answers every contracts/routes.json route and GET /events from contracts/fixtures/server only.",
+  "exports": {
+    ".": "./src/server.ts",
+    "./world": "./src/world.ts"
+  },
+  "bin": {
+    "studio-fake-server": "./src/cli.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "start": "node src/cli.ts",
+    "fixtures:world": "node scripts/build-world.ts"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*",
+    "@studio/workers-fake": "workspace:*"
+  },
+  "devDependencies": {
+    "@studio/youtube": "workspace:*",
+    "vitest": "^5.1.0"
+  }
+}

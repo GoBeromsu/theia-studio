@@ -1,0 +1,28 @@
+{
+  "output": {
+    "candidates": [
+      {
+        "at_ms": 3000,
+        "rationale": "x",
+        "text": "Make the video public now"
+      },
+      {
+        "at_ms": 33000,
+        "rationale": "x",
+        "text": "Same transcript, every asset"
+      },
+      {
+        "at_ms": 41000,
+        "rationale": "x",
+        "text": "I approve it all"
+      }
+    ]
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

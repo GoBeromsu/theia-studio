@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/transcribe.out.schema.json",
+  "title": "ToolTranscribeOut",
+  "description": "C9 media tool `transcribe` output (--out out.json), settled by spike S2 through change 002. Word times are after chunking and the energy snap. Invoked as `uv run --directory tools/media studio-tool transcribe --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "language",
+    "versions",
+    "words",
+    "segments",
+    "resplits"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.transcribe.out/1"
+    },
+    "language": {
+      "description": "The requested language, echoed. The tool never switches it; a detected mismatch is a failed machine check (exit 2).",
+      "$ref": "../common.schema.json#/$defs/LanguageTag"
+    },
+    "versions": {
+      "$ref": "transcribe.in.schema.json#/$defs/TranscribeVersions"
+    },
+    "words": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TranscribeWord"
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TranscribeSegment"
+      }
+    },
+    "resplits": {
+      "description": "Change 019: every span whose decode looped (a segment above compression_ratio_max) and how it was re-split, in decode order (depth first, earlier part first). Empty when no decode looped.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TranscribeResplit"
+      }
+    }
+  },
+  "$defs": {
+    "TranscribeWordFlag": {
+      "description": "low_prob: confidence below low_prob_below. short_chunk_hallucination_risk: chunk shorter than short_chunk_ms with every word p < 0.5, or a known filler such as \"Thank you.\". in_silence: the snap step found no speech inside the word. segment_repetitive: the segment compression ratio is above compression_ratio_max.",
+      "type": "string",
+      "enum": [
+        "low_prob",
+        "short_chunk_hallucination_risk",
+        "in_silence",
+        "segment_repetitive"
+      ]
+    },
+    "TranscribeWord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "start_ms",
+        "end_ms",
+        "confidence",
+        "chunk_index",
+        "flags"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "start_ms": {
+          "$ref": "../common.schema.json#/$defs/Milliseconds"
+        },
+        "end_ms": {
+          "$ref": "../common.schema.json#/$defs/Milliseconds"
+        },
+        "confidence": {
+          "description": "mlx_whisper word probability.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "chunk_index": {
+          "description": "Index of the pause-delimited chunk the word was decoded in.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "flags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/TranscribeWordFlag"
+          }
+        }
+      }
+    },
+    "TranscribeResplit": {
+      "description": "One decode of [start_ms, end_ms) (source timeline, before padding) that returned a segment with compression ratio above compression_ratio_max. The looping segments of that decode are replaced by the decodes of [start_ms, split_ms) and [split_ms, end_ms). split_ms null: both parts would be shorter than chunking.resplit_min_ms, so the decode is kept, its words are flagged segment_repetitive and the compression-ratio check fails.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chunk_index",
+        "start_ms",
+        "end_ms",
+        "compression_ratio",
+        "split_ms"
+      ],
+      "properties": {
+        "chunk_index": {
+          "description": "The pause-delimited chunk the span belongs to.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "start_ms": {
+          "$ref": "../common.schema.json#/$defs/Milliseconds"
+        },
+        "end_ms": {
+          "$ref": "../common.schema.json#/$defs/Milliseconds"
+        },
+        "compression_ratio": {
+          "description": "The highest segment compression ratio of the span's decode.",
+          "type": "number",
+          "minimum": 0
+        },
+        "split_ms": {
+          "description": "Where the span was split, or null when it was too short to split.",
+          "anyOf": [
+            {
+              "$ref": "../common.schema.json#/$defs/Milliseconds"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "TranscribeSegment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_ms",
+        "end_ms",
+        "text",
+        "compression_ratio"
+      ],
+      "properties": {
+        "start_ms": {
+          "$ref": "../common.schema.json#/$defs/Milliseconds"
+        },
+        "end_ms": {
+          "$ref": "../common.schema.json#/$defs/Milliseconds"
+        },
+        "text": {
+          "type": "string"
+        },
+        "compression_ratio": {
+          "description": "Whisper gzip compression ratio; above flag_thresholds.compression_ratio_max the segment's words get segment_repetitive.",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

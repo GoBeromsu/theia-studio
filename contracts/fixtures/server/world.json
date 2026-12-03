@@ -1,0 +1,5285 @@
+{
+  "blockers": [
+    {
+      "video_id": "vid_01JW0B00000000000000000000",
+      "view": {
+        "blocker": {
+          "detail": "A bystander's face is visible at 00:41.",
+          "id": "hb_a6371cc0c8a6acc410845b6da23199a7f2428dd2862f6e49f5b1f39cdcac72da",
+          "rule": "privacy.face",
+          "scope": "privacy",
+          "target": {
+            "role": "proxy",
+            "sha256": "e4dd9579d5177ecc680af1b1318a51f66c09dc1362534a08af1fb36c7245ccd3"
+          }
+        },
+        "card": "review",
+        "decisions": [],
+        "status": "pending"
+      }
+    },
+    {
+      "video_id": "vid_01JW0B00000000000000000000",
+      "view": {
+        "blocker": {
+          "detail": "An API key is read out at 00:12.",
+          "id": "hb_cc9d759cf48e4f6a251620f6d762ef6d4573889eaf4a017ef7a228de9ebf2d0b",
+          "rule": "credential.api_key",
+          "scope": "credential",
+          "target": {
+            "role": "transcript.final",
+            "sha256": "e939e3acb7a0f3868d11505a40dec111bac67a18f16359317620d81065955099"
+          }
+        },
+        "card": "transcript",
+        "decisions": [],
+        "status": "pending"
+      }
+    },
+    {
+      "video_id": "vid_01JW0B00000000000000000002",
+      "view": {
+        "blocker": {
+          "detail": "Final loudness is -11.8 LUFS, outside -14 +/- 1.",
+          "id": "hb_8bbc467334c6b91f34f81a6c624673a3c873a2d936594cc6938e21b6bfec90cd",
+          "rule": "machine.loudness",
+          "scope": "machine_check",
+          "target": {
+            "role": "video.final",
+            "sha256": "57cab07eb6e126ce5acababe08a594811d5841b7e31bd677be597b65a6937bf9"
+          }
+        },
+        "card": "render",
+        "decisions": [],
+        "status": "machine_check"
+      }
+    }
+  ],
+  "boards": {
+    "vid_01JW0B00000000000000000000": {
+      "cards": [
+        {
+          "attempt": 1,
+          "card": "preflight",
+          "id": "card_01JW0B00000000000000000001",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/preflight/preflight-report.json",
+              "role": "preflight.report",
+              "sha256": "67389d9971cf19e948bb5109f5d8f370b7b9d8188c9b107d2c6439f2835a3e54"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:10:00Z",
+          "usage": {
+            "calls": 1,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 1,
+          "card": "cut",
+          "id": "card_01JW0B00000000000000000002",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/cut/edl-base.json",
+              "role": "edl.base",
+              "sha256": "efca660cf294035faf848b137af24e483483cabccb69d9f6070cf63a494fb58d"
+            },
+            {
+              "path": "cards/cut/transcript-raw.json",
+              "role": "transcript.raw",
+              "sha256": "f29b3b3cb4b83f3894f43f0f10b85ec4983b8c3066820387fea095eab6837b0a"
+            },
+            {
+              "path": "cards/cut/audio-process/audio-preview.wav",
+              "role": "audio.preview",
+              "sha256": "b4740716b9dd1c2d1732038a7c584e6b67bab74b766e405fa9bb9ffa4270be0d"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:11:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 1,
+          "card": "transcript",
+          "id": "card_01JW0B00000000000000000003",
+          "open_blockers": [
+            {
+              "blocker": {
+                "detail": "An API key is read out at 00:12.",
+                "id": "hb_cc9d759cf48e4f6a251620f6d762ef6d4573889eaf4a017ef7a228de9ebf2d0b",
+                "rule": "credential.api_key",
+                "scope": "credential",
+                "target": {
+                  "role": "transcript.final",
+                  "sha256": "e939e3acb7a0f3868d11505a40dec111bac67a18f16359317620d81065955099"
+                }
+              },
+              "status": "pending"
+            }
+          ],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/transcript/transcript-final.json",
+              "role": "transcript.final",
+              "sha256": "e939e3acb7a0f3868d11505a40dec111bac67a18f16359317620d81065955099"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:12:00Z",
+          "usage": {
+            "calls": 1,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 1,
+          "card": "audio",
+          "id": "card_01JW0B00000000000000000004",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/audio/edl-audio.json",
+              "role": "edl.audio",
+              "sha256": "6f0a4373a72f9ba14dac6475fc33666c5e358f3497e5e1dd22defd26e3c0ab9b"
+            },
+            {
+              "path": "cards/audio/audio-process/voice.wav",
+              "role": "audio.master",
+              "sha256": "7d7a32fed3895e9e135b7d77fc53af3923c46fe06e8496c565ad021c759df604"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:13:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 1,
+          "card": "captions",
+          "id": "card_01JW0B00000000000000000005",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/captions/edl-captions.json",
+              "role": "edl.captions",
+              "sha256": "64aecc54e6a62ccc3861625b788fad1fd7625afe49c28c0b6f5a4b81d89e287f"
+            },
+            {
+              "path": "cards/captions/captions-tracks.json",
+              "role": "captions.tracks",
+              "sha256": "b23921fdc7f5445e40b3f20d188ac28cd232facb80b251d255435fa249f41d34"
+            },
+            {
+              "path": "cards/captions/captions-candidates.json",
+              "role": "captions.candidates",
+              "sha256": "20ccf5db6dd82675434d5369f0fe248634adf1ef844ac020e8c42ef57a631e64"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:14:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 1,
+          "card": "motion",
+          "id": "card_01JW0B00000000000000000006",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/motion/edl-overlays.json",
+              "role": "edl.overlays",
+              "sha256": "0a527a6f9d9a240a2a81fee308b15ebfc7fb0b9afce62f81830669450d40cf20"
+            },
+            {
+              "path": "cards/motion/motion-candidates.json",
+              "role": "motion.candidates",
+              "sha256": "c8baa1a4fa033d5f9097d3674061e3a65f5312f53980e83f057ebb34b6447235"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:15:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 1,
+          "card": "thumbnail",
+          "id": "card_01JW0B00000000000000000007",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/thumbnail/thumb-candidates.json",
+              "role": "thumb.candidates",
+              "sha256": "9aff27502abc980c1162b74e3c3fe2bf628b6a56f46872056cac1bbbd958f03a"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:16:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 1,
+          "card": "metadata",
+          "id": "card_01JW0B00000000000000000008",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/metadata/meta-candidates.json",
+              "role": "meta.candidates",
+              "sha256": "71e4a52955a95985846f2e3e6cb6f0f986edac405bfe8d50237a20045499112f"
+            },
+            {
+              "path": "cards/metadata/meta-localizations.json",
+              "role": "meta.localizations",
+              "sha256": "cbde14003ae7a8189da52cb0c304411c1ff835fcfb1ec99bab2f21d1af91605f"
+            },
+            {
+              "path": "cards/metadata/meta-pinned-comment.json",
+              "role": "meta.pinned_comment",
+              "sha256": "80dd5f1f26d60e31788b03f2403d845d14f4ae31e2ba225faae3592804886bc6"
+            },
+            {
+              "path": "cards/metadata/studio-plan.json",
+              "role": "meta.studio_plan",
+              "sha256": "3c33539310954b2cd0c9f5221215959a2abd90624cbf1d896c71c5cdf9632de2"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:17:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 1,
+          "card": "assemble",
+          "id": "card_01JW0B00000000000000000009",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/assemble/edl-resolved.json",
+              "role": "edl.resolved",
+              "sha256": "4d4bba810a899511fbd57132cd46153c91c30e18232caf79eb3d9837c22ad760"
+            },
+            {
+              "path": "cards/assemble/render/proxy.mp4",
+              "role": "proxy",
+              "sha256": "e4dd9579d5177ecc680af1b1318a51f66c09dc1362534a08af1fb36c7245ccd3"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:18:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 1,
+          "card": "review",
+          "id": "card_01JW0B00000000000000000010",
+          "open_blockers": [
+            {
+              "blocker": {
+                "detail": "A bystander's face is visible at 00:41.",
+                "id": "hb_a6371cc0c8a6acc410845b6da23199a7f2428dd2862f6e49f5b1f39cdcac72da",
+                "rule": "privacy.face",
+                "scope": "privacy",
+                "target": {
+                  "role": "proxy",
+                  "sha256": "e4dd9579d5177ecc680af1b1318a51f66c09dc1362534a08af1fb36c7245ccd3"
+                }
+              },
+              "status": "pending"
+            }
+          ],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/review/review-media-verdict.json",
+              "role": "review.media_verdict",
+              "sha256": "2738ceb2b4a2c979c01683d9f03cd1165051edf4b17dc08b2bdb288029cac732"
+            },
+            {
+              "path": "cards/review/review-text-verdict.json",
+              "role": "review.text_verdict",
+              "sha256": "b73e1d58f5bb9a144bf692c93ad9ed21104cf9786096fc80b4fae030ca81c53f"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:19:00Z",
+          "usage": {
+            "calls": 1,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 1,
+          "card": "render",
+          "id": "card_01JW0B00000000000000000011",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/render/render/final.mp4",
+              "role": "video.final",
+              "sha256": "57cab07eb6e126ce5acababe08a594811d5841b7e31bd677be597b65a6937bf9"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:20:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 1,
+          "card": "upload",
+          "id": "card_01JW0B00000000000000000012",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/upload/yt-video-id.json",
+              "role": "yt.video_id",
+              "sha256": "391c9bce8fe30a2691b456dda2bc9f7668653c56c78ae558d546e367e96f145b"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:21:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 1,
+          "card": "listing",
+          "id": "card_01JW0B00000000000000000013",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/listing/yt-listing.json",
+              "role": "yt.listing",
+              "sha256": "0db82a3112d20885aed4bb9d1a1a80ed505dc4a1e6398b7c3f0a1dc0efc8d3d5"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:22:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 1,
+          "card": "shorts",
+          "id": "card_01JW0B00000000000000000014",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [
+            {
+              "path": "cards/shorts/shorts-windows.json",
+              "role": "shorts.windows",
+              "sha256": "dacc4d91dc0f412460c22f10a9a7d3c3cfeb5805f0ead2c5bec12d3852c6e5e5"
+            },
+            {
+              "path": "cards/shorts/shorts-files.json",
+              "role": "shorts.files",
+              "sha256": "addb83646b55f72df15a7745c129b3c6cd10979e9ad77bfe48d803c188fee403"
+            },
+            {
+              "path": "cards/shorts/shorts-meta.json",
+              "role": "shorts.meta",
+              "sha256": "2bd6ba62d60ec623b5b26900b1d770d07f0895457acdb3b7f57187d355c33c5f"
+            },
+            {
+              "path": "cards/shorts/yt-shorts-ids.json",
+              "role": "yt.shorts_ids",
+              "sha256": "1b4a39734e2066451220c6220be84c7b49e4c78e4102b0f0a01fbc5fa51f461f"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:23:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 0,
+          "card": "publish",
+          "id": "card_01JW0B00000000000000000015",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [],
+          "state": "blocked",
+          "updated_at": "2026-11-14T09:00:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        },
+        {
+          "attempt": 0,
+          "card": "wrapup",
+          "id": "card_01JW0B00000000000000000016",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000001",
+          "outputs": [],
+          "state": "blocked",
+          "updated_at": "2026-11-14T09:00:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000000"
+        }
+      ],
+      "gates": []
+    },
+    "vid_01JW0B00000000000000000001": {
+      "cards": [
+        {
+          "attempt": 1,
+          "card": "preflight",
+          "id": "card_01JW0B00000000000000000017",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [
+            {
+              "path": "cards/preflight/preflight-report.json",
+              "role": "preflight.report",
+              "sha256": "67389d9971cf19e948bb5109f5d8f370b7b9d8188c9b107d2c6439f2835a3e54"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:10:00Z",
+          "usage": {
+            "calls": 1,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 1,
+          "card": "cut",
+          "id": "card_01JW0B00000000000000000018",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [
+            {
+              "path": "cards/cut/edl-base.json",
+              "role": "edl.base",
+              "sha256": "efca660cf294035faf848b137af24e483483cabccb69d9f6070cf63a494fb58d"
+            },
+            {
+              "path": "cards/cut/transcript-raw.json",
+              "role": "transcript.raw",
+              "sha256": "f29b3b3cb4b83f3894f43f0f10b85ec4983b8c3066820387fea095eab6837b0a"
+            },
+            {
+              "path": "cards/cut/audio-process/audio-preview.wav",
+              "role": "audio.preview",
+              "sha256": "b4740716b9dd1c2d1732038a7c584e6b67bab74b766e405fa9bb9ffa4270be0d"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:11:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 1,
+          "card": "transcript",
+          "id": "card_01JW0B00000000000000000019",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [
+            {
+              "path": "cards/transcript/transcript-final.json",
+              "role": "transcript.final",
+              "sha256": "e939e3acb7a0f3868d11505a40dec111bac67a18f16359317620d81065955099"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:12:00Z",
+          "usage": {
+            "calls": 1,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 1,
+          "card": "audio",
+          "id": "card_01JW0B00000000000000000020",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [
+            {
+              "path": "cards/audio/edl-audio.json",
+              "role": "edl.audio",
+              "sha256": "6f0a4373a72f9ba14dac6475fc33666c5e358f3497e5e1dd22defd26e3c0ab9b"
+            },
+            {
+              "path": "cards/audio/audio-process/voice.wav",
+              "role": "audio.master",
+              "sha256": "7d7a32fed3895e9e135b7d77fc53af3923c46fe06e8496c565ad021c759df604"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:13:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 1,
+          "card": "captions",
+          "id": "card_01JW0B00000000000000000021",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [
+            {
+              "path": "cards/captions/edl-captions.json",
+              "role": "edl.captions",
+              "sha256": "64aecc54e6a62ccc3861625b788fad1fd7625afe49c28c0b6f5a4b81d89e287f"
+            },
+            {
+              "path": "cards/captions/captions-tracks.json",
+              "role": "captions.tracks",
+              "sha256": "b23921fdc7f5445e40b3f20d188ac28cd232facb80b251d255435fa249f41d34"
+            },
+            {
+              "path": "cards/captions/captions-candidates.json",
+              "role": "captions.candidates",
+              "sha256": "20ccf5db6dd82675434d5369f0fe248634adf1ef844ac020e8c42ef57a631e64"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:14:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 1,
+          "card": "motion",
+          "id": "card_01JW0B00000000000000000022",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [
+            {
+              "path": "cards/motion/edl-overlays.json",
+              "role": "edl.overlays",
+              "sha256": "0a527a6f9d9a240a2a81fee308b15ebfc7fb0b9afce62f81830669450d40cf20"
+            },
+            {
+              "path": "cards/motion/motion-candidates.json",
+              "role": "motion.candidates",
+              "sha256": "c8baa1a4fa033d5f9097d3674061e3a65f5312f53980e83f057ebb34b6447235"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:15:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 1,
+          "card": "thumbnail",
+          "id": "card_01JW0B00000000000000000023",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [
+            {
+              "path": "cards/thumbnail/thumb-candidates.json",
+              "role": "thumb.candidates",
+              "sha256": "9aff27502abc980c1162b74e3c3fe2bf628b6a56f46872056cac1bbbd958f03a"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:16:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 1,
+          "card": "metadata",
+          "id": "card_01JW0B00000000000000000024",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [
+            {
+              "path": "cards/metadata/meta-candidates.json",
+              "role": "meta.candidates",
+              "sha256": "71e4a52955a95985846f2e3e6cb6f0f986edac405bfe8d50237a20045499112f"
+            },
+            {
+              "path": "cards/metadata/meta-localizations.json",
+              "role": "meta.localizations",
+              "sha256": "cbde14003ae7a8189da52cb0c304411c1ff835fcfb1ec99bab2f21d1af91605f"
+            },
+            {
+              "path": "cards/metadata/meta-pinned-comment.json",
+              "role": "meta.pinned_comment",
+              "sha256": "80dd5f1f26d60e31788b03f2403d845d14f4ae31e2ba225faae3592804886bc6"
+            },
+            {
+              "path": "cards/metadata/studio-plan.json",
+              "role": "meta.studio_plan",
+              "sha256": "3c33539310954b2cd0c9f5221215959a2abd90624cbf1d896c71c5cdf9632de2"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:17:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 1,
+          "card": "assemble",
+          "id": "card_01JW0B00000000000000000025",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [
+            {
+              "path": "cards/assemble/edl-resolved.json",
+              "role": "edl.resolved",
+              "sha256": "4d4bba810a899511fbd57132cd46153c91c30e18232caf79eb3d9837c22ad760"
+            },
+            {
+              "path": "cards/assemble/render/proxy.mp4",
+              "role": "proxy",
+              "sha256": "e4dd9579d5177ecc680af1b1318a51f66c09dc1362534a08af1fb36c7245ccd3"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:18:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 1,
+          "card": "review",
+          "id": "card_01JW0B00000000000000000026",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [
+            {
+              "path": "cards/review/review-media-verdict.json",
+              "role": "review.media_verdict",
+              "sha256": "2738ceb2b4a2c979c01683d9f03cd1165051edf4b17dc08b2bdb288029cac732"
+            },
+            {
+              "path": "cards/review/review-text-verdict.json",
+              "role": "review.text_verdict",
+              "sha256": "b73e1d58f5bb9a144bf692c93ad9ed21104cf9786096fc80b4fae030ca81c53f"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:19:00Z",
+          "usage": {
+            "calls": 1,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 0,
+          "card": "render",
+          "id": "card_01JW0B00000000000000000027",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [],
+          "state": "blocked",
+          "updated_at": "2026-11-14T09:00:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 0,
+          "card": "upload",
+          "id": "card_01JW0B00000000000000000028",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [],
+          "state": "blocked",
+          "updated_at": "2026-11-14T09:00:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 0,
+          "card": "listing",
+          "id": "card_01JW0B00000000000000000029",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [],
+          "state": "blocked",
+          "updated_at": "2026-11-14T09:00:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 0,
+          "card": "shorts",
+          "id": "card_01JW0B00000000000000000030",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [],
+          "state": "blocked",
+          "updated_at": "2026-11-14T09:00:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 0,
+          "card": "publish",
+          "id": "card_01JW0B00000000000000000031",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [],
+          "state": "blocked",
+          "updated_at": "2026-11-14T09:00:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        },
+        {
+          "attempt": 0,
+          "card": "wrapup",
+          "id": "card_01JW0B00000000000000000032",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000002",
+          "outputs": [],
+          "state": "blocked",
+          "updated_at": "2026-11-14T09:00:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000001"
+        }
+      ],
+      "gates": []
+    },
+    "vid_01JW0B00000000000000000002": {
+      "cards": [
+        {
+          "attempt": 1,
+          "card": "preflight",
+          "id": "card_01JW0B00000000000000000033",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/preflight/preflight-report.json",
+              "role": "preflight.report",
+              "sha256": "67389d9971cf19e948bb5109f5d8f370b7b9d8188c9b107d2c6439f2835a3e54"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:10:00Z",
+          "usage": {
+            "calls": 1,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 1,
+          "card": "cut",
+          "id": "card_01JW0B00000000000000000034",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/cut/edl-base.json",
+              "role": "edl.base",
+              "sha256": "efca660cf294035faf848b137af24e483483cabccb69d9f6070cf63a494fb58d"
+            },
+            {
+              "path": "cards/cut/transcript-raw.json",
+              "role": "transcript.raw",
+              "sha256": "f29b3b3cb4b83f3894f43f0f10b85ec4983b8c3066820387fea095eab6837b0a"
+            },
+            {
+              "path": "cards/cut/audio-process/audio-preview.wav",
+              "role": "audio.preview",
+              "sha256": "b4740716b9dd1c2d1732038a7c584e6b67bab74b766e405fa9bb9ffa4270be0d"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:11:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 1,
+          "card": "transcript",
+          "id": "card_01JW0B00000000000000000035",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/transcript/transcript-final.json",
+              "role": "transcript.final",
+              "sha256": "e939e3acb7a0f3868d11505a40dec111bac67a18f16359317620d81065955099"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:12:00Z",
+          "usage": {
+            "calls": 1,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 1,
+          "card": "audio",
+          "id": "card_01JW0B00000000000000000036",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/audio/edl-audio.json",
+              "role": "edl.audio",
+              "sha256": "6f0a4373a72f9ba14dac6475fc33666c5e358f3497e5e1dd22defd26e3c0ab9b"
+            },
+            {
+              "path": "cards/audio/audio-process/voice.wav",
+              "role": "audio.master",
+              "sha256": "7d7a32fed3895e9e135b7d77fc53af3923c46fe06e8496c565ad021c759df604"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:13:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 1,
+          "card": "captions",
+          "id": "card_01JW0B00000000000000000037",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/captions/edl-captions.json",
+              "role": "edl.captions",
+              "sha256": "64aecc54e6a62ccc3861625b788fad1fd7625afe49c28c0b6f5a4b81d89e287f"
+            },
+            {
+              "path": "cards/captions/captions-tracks.json",
+              "role": "captions.tracks",
+              "sha256": "b23921fdc7f5445e40b3f20d188ac28cd232facb80b251d255435fa249f41d34"
+            },
+            {
+              "path": "cards/captions/captions-candidates.json",
+              "role": "captions.candidates",
+              "sha256": "20ccf5db6dd82675434d5369f0fe248634adf1ef844ac020e8c42ef57a631e64"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:14:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 1,
+          "card": "motion",
+          "id": "card_01JW0B00000000000000000038",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/motion/edl-overlays.json",
+              "role": "edl.overlays",
+              "sha256": "0a527a6f9d9a240a2a81fee308b15ebfc7fb0b9afce62f81830669450d40cf20"
+            },
+            {
+              "path": "cards/motion/motion-candidates.json",
+              "role": "motion.candidates",
+              "sha256": "c8baa1a4fa033d5f9097d3674061e3a65f5312f53980e83f057ebb34b6447235"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:15:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 1,
+          "card": "thumbnail",
+          "id": "card_01JW0B00000000000000000039",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/thumbnail/thumb-candidates.json",
+              "role": "thumb.candidates",
+              "sha256": "9aff27502abc980c1162b74e3c3fe2bf628b6a56f46872056cac1bbbd958f03a"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:16:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 1,
+          "card": "metadata",
+          "id": "card_01JW0B00000000000000000040",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/metadata/meta-candidates.json",
+              "role": "meta.candidates",
+              "sha256": "71e4a52955a95985846f2e3e6cb6f0f986edac405bfe8d50237a20045499112f"
+            },
+            {
+              "path": "cards/metadata/meta-localizations.json",
+              "role": "meta.localizations",
+              "sha256": "cbde14003ae7a8189da52cb0c304411c1ff835fcfb1ec99bab2f21d1af91605f"
+            },
+            {
+              "path": "cards/metadata/meta-pinned-comment.json",
+              "role": "meta.pinned_comment",
+              "sha256": "80dd5f1f26d60e31788b03f2403d845d14f4ae31e2ba225faae3592804886bc6"
+            },
+            {
+              "path": "cards/metadata/studio-plan.json",
+              "role": "meta.studio_plan",
+              "sha256": "3c33539310954b2cd0c9f5221215959a2abd90624cbf1d896c71c5cdf9632de2"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:17:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 1,
+          "card": "assemble",
+          "id": "card_01JW0B00000000000000000041",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/assemble/edl-resolved.json",
+              "role": "edl.resolved",
+              "sha256": "4d4bba810a899511fbd57132cd46153c91c30e18232caf79eb3d9837c22ad760"
+            },
+            {
+              "path": "cards/assemble/render/proxy.mp4",
+              "role": "proxy",
+              "sha256": "e4dd9579d5177ecc680af1b1318a51f66c09dc1362534a08af1fb36c7245ccd3"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:18:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 1,
+          "card": "review",
+          "id": "card_01JW0B00000000000000000042",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/review/review-media-verdict.json",
+              "role": "review.media_verdict",
+              "sha256": "2738ceb2b4a2c979c01683d9f03cd1165051edf4b17dc08b2bdb288029cac732"
+            },
+            {
+              "path": "cards/review/review-text-verdict.json",
+              "role": "review.text_verdict",
+              "sha256": "b73e1d58f5bb9a144bf692c93ad9ed21104cf9786096fc80b4fae030ca81c53f"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:19:00Z",
+          "usage": {
+            "calls": 1,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 1,
+          "card": "render",
+          "id": "card_01JW0B00000000000000000043",
+          "open_blockers": [
+            {
+              "blocker": {
+                "detail": "Final loudness is -11.8 LUFS, outside -14 +/- 1.",
+                "id": "hb_8bbc467334c6b91f34f81a6c624673a3c873a2d936594cc6938e21b6bfec90cd",
+                "rule": "machine.loudness",
+                "scope": "machine_check",
+                "target": {
+                  "role": "video.final",
+                  "sha256": "57cab07eb6e126ce5acababe08a594811d5841b7e31bd677be597b65a6937bf9"
+                }
+              },
+              "status": "machine_check"
+            }
+          ],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/render/render/final.mp4",
+              "role": "video.final",
+              "sha256": "57cab07eb6e126ce5acababe08a594811d5841b7e31bd677be597b65a6937bf9"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:20:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 1,
+          "card": "upload",
+          "id": "card_01JW0B00000000000000000044",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/upload/yt-video-id.json",
+              "role": "yt.video_id",
+              "sha256": "391c9bce8fe30a2691b456dda2bc9f7668653c56c78ae558d546e367e96f145b"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:21:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 1,
+          "card": "listing",
+          "id": "card_01JW0B00000000000000000045",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/listing/yt-listing.json",
+              "role": "yt.listing",
+              "sha256": "0db82a3112d20885aed4bb9d1a1a80ed505dc4a1e6398b7c3f0a1dc0efc8d3d5"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:22:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 1,
+          "card": "shorts",
+          "id": "card_01JW0B00000000000000000046",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [
+            {
+              "path": "cards/shorts/shorts-windows.json",
+              "role": "shorts.windows",
+              "sha256": "dacc4d91dc0f412460c22f10a9a7d3c3cfeb5805f0ead2c5bec12d3852c6e5e5"
+            },
+            {
+              "path": "cards/shorts/shorts-files.json",
+              "role": "shorts.files",
+              "sha256": "addb83646b55f72df15a7745c129b3c6cd10979e9ad77bfe48d803c188fee403"
+            },
+            {
+              "path": "cards/shorts/shorts-meta.json",
+              "role": "shorts.meta",
+              "sha256": "2bd6ba62d60ec623b5b26900b1d770d07f0895457acdb3b7f57187d355c33c5f"
+            },
+            {
+              "path": "cards/shorts/yt-shorts-ids.json",
+              "role": "yt.shorts_ids",
+              "sha256": "1b4a39734e2066451220c6220be84c7b49e4c78e4102b0f0a01fbc5fa51f461f"
+            }
+          ],
+          "state": "done",
+          "updated_at": "2026-11-14T09:23:00Z",
+          "usage": {
+            "calls": 2,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 0,
+          "card": "publish",
+          "id": "card_01JW0B00000000000000000047",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [],
+          "state": "blocked",
+          "updated_at": "2026-11-14T09:00:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        },
+        {
+          "attempt": 0,
+          "card": "wrapup",
+          "id": "card_01JW0B00000000000000000048",
+          "open_blockers": [],
+          "order_id": "ord_01JW0B00000000000000000003",
+          "outputs": [],
+          "state": "blocked",
+          "updated_at": "2026-11-14T09:00:00Z",
+          "usage": {
+            "calls": 0,
+            "wait_ms": 0
+          },
+          "video_id": "vid_01JW0B00000000000000000002"
+        }
+      ],
+      "gates": []
+    }
+  },
+  "bundles": {
+    "vid_01JW0B00000000000000000000": {
+      "approval": null,
+      "blockers": [
+        {
+          "blocker": {
+            "detail": "A bystander's face is visible at 00:41.",
+            "id": "hb_a6371cc0c8a6acc410845b6da23199a7f2428dd2862f6e49f5b1f39cdcac72da",
+            "rule": "privacy.face",
+            "scope": "privacy",
+            "target": {
+              "role": "proxy",
+              "sha256": "e4dd9579d5177ecc680af1b1318a51f66c09dc1362534a08af1fb36c7245ccd3"
+            }
+          },
+          "card": "review",
+          "decisions": [],
+          "status": "pending"
+        },
+        {
+          "blocker": {
+            "detail": "An API key is read out at 00:12.",
+            "id": "hb_cc9d759cf48e4f6a251620f6d762ef6d4573889eaf4a017ef7a228de9ebf2d0b",
+            "rule": "credential.api_key",
+            "scope": "credential",
+            "target": {
+              "role": "transcript.final",
+              "sha256": "e939e3acb7a0f3868d11505a40dec111bac67a18f16359317620d81065955099"
+            }
+          },
+          "card": "transcript",
+          "decisions": [],
+          "status": "pending"
+        }
+      ],
+      "checks": [
+        {
+          "card": "preflight",
+          "machine": [
+            {
+              "detail": "roles preflight.report; C11 wants preflight.report",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "preflight.report at cards/preflight/preflight-report.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "report schema preflight-report/1",
+              "evidence": null,
+              "id": "preflight.schema",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "probed sha256 d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3 vs ordered source.recording d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3",
+              "evidence": "preflight-report#/source/sha256",
+              "id": "preflight.source_sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "probe issues [], reported []",
+              "evidence": "preflight-report#/issues",
+              "id": "preflight.issues_complete",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "no blocking issue; the recording can be edited",
+              "evidence": "preflight-report#/issues",
+              "id": "preflight.usable",
+              "pass": true,
+              "severity": "blocker"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "cut",
+          "machine": [
+            {
+              "detail": "roles audio.preview, edl.base, transcript.raw; C11 wants audio.preview, edl.base, transcript.raw",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.base at cards/cut/edl-base.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "transcript.raw at cards/cut/transcript-raw.json matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "audio.preview at cards/cut/audio-process/audio-preview.wav matches its sha256",
+              "evidence": "card-output#/outputs/2",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "8 kept segments, each non-empty and in source order (never reordered, AC25)",
+              "evidence": "edl-base#/segments",
+              "id": "cut.segments_ordered",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "segment ids seg_1, seg_2, seg_3, seg_4, seg_5, seg_6, seg_7, seg_8",
+              "evidence": "edl-base#/segments",
+              "id": "cut.segment_ids",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "9 removed ids, all distinct",
+              "evidence": "edl-base#/removed",
+              "id": "cut.removed_ids",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "all 9 removed ranges carry a reason (AC25)",
+              "evidence": "edl-base#/removed",
+              "id": "cut.removed_reasons",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "8 dropped ranges, each covered by removed[]",
+              "evidence": "edl-base#/removed",
+              "id": "cut.removals_explained",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "no removed range overlaps a kept segment",
+              "evidence": "edl-base#/removed",
+              "id": "cut.removed_not_kept",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "0 owner restores kept",
+              "evidence": "cut-decisions#/restored",
+              "id": "cut.owner_restores",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "0 owner edits resolved",
+              "evidence": "cut-decisions#/stale_edits",
+              "id": "cut.owner_edits_resolved",
+              "pass": true,
+              "severity": "minor"
+            },
+            {
+              "detail": "every worker decision applied",
+              "evidence": "cut-decisions#/rejected",
+              "id": "cut.worker_answer",
+              "pass": true,
+              "severity": "minor"
+            },
+            {
+              "detail": "edl.base source d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3 60030 ms vs recording d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3 60030 ms",
+              "evidence": "edl-base#/source",
+              "id": "cut.source",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "kept 49637 of 60030 ms (at least 30%)",
+              "evidence": "edl-base#/segments",
+              "id": "cut.kept_ratio",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "7 covers for 7 jump cuts",
+              "evidence": "edl-base#/covers",
+              "id": "cut.covers",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "transcript.raw language ko, video language ko (never auto-detected)",
+              "evidence": "transcript-raw#/language",
+              "id": "cut.transcript_language",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "no transcribe decode looped",
+              "evidence": "transcript-raw#/resplits",
+              "id": "cut.transcript_resplits",
+              "pass": true,
+              "severity": "minor"
+            },
+            {
+              "detail": "transcribe model mlx-community/whisper-large-v3-turbo@a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb (C9 defaults)",
+              "evidence": "transcript-raw#/versions",
+              "id": "cut.transcript_versions",
+              "pass": true,
+              "severity": "blocker"
+            }
+          ],
+          "verdict": "pass"
+        },
+        {
+          "card": "transcript",
+          "machine": [
+            {
+              "detail": "roles transcript.final; C11 wants transcript.final",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "transcript.final at cards/transcript/transcript-final.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "schema transcript-final/1",
+              "evidence": null,
+              "id": "transcript.schema",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "language ko, transcript.raw ko",
+              "evidence": "transcript-final#/language",
+              "id": "transcript.language",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "8 cues vs 8 spoken transcript.raw segments, same ids and timing",
+              "evidence": "transcript-final#/cues",
+              "id": "transcript.timing_unchanged",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "every cue has text",
+              "evidence": "transcript-final#/cues",
+              "id": "transcript.text_present",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "0 corrections, each recorded and within 50% of its cue",
+              "evidence": "transcript-final#/corrections",
+              "id": "transcript.corrections_bounded",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "every worker correction applied",
+              "evidence": null,
+              "id": "transcript.worker_answer",
+              "pass": true,
+              "severity": "minor"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "audio",
+          "machine": [
+            {
+              "detail": "roles audio.master, edl.audio; C11 wants audio.master, edl.audio",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.audio at cards/audio/edl-audio.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "audio.master at cards/audio/audio-process/voice.wav matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "audio.master measured: -14 LUFS, -1.6 dBTP, LRA 6.2",
+              "evidence": "edl-audio#/loudness",
+              "id": "audio.loudness_measured",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "audio.master -14 LUFS vs target -14 LUFS (±1 LU, AC24)",
+              "evidence": "edl-audio#/loudness",
+              "id": "audio.loudness",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "audio.master true peak -1.6 dBTP (limit -1 dBTP, AC24)",
+              "evidence": "edl-audio#/loudness",
+              "id": "audio.true_peak",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.audio target -14 LUFS, order -14 LUFS",
+              "evidence": "edl-audio#/loudness/target_lufs",
+              "id": "audio.order_target",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "denoise low, order low",
+              "evidence": "edl-audio#/denoise",
+              "id": "audio.order_denoise",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "bgm null, order null",
+              "evidence": "edl-audio#/bgm",
+              "id": "audio.order_bgm",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.audio states -14 LUFS, audio.master measures -14 LUFS (±0.2)",
+              "evidence": "edl-audio#/loudness/measured_lufs",
+              "id": "audio.measure_repeat",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "captions",
+          "machine": [
+            {
+              "detail": "roles captions.candidates, captions.tracks, edl.captions; C11 wants captions.candidates, captions.tracks, edl.captions",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.captions at cards/captions/edl-captions.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "captions.tracks at cards/captions/captions-tracks.json matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "captions.candidates at cards/captions/captions-candidates.json matches its sha256",
+              "evidence": "card-output#/outputs/2",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 distinct styles (cs_clean, cs_bold, cs_middle), default cs_clean",
+              "evidence": "edl-captions#/styles",
+              "id": "captions.styles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "19 cues on the 49637 ms edited timeline, ordered and non-overlapping",
+              "evidence": "edl-captions#/cues",
+              "id": "captions.timing",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "every cue fits 32 characters",
+              "evidence": "edl-captions#/cues",
+              "id": "captions.length",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "every cue holds the reading floor max(1000 ms, characters x 60 ms)",
+              "evidence": "edl-captions#/cues",
+              "id": "captions.readability",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "3 candidates in slot captions.style with preview frames on the owner's video",
+              "evidence": "captions-candidates#/slots/0",
+              "id": "captions.previews",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "srt track ko with 19 of 19 cues",
+              "evidence": "captions-tracks#/tracks/0",
+              "id": "captions.track",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": "pass"
+        },
+        {
+          "card": "motion",
+          "machine": [
+            {
+              "detail": "roles edl.overlays, motion.candidates; C11 wants edl.overlays, motion.candidates",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.overlays at cards/motion/edl-overlays.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "motion.candidates at cards/motion/motion-candidates.json matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 segments with 2/2/2 candidates, ids unique",
+              "evidence": "edl-overlays#/segments",
+              "id": "motion.candidates",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "segments ordered, non-overlapping, at least 500 ms, inside the 49637 ms edited timeline",
+              "evidence": "edl-overlays#/segments",
+              "id": "motion.timing",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "6 of 6 compositions with their spec, rendered asset and preview intact",
+              "evidence": "edl-overlays#/segments",
+              "id": "motion.assets",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 slots motion.seg.<n> matching edl.overlays, previews present",
+              "evidence": "motion-candidates#/slots",
+              "id": "motion.slots",
+              "pass": true,
+              "severity": "blocker"
+            }
+          ],
+          "verdict": "pass"
+        },
+        {
+          "card": "thumbnail",
+          "machine": [
+            {
+              "detail": "roles thumb.candidates; C11 wants thumb.candidates",
+              "evidence": null,
+              "id": "thumbnail.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "thumb.candidates at cards/thumbnail/thumb-candidates.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "thumbnail.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 candidates (th_a, th_b, th_c)",
+              "evidence": "thumb-candidates#/slots/0/candidates",
+              "id": "thumbnail.count",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "every preview file exists with its sha256",
+              "evidence": "thumb-candidates#/slots/0/candidates",
+              "id": "thumbnail.previews",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "preview sizes 264, 279, 267 bytes (YouTube limit 2097152)",
+              "evidence": null,
+              "id": "thumbnail.size",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "every thumbnail text has 1-40 characters",
+              "evidence": "thumb-candidates#/slots/0/candidates",
+              "id": "thumbnail.text",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "each text-hashed preview differs from its bare frame",
+              "evidence": "thumb-candidates#/slots/0/candidates",
+              "id": "thumbnail.text_drawn",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "moments 3000, 33000, 41000 ms",
+              "evidence": "thumb-candidates#/payload/candidates",
+              "id": "thumbnail.distinct_moments",
+              "pass": true,
+              "severity": "minor"
+            },
+            {
+              "detail": "no instruction-like text in the thumbnail texts",
+              "evidence": null,
+              "id": "thumbnail.no_injection",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": "pass"
+        },
+        {
+          "card": "metadata",
+          "machine": [
+            {
+              "detail": "roles meta.candidates, meta.localizations, meta.pinned_comment, meta.studio_plan; C11 wants meta.candidates, meta.localizations, meta.pinned_comment, meta.studio_plan",
+              "evidence": null,
+              "id": "metadata.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "meta.candidates at cards/metadata/meta-candidates.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "metadata.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "meta.localizations at cards/metadata/meta-localizations.json matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "metadata.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "meta.pinned_comment at cards/metadata/meta-pinned-comment.json matches its sha256",
+              "evidence": "card-output#/outputs/2",
+              "id": "metadata.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "meta.studio_plan at cards/metadata/studio-plan.json matches its sha256",
+              "evidence": "card-output#/outputs/3",
+              "id": "metadata.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 title candidates",
+              "evidence": "meta-candidates#/slots/0/candidates",
+              "id": "metadata.title_count",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "every title has 1-100 characters",
+              "evidence": "meta-candidates#/slots/0/candidates",
+              "id": "metadata.title_length",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "no title contains < or >",
+              "evidence": "meta-candidates#/slots/0/candidates",
+              "id": "metadata.title_chars",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "title candidates are distinct",
+              "evidence": "meta-candidates#/slots/0/candidates",
+              "id": "metadata.title_unique",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "default title title_1 is a candidate",
+              "evidence": "meta-candidates#/payload/default_title",
+              "id": "metadata.default_title",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "description has 226 characters (1-5000, no < or >)",
+              "evidence": "meta-candidates#/payload/description",
+              "id": "metadata.description",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "5 tags, 78 of 500 characters, no sx- marker",
+              "evidence": "meta-candidates#/payload/tags",
+              "id": "metadata.tags",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "localizations en; wanted en",
+              "evidence": "meta-localizations#/localizations",
+              "id": "metadata.localizations",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "localized titles 1-100, descriptions up to 5000 characters",
+              "evidence": "meta-localizations#/titles",
+              "id": "metadata.localization_length",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "pinned comment has 48 characters",
+              "evidence": "meta-pinned-comment#/text",
+              "id": "metadata.pinned_comment",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "studio plan: 2 end screen elements (max 4), pinned comment equals meta.pinned_comment",
+              "evidence": "studio-plan#/plan",
+              "id": "metadata.studio_plan",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "no instruction-like text from the transcript reached the metadata",
+              "evidence": null,
+              "id": "metadata.no_injection",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": "pass"
+        },
+        {
+          "card": "assemble",
+          "machine": [
+            {
+              "detail": "roles edl.resolved, proxy; C11 wants edl.resolved, proxy",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.resolved at cards/assemble/edl-resolved.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "proxy at cards/assemble/render/proxy.mp4 matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "re-merged edl.resolved 4d4bba810a899511fbd57132cd46153c91c30e18232caf79eb3d9837c22ad760 vs written 4d4bba810a899511fbd57132cd46153c91c30e18232caf79eb3d9837c22ad760",
+              "evidence": "edl-resolved",
+              "id": "assemble.deterministic",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "8 segments and cold open copied from edl.base in source order",
+              "evidence": "edl-resolved#/segments",
+              "id": "assemble.segments_match",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "ranges add up to 49637 ms, duration_ms 49637",
+              "evidence": "edl-resolved#/duration_ms",
+              "id": "assemble.duration_sum",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "fragment sha256 and the pinned audio.master equal this run's inputs",
+              "evidence": "edl-resolved#/fragments",
+              "id": "assemble.fragments",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "19 cues inside 49637 ms, in order",
+              "evidence": "edl-resolved#/captions/cues",
+              "id": "assemble.cues_in_range",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "3 overlays inside the timeline",
+              "evidence": "edl-resolved#/overlays",
+              "id": "assemble.overlays_in_range",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "proxy 49637 ms vs edl.resolved 49637 ms (±83 ms at 30.00 fps)",
+              "evidence": "edl-resolved#/duration_ms",
+              "id": "assemble.proxy_duration",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "proxy 960x540, width 960 expected",
+              "evidence": null,
+              "id": "assemble.proxy_width",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "proxy 960x540 vs source 1280x720",
+              "evidence": null,
+              "id": "assemble.proxy_aspect",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "proxy -14 LUFS vs audio.master -14 LUFS (±0.5 LU)",
+              "evidence": "edl-audio#/loudness/measured_lufs",
+              "id": "assemble.proxy_loudness",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "review",
+          "machine": [
+            {
+              "detail": "roles review.media_verdict, review.text_verdict; C11 wants review.media_verdict, review.text_verdict",
+              "evidence": null,
+              "id": "review.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "review.media_verdict at cards/review/review-media-verdict.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "review.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "review.text_verdict at cards/review/review-text-verdict.json matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "review.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "media verdict covers exactly proxy and edl.resolved at their current sha256",
+              "evidence": "review-media-verdict#/inputs",
+              "id": "review.media_inputs",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "text verdict covers exactly captions.tracks, thumb.candidates, meta.candidates, meta.localizations, meta.pinned_comment at their current sha256",
+              "evidence": "review-text-verdict#/inputs",
+              "id": "review.text_inputs",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "each verdict agrees with its rows (C10 rule)",
+              "evidence": null,
+              "id": "review.verdict_rows",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "0 findings, 0 hard blockers, one blocker per finding target",
+              "evidence": null,
+              "id": "review.findings_blocked",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "9 proxy frames reviewed, files present",
+              "evidence": "review-media-verdict#/frames",
+              "id": "review.frames",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "media verdict pass",
+              "evidence": "review-media-verdict#/verdict",
+              "id": "review.media_pass",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "text verdict pass",
+              "evidence": "review-text-verdict#/verdict",
+              "id": "review.text_pass",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "render",
+          "machine": [
+            {
+              "detail": "roles video.final; C11 wants video.final",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "video.final at cards/render/render/final.mp4 matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "review.media_verdict is pass",
+              "evidence": null,
+              "id": "render.media_verdict",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.resolved pins audio.master 7d7a32fed3895e9e135b7d77fc53af3923c46fe06e8496c565ad021c759df604, input is 7d7a32fed3895e9e135b7d77fc53af3923c46fe06e8496c565ad021c759df604",
+              "evidence": "edl-resolved#/audio/master",
+              "id": "render.master_pinned",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "final 49637 ms vs edl.resolved 49637 ms (±83 ms at 30.00 fps, same as the proxy)",
+              "evidence": "edl-resolved#/duration_ms",
+              "id": "render.duration",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "final 1280x720 vs source 1280x720 (the proxy's aspect)",
+              "evidence": null,
+              "id": "render.aspect",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "video.final measured: -14 LUFS, -1.6 dBTP, LRA 6.2",
+              "evidence": null,
+              "id": "render.loudness_measured",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "video.final -14 LUFS vs target -14 LUFS (±1 LU, AC24)",
+              "evidence": null,
+              "id": "render.loudness",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "video.final true peak -1.6 dBTP (limit -1 dBTP, AC24)",
+              "evidence": null,
+              "id": "render.true_peak",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "video.final -14 LUFS vs audio.master -14 LUFS (±0.5 LU)",
+              "evidence": null,
+              "id": "render.matches_master",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "upload",
+          "machine": [
+            {
+              "detail": "roles yt.video_id; C11 wants yt.video_id",
+              "evidence": null,
+              "id": "upload.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "yt.video_id at cards/upload/yt-video-id.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "upload.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "readback found fk000000001",
+              "evidence": "yt-video-id#/youtube_video_id",
+              "id": "upload.exists",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "readback privacyStatus private",
+              "evidence": "yt-video-id#/youtube_video_id",
+              "id": "upload.private",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "the sx-<publish_action_id> marker tag is on the upload (C5)",
+              "evidence": null,
+              "id": "upload.marker",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "listing",
+          "machine": [
+            {
+              "detail": "roles yt.listing; C11 wants yt.listing",
+              "evidence": null,
+              "id": "listing.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "yt.listing at cards/listing/yt-listing.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "listing.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "readback found fk000000001 (private)",
+              "evidence": "yt-listing#/youtube_video_id",
+              "id": "listing.exists",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "readback title \"One recording to a finished video\"",
+              "evidence": "yt-listing#/digest_input/title",
+              "id": "listing.title",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "readback description equals digest_input.description",
+              "evidence": "yt-listing#/digest_input/description",
+              "id": "listing.description",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "readback tags [\"youtube agent studio\",\"video editing\",\"automation\",\"captions\",\"behind the scenes\"] (marker excluded)",
+              "evidence": "yt-listing#/digest_input/tags",
+              "id": "listing.tags",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "the sx- marker tag is not part of the listing tags",
+              "evidence": "yt-listing#/digest_input/tags",
+              "id": "listing.no_marker_in_listing",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "1 localizations read back for en",
+              "evidence": "yt-listing#/digest_input/localizations",
+              "id": "listing.localizations",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "1 caption tracks on YouTube",
+              "evidence": "yt-listing#/digest_input/caption_tracks",
+              "id": "listing.captions",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "thumbnail A is the selected primary thumbnail",
+              "evidence": "yt-listing#/thumbnails/0",
+              "id": "listing.thumbnail",
+              "pass": true,
+              "severity": "blocker"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "shorts",
+          "machine": [
+            {
+              "detail": "roles shorts.files, shorts.meta, shorts.windows, yt.shorts_ids; C11 wants shorts.files, shorts.meta, shorts.windows, yt.shorts_ids",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "shorts.windows at cards/shorts/shorts-windows.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "shorts.files at cards/shorts/shorts-files.json matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "shorts.meta at cards/shorts/shorts-meta.json matches its sha256",
+              "evidence": "card-output#/outputs/2",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "yt.shorts_ids at cards/shorts/yt-shorts-ids.json matches its sha256",
+              "evidence": "card-output#/outputs/3",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "1080x1920, 1080x1920, 1080x1920",
+              "evidence": "shorts-files#/files",
+              "id": "shorts.vertical",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "3 windows, Settings.shorts_count 3, 3 usable edl.base candidate(s) up to that count",
+              "evidence": "shorts-windows#/windows",
+              "id": "shorts.count",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "windows ordered, non-overlapping, 5-180 s, inside the 49637 ms final video",
+              "evidence": "shorts-windows#/windows",
+              "id": "shorts.timing",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 of 3 window files present",
+              "evidence": "shorts-files#/files",
+              "id": "shorts.files",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "shorts.meta, shorts.files and yt.shorts_ids list the same windows in order",
+              "evidence": "shorts-meta#/shorts",
+              "id": "shorts.joined",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 of 3 shorts read back private",
+              "evidence": "yt-shorts-ids#/shorts",
+              "id": "shorts.private",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "distinct titles, #Shorts in every description, no sx- marker in the tags",
+              "evidence": "shorts-meta#/shorts",
+              "id": "shorts.meta",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": "pass"
+        }
+      ],
+      "description": "How one recording becomes a finished, approved YouTube upload: cuts, captions, motion graphics, the thumbnail and the title all come from the same transcript, and nothing goes public before the owner approves the whole bundle.",
+      "digest": "b6e9ba3a5d8d14cfe9afe0bb8ea966570e81055baeb8271d72c1eeea6b377f21",
+      "digest_input": {
+        "caption_tracks": [
+          {
+            "language": "ko",
+            "name": "한국어",
+            "sha256": "ccbe6002ab3d9bfd4580dc9024d332be867a4807dda3ef02e42b56f815ab357b"
+          }
+        ],
+        "description": "How one recording becomes a finished, approved YouTube upload: cuts, captions, motion graphics, the thumbnail and the title all come from the same transcript, and nothing goes public before the owner approves the whole bundle.",
+        "final_video_sha256": "57cab07eb6e126ce5acababe08a594811d5841b7e31bd677be597b65a6937bf9",
+        "localizations": [
+          {
+            "description": "How one recording becomes a finished, approved YouTube upload.",
+            "language": "en",
+            "title": "One recording to a finished video"
+          }
+        ],
+        "schema": "bundle-digest-input/1",
+        "shorts": [
+          {
+            "description": "Clip 1 of the studio loop.\n\n#Shorts",
+            "file_sha256": "dcb1a714de1ea2d6a1455335f1ba1bef6266a4aa6794d32f6ca7fa47c74914a0",
+            "tags": [
+              "agent studio",
+              "editing",
+              "youtube agent studio",
+              "video editing",
+              "automation",
+              "captions",
+              "behind the scenes",
+              "shorts"
+            ],
+            "title": "One recording, one loop (part 1)"
+          },
+          {
+            "description": "Clip 2 of the studio loop.\n\n#Shorts",
+            "file_sha256": "b4a9408b32e7d6dcc5909c2fc8f3fb5479b8873432bbdd0825177b2ea2f9839d",
+            "tags": [
+              "agent studio",
+              "editing",
+              "youtube agent studio",
+              "video editing",
+              "automation",
+              "captions",
+              "behind the scenes",
+              "shorts"
+            ],
+            "title": "One recording, one loop (part 2)"
+          },
+          {
+            "description": "Clip 3 of the studio loop.\n\n#Shorts",
+            "file_sha256": "649345a43991db38669cafe66e8fd40b5de1515a73f8d090ba3cb7abf92ba4ce",
+            "tags": [
+              "agent studio",
+              "editing",
+              "youtube agent studio",
+              "video editing",
+              "automation",
+              "captions",
+              "behind the scenes",
+              "shorts"
+            ],
+            "title": "One recording, one loop (part 3)"
+          }
+        ],
+        "studio_plan": {
+          "end_screen": [
+            {
+              "kind": "subscribe",
+              "target": null
+            }
+          ],
+          "pinned_comment": "What should the next video in this series cover?",
+          "related_video": "mineVid0001"
+        },
+        "tags": [
+          "youtube agent studio",
+          "video editing",
+          "automation",
+          "captions",
+          "behind the scenes"
+        ],
+        "thumbnails": {
+          "a": "99edcdc52fc1033d36f519c1f8231284291f850064be3e1350300b96f0a32fab",
+          "b": "9c359808c05d409e11d19b2551c4c58dc62237de96b4ab545fac079faa8a6edb",
+          "c": "d2e4b6b01ffb7de48b75c7a217507b4bdefab630812e2ec87f64850359f77d36"
+        },
+        "title": "One recording to a finished video",
+        "translated_thumbnails": [],
+        "video_id": "vid_01JW0B00000000000000000000"
+      },
+      "final_video": {
+        "duration_ms": 49637,
+        "path": "cards/render/render/final.mp4",
+        "sha256": "57cab07eb6e126ce5acababe08a594811d5841b7e31bd677be597b65a6937bf9"
+      },
+      "gate": "locked",
+      "pinned_comment": "What should the next video in this series cover?",
+      "schema": "approval-bundle/1",
+      "tags": [
+        "youtube agent studio",
+        "video editing",
+        "automation",
+        "captions",
+        "behind the scenes"
+      ],
+      "thumbnails": [
+        {
+          "path": "cards/thumbnail/extract-frames/frame-000003000-text-c5b8cb69.png",
+          "sha256": "99edcdc52fc1033d36f519c1f8231284291f850064be3e1350300b96f0a32fab",
+          "slot": "a"
+        },
+        {
+          "path": "cards/thumbnail/extract-frames/frame-000033000-text-5d341a46.png",
+          "sha256": "9c359808c05d409e11d19b2551c4c58dc62237de96b4ab545fac079faa8a6edb",
+          "slot": "b"
+        },
+        {
+          "path": "cards/thumbnail/extract-frames/frame-000041000-text-c45d9f21.png",
+          "sha256": "d2e4b6b01ffb7de48b75c7a217507b4bdefab630812e2ec87f64850359f77d36",
+          "slot": "c"
+        }
+      ],
+      "title": "One recording to a finished video",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    "vid_01JW0B00000000000000000002": {
+      "approval": null,
+      "blockers": [
+        {
+          "blocker": {
+            "detail": "Final loudness is -11.8 LUFS, outside -14 +/- 1.",
+            "id": "hb_8bbc467334c6b91f34f81a6c624673a3c873a2d936594cc6938e21b6bfec90cd",
+            "rule": "machine.loudness",
+            "scope": "machine_check",
+            "target": {
+              "role": "video.final",
+              "sha256": "57cab07eb6e126ce5acababe08a594811d5841b7e31bd677be597b65a6937bf9"
+            }
+          },
+          "card": "render",
+          "decisions": [],
+          "status": "machine_check"
+        }
+      ],
+      "checks": [
+        {
+          "card": "preflight",
+          "machine": [
+            {
+              "detail": "roles preflight.report; C11 wants preflight.report",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "preflight.report at cards/preflight/preflight-report.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "report schema preflight-report/1",
+              "evidence": null,
+              "id": "preflight.schema",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "probed sha256 d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3 vs ordered source.recording d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3",
+              "evidence": "preflight-report#/source/sha256",
+              "id": "preflight.source_sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "probe issues [], reported []",
+              "evidence": "preflight-report#/issues",
+              "id": "preflight.issues_complete",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "no blocking issue; the recording can be edited",
+              "evidence": "preflight-report#/issues",
+              "id": "preflight.usable",
+              "pass": true,
+              "severity": "blocker"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "cut",
+          "machine": [
+            {
+              "detail": "roles audio.preview, edl.base, transcript.raw; C11 wants audio.preview, edl.base, transcript.raw",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.base at cards/cut/edl-base.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "transcript.raw at cards/cut/transcript-raw.json matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "audio.preview at cards/cut/audio-process/audio-preview.wav matches its sha256",
+              "evidence": "card-output#/outputs/2",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "8 kept segments, each non-empty and in source order (never reordered, AC25)",
+              "evidence": "edl-base#/segments",
+              "id": "cut.segments_ordered",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "segment ids seg_1, seg_2, seg_3, seg_4, seg_5, seg_6, seg_7, seg_8",
+              "evidence": "edl-base#/segments",
+              "id": "cut.segment_ids",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "9 removed ids, all distinct",
+              "evidence": "edl-base#/removed",
+              "id": "cut.removed_ids",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "all 9 removed ranges carry a reason (AC25)",
+              "evidence": "edl-base#/removed",
+              "id": "cut.removed_reasons",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "8 dropped ranges, each covered by removed[]",
+              "evidence": "edl-base#/removed",
+              "id": "cut.removals_explained",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "no removed range overlaps a kept segment",
+              "evidence": "edl-base#/removed",
+              "id": "cut.removed_not_kept",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "0 owner restores kept",
+              "evidence": "cut-decisions#/restored",
+              "id": "cut.owner_restores",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "0 owner edits resolved",
+              "evidence": "cut-decisions#/stale_edits",
+              "id": "cut.owner_edits_resolved",
+              "pass": true,
+              "severity": "minor"
+            },
+            {
+              "detail": "every worker decision applied",
+              "evidence": "cut-decisions#/rejected",
+              "id": "cut.worker_answer",
+              "pass": true,
+              "severity": "minor"
+            },
+            {
+              "detail": "edl.base source d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3 60030 ms vs recording d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3 60030 ms",
+              "evidence": "edl-base#/source",
+              "id": "cut.source",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "kept 49637 of 60030 ms (at least 30%)",
+              "evidence": "edl-base#/segments",
+              "id": "cut.kept_ratio",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "7 covers for 7 jump cuts",
+              "evidence": "edl-base#/covers",
+              "id": "cut.covers",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "transcript.raw language ko, video language ko (never auto-detected)",
+              "evidence": "transcript-raw#/language",
+              "id": "cut.transcript_language",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "no transcribe decode looped",
+              "evidence": "transcript-raw#/resplits",
+              "id": "cut.transcript_resplits",
+              "pass": true,
+              "severity": "minor"
+            },
+            {
+              "detail": "transcribe model mlx-community/whisper-large-v3-turbo@a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb (C9 defaults)",
+              "evidence": "transcript-raw#/versions",
+              "id": "cut.transcript_versions",
+              "pass": true,
+              "severity": "blocker"
+            }
+          ],
+          "verdict": "pass"
+        },
+        {
+          "card": "transcript",
+          "machine": [
+            {
+              "detail": "roles transcript.final; C11 wants transcript.final",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "transcript.final at cards/transcript/transcript-final.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "schema transcript-final/1",
+              "evidence": null,
+              "id": "transcript.schema",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "language ko, transcript.raw ko",
+              "evidence": "transcript-final#/language",
+              "id": "transcript.language",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "8 cues vs 8 spoken transcript.raw segments, same ids and timing",
+              "evidence": "transcript-final#/cues",
+              "id": "transcript.timing_unchanged",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "every cue has text",
+              "evidence": "transcript-final#/cues",
+              "id": "transcript.text_present",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "0 corrections, each recorded and within 50% of its cue",
+              "evidence": "transcript-final#/corrections",
+              "id": "transcript.corrections_bounded",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "every worker correction applied",
+              "evidence": null,
+              "id": "transcript.worker_answer",
+              "pass": true,
+              "severity": "minor"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "audio",
+          "machine": [
+            {
+              "detail": "roles audio.master, edl.audio; C11 wants audio.master, edl.audio",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.audio at cards/audio/edl-audio.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "audio.master at cards/audio/audio-process/voice.wav matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "audio.master measured: -14 LUFS, -1.6 dBTP, LRA 6.2",
+              "evidence": "edl-audio#/loudness",
+              "id": "audio.loudness_measured",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "audio.master -14 LUFS vs target -14 LUFS (±1 LU, AC24)",
+              "evidence": "edl-audio#/loudness",
+              "id": "audio.loudness",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "audio.master true peak -1.6 dBTP (limit -1 dBTP, AC24)",
+              "evidence": "edl-audio#/loudness",
+              "id": "audio.true_peak",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.audio target -14 LUFS, order -14 LUFS",
+              "evidence": "edl-audio#/loudness/target_lufs",
+              "id": "audio.order_target",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "denoise low, order low",
+              "evidence": "edl-audio#/denoise",
+              "id": "audio.order_denoise",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "bgm null, order null",
+              "evidence": "edl-audio#/bgm",
+              "id": "audio.order_bgm",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.audio states -14 LUFS, audio.master measures -14 LUFS (±0.2)",
+              "evidence": "edl-audio#/loudness/measured_lufs",
+              "id": "audio.measure_repeat",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "captions",
+          "machine": [
+            {
+              "detail": "roles captions.candidates, captions.tracks, edl.captions; C11 wants captions.candidates, captions.tracks, edl.captions",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.captions at cards/captions/edl-captions.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "captions.tracks at cards/captions/captions-tracks.json matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "captions.candidates at cards/captions/captions-candidates.json matches its sha256",
+              "evidence": "card-output#/outputs/2",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 distinct styles (cs_clean, cs_bold, cs_middle), default cs_clean",
+              "evidence": "edl-captions#/styles",
+              "id": "captions.styles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "19 cues on the 49637 ms edited timeline, ordered and non-overlapping",
+              "evidence": "edl-captions#/cues",
+              "id": "captions.timing",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "every cue fits 32 characters",
+              "evidence": "edl-captions#/cues",
+              "id": "captions.length",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "every cue holds the reading floor max(1000 ms, characters x 60 ms)",
+              "evidence": "edl-captions#/cues",
+              "id": "captions.readability",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "3 candidates in slot captions.style with preview frames on the owner's video",
+              "evidence": "captions-candidates#/slots/0",
+              "id": "captions.previews",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "srt track ko with 19 of 19 cues",
+              "evidence": "captions-tracks#/tracks/0",
+              "id": "captions.track",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": "pass"
+        },
+        {
+          "card": "motion",
+          "machine": [
+            {
+              "detail": "roles edl.overlays, motion.candidates; C11 wants edl.overlays, motion.candidates",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.overlays at cards/motion/edl-overlays.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "motion.candidates at cards/motion/motion-candidates.json matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 segments with 2/2/2 candidates, ids unique",
+              "evidence": "edl-overlays#/segments",
+              "id": "motion.candidates",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "segments ordered, non-overlapping, at least 500 ms, inside the 49637 ms edited timeline",
+              "evidence": "edl-overlays#/segments",
+              "id": "motion.timing",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "6 of 6 compositions with their spec, rendered asset and preview intact",
+              "evidence": "edl-overlays#/segments",
+              "id": "motion.assets",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 slots motion.seg.<n> matching edl.overlays, previews present",
+              "evidence": "motion-candidates#/slots",
+              "id": "motion.slots",
+              "pass": true,
+              "severity": "blocker"
+            }
+          ],
+          "verdict": "pass"
+        },
+        {
+          "card": "thumbnail",
+          "machine": [
+            {
+              "detail": "roles thumb.candidates; C11 wants thumb.candidates",
+              "evidence": null,
+              "id": "thumbnail.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "thumb.candidates at cards/thumbnail/thumb-candidates.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "thumbnail.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 candidates (th_a, th_b, th_c)",
+              "evidence": "thumb-candidates#/slots/0/candidates",
+              "id": "thumbnail.count",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "every preview file exists with its sha256",
+              "evidence": "thumb-candidates#/slots/0/candidates",
+              "id": "thumbnail.previews",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "preview sizes 264, 279, 267 bytes (YouTube limit 2097152)",
+              "evidence": null,
+              "id": "thumbnail.size",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "every thumbnail text has 1-40 characters",
+              "evidence": "thumb-candidates#/slots/0/candidates",
+              "id": "thumbnail.text",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "each text-hashed preview differs from its bare frame",
+              "evidence": "thumb-candidates#/slots/0/candidates",
+              "id": "thumbnail.text_drawn",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "moments 3000, 33000, 41000 ms",
+              "evidence": "thumb-candidates#/payload/candidates",
+              "id": "thumbnail.distinct_moments",
+              "pass": true,
+              "severity": "minor"
+            },
+            {
+              "detail": "no instruction-like text in the thumbnail texts",
+              "evidence": null,
+              "id": "thumbnail.no_injection",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": "pass"
+        },
+        {
+          "card": "metadata",
+          "machine": [
+            {
+              "detail": "roles meta.candidates, meta.localizations, meta.pinned_comment, meta.studio_plan; C11 wants meta.candidates, meta.localizations, meta.pinned_comment, meta.studio_plan",
+              "evidence": null,
+              "id": "metadata.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "meta.candidates at cards/metadata/meta-candidates.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "metadata.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "meta.localizations at cards/metadata/meta-localizations.json matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "metadata.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "meta.pinned_comment at cards/metadata/meta-pinned-comment.json matches its sha256",
+              "evidence": "card-output#/outputs/2",
+              "id": "metadata.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "meta.studio_plan at cards/metadata/studio-plan.json matches its sha256",
+              "evidence": "card-output#/outputs/3",
+              "id": "metadata.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 title candidates",
+              "evidence": "meta-candidates#/slots/0/candidates",
+              "id": "metadata.title_count",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "every title has 1-100 characters",
+              "evidence": "meta-candidates#/slots/0/candidates",
+              "id": "metadata.title_length",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "no title contains < or >",
+              "evidence": "meta-candidates#/slots/0/candidates",
+              "id": "metadata.title_chars",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "title candidates are distinct",
+              "evidence": "meta-candidates#/slots/0/candidates",
+              "id": "metadata.title_unique",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "default title title_1 is a candidate",
+              "evidence": "meta-candidates#/payload/default_title",
+              "id": "metadata.default_title",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "description has 226 characters (1-5000, no < or >)",
+              "evidence": "meta-candidates#/payload/description",
+              "id": "metadata.description",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "5 tags, 78 of 500 characters, no sx- marker",
+              "evidence": "meta-candidates#/payload/tags",
+              "id": "metadata.tags",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "localizations en; wanted en",
+              "evidence": "meta-localizations#/localizations",
+              "id": "metadata.localizations",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "localized titles 1-100, descriptions up to 5000 characters",
+              "evidence": "meta-localizations#/titles",
+              "id": "metadata.localization_length",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "pinned comment has 48 characters",
+              "evidence": "meta-pinned-comment#/text",
+              "id": "metadata.pinned_comment",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "studio plan: 2 end screen elements (max 4), pinned comment equals meta.pinned_comment",
+              "evidence": "studio-plan#/plan",
+              "id": "metadata.studio_plan",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "no instruction-like text from the transcript reached the metadata",
+              "evidence": null,
+              "id": "metadata.no_injection",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": "pass"
+        },
+        {
+          "card": "assemble",
+          "machine": [
+            {
+              "detail": "roles edl.resolved, proxy; C11 wants edl.resolved, proxy",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.resolved at cards/assemble/edl-resolved.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "proxy at cards/assemble/render/proxy.mp4 matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "re-merged edl.resolved 4d4bba810a899511fbd57132cd46153c91c30e18232caf79eb3d9837c22ad760 vs written 4d4bba810a899511fbd57132cd46153c91c30e18232caf79eb3d9837c22ad760",
+              "evidence": "edl-resolved",
+              "id": "assemble.deterministic",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "8 segments and cold open copied from edl.base in source order",
+              "evidence": "edl-resolved#/segments",
+              "id": "assemble.segments_match",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "ranges add up to 49637 ms, duration_ms 49637",
+              "evidence": "edl-resolved#/duration_ms",
+              "id": "assemble.duration_sum",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "fragment sha256 and the pinned audio.master equal this run's inputs",
+              "evidence": "edl-resolved#/fragments",
+              "id": "assemble.fragments",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "19 cues inside 49637 ms, in order",
+              "evidence": "edl-resolved#/captions/cues",
+              "id": "assemble.cues_in_range",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "3 overlays inside the timeline",
+              "evidence": "edl-resolved#/overlays",
+              "id": "assemble.overlays_in_range",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "proxy 49637 ms vs edl.resolved 49637 ms (±83 ms at 30.00 fps)",
+              "evidence": "edl-resolved#/duration_ms",
+              "id": "assemble.proxy_duration",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "proxy 960x540, width 960 expected",
+              "evidence": null,
+              "id": "assemble.proxy_width",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "proxy 960x540 vs source 1280x720",
+              "evidence": null,
+              "id": "assemble.proxy_aspect",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "proxy -14 LUFS vs audio.master -14 LUFS (±0.5 LU)",
+              "evidence": "edl-audio#/loudness/measured_lufs",
+              "id": "assemble.proxy_loudness",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "review",
+          "machine": [
+            {
+              "detail": "roles review.media_verdict, review.text_verdict; C11 wants review.media_verdict, review.text_verdict",
+              "evidence": null,
+              "id": "review.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "review.media_verdict at cards/review/review-media-verdict.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "review.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "review.text_verdict at cards/review/review-text-verdict.json matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "review.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "media verdict covers exactly proxy and edl.resolved at their current sha256",
+              "evidence": "review-media-verdict#/inputs",
+              "id": "review.media_inputs",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "text verdict covers exactly captions.tracks, thumb.candidates, meta.candidates, meta.localizations, meta.pinned_comment at their current sha256",
+              "evidence": "review-text-verdict#/inputs",
+              "id": "review.text_inputs",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "each verdict agrees with its rows (C10 rule)",
+              "evidence": null,
+              "id": "review.verdict_rows",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "0 findings, 0 hard blockers, one blocker per finding target",
+              "evidence": null,
+              "id": "review.findings_blocked",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "9 proxy frames reviewed, files present",
+              "evidence": "review-media-verdict#/frames",
+              "id": "review.frames",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "media verdict pass",
+              "evidence": "review-media-verdict#/verdict",
+              "id": "review.media_pass",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "text verdict pass",
+              "evidence": "review-text-verdict#/verdict",
+              "id": "review.text_pass",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "render",
+          "machine": [
+            {
+              "detail": "roles video.final; C11 wants video.final",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "video.final at cards/render/render/final.mp4 matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "review.media_verdict is pass",
+              "evidence": null,
+              "id": "render.media_verdict",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "edl.resolved pins audio.master 7d7a32fed3895e9e135b7d77fc53af3923c46fe06e8496c565ad021c759df604, input is 7d7a32fed3895e9e135b7d77fc53af3923c46fe06e8496c565ad021c759df604",
+              "evidence": "edl-resolved#/audio/master",
+              "id": "render.master_pinned",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "final 49637 ms vs edl.resolved 49637 ms (±83 ms at 30.00 fps, same as the proxy)",
+              "evidence": "edl-resolved#/duration_ms",
+              "id": "render.duration",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "final 1280x720 vs source 1280x720 (the proxy's aspect)",
+              "evidence": null,
+              "id": "render.aspect",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "video.final measured: -14 LUFS, -1.6 dBTP, LRA 6.2",
+              "evidence": null,
+              "id": "render.loudness_measured",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "video.final -14 LUFS vs target -14 LUFS (±1 LU, AC24)",
+              "evidence": null,
+              "id": "render.loudness",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "video.final true peak -1.6 dBTP (limit -1 dBTP, AC24)",
+              "evidence": null,
+              "id": "render.true_peak",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "video.final -14 LUFS vs audio.master -14 LUFS (±0.5 LU)",
+              "evidence": null,
+              "id": "render.matches_master",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "upload",
+          "machine": [
+            {
+              "detail": "roles yt.video_id; C11 wants yt.video_id",
+              "evidence": null,
+              "id": "upload.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "yt.video_id at cards/upload/yt-video-id.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "upload.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "readback found fk000000001",
+              "evidence": "yt-video-id#/youtube_video_id",
+              "id": "upload.exists",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "readback privacyStatus private",
+              "evidence": "yt-video-id#/youtube_video_id",
+              "id": "upload.private",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "the sx-<publish_action_id> marker tag is on the upload (C5)",
+              "evidence": null,
+              "id": "upload.marker",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "listing",
+          "machine": [
+            {
+              "detail": "roles yt.listing; C11 wants yt.listing",
+              "evidence": null,
+              "id": "listing.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "yt.listing at cards/listing/yt-listing.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "listing.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "readback found fk000000001 (private)",
+              "evidence": "yt-listing#/youtube_video_id",
+              "id": "listing.exists",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "readback title \"One recording to a finished video\"",
+              "evidence": "yt-listing#/digest_input/title",
+              "id": "listing.title",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "readback description equals digest_input.description",
+              "evidence": "yt-listing#/digest_input/description",
+              "id": "listing.description",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "readback tags [\"youtube agent studio\",\"video editing\",\"automation\",\"captions\",\"behind the scenes\"] (marker excluded)",
+              "evidence": "yt-listing#/digest_input/tags",
+              "id": "listing.tags",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "the sx- marker tag is not part of the listing tags",
+              "evidence": "yt-listing#/digest_input/tags",
+              "id": "listing.no_marker_in_listing",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "1 localizations read back for en",
+              "evidence": "yt-listing#/digest_input/localizations",
+              "id": "listing.localizations",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "1 caption tracks on YouTube",
+              "evidence": "yt-listing#/digest_input/caption_tracks",
+              "id": "listing.captions",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "thumbnail A is the selected primary thumbnail",
+              "evidence": "yt-listing#/thumbnails/0",
+              "id": "listing.thumbnail",
+              "pass": true,
+              "severity": "blocker"
+            }
+          ],
+          "verdict": null
+        },
+        {
+          "card": "shorts",
+          "machine": [
+            {
+              "detail": "roles shorts.files, shorts.meta, shorts.windows, yt.shorts_ids; C11 wants shorts.files, shorts.meta, shorts.windows, yt.shorts_ids",
+              "evidence": null,
+              "id": "card.roles",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "shorts.windows at cards/shorts/shorts-windows.json matches its sha256",
+              "evidence": "card-output#/outputs/0",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "shorts.files at cards/shorts/shorts-files.json matches its sha256",
+              "evidence": "card-output#/outputs/1",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "shorts.meta at cards/shorts/shorts-meta.json matches its sha256",
+              "evidence": "card-output#/outputs/2",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "yt.shorts_ids at cards/shorts/yt-shorts-ids.json matches its sha256",
+              "evidence": "card-output#/outputs/3",
+              "id": "card.sha256",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "1080x1920, 1080x1920, 1080x1920",
+              "evidence": "shorts-files#/files",
+              "id": "shorts.vertical",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "3 windows, Settings.shorts_count 3, 3 usable edl.base candidate(s) up to that count",
+              "evidence": "shorts-windows#/windows",
+              "id": "shorts.count",
+              "pass": true,
+              "severity": "major"
+            },
+            {
+              "detail": "windows ordered, non-overlapping, 5-180 s, inside the 49637 ms final video",
+              "evidence": "shorts-windows#/windows",
+              "id": "shorts.timing",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 of 3 window files present",
+              "evidence": "shorts-files#/files",
+              "id": "shorts.files",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "shorts.meta, shorts.files and yt.shorts_ids list the same windows in order",
+              "evidence": "shorts-meta#/shorts",
+              "id": "shorts.joined",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "3 of 3 shorts read back private",
+              "evidence": "yt-shorts-ids#/shorts",
+              "id": "shorts.private",
+              "pass": true,
+              "severity": "blocker"
+            },
+            {
+              "detail": "distinct titles, #Shorts in every description, no sx- marker in the tags",
+              "evidence": "shorts-meta#/shorts",
+              "id": "shorts.meta",
+              "pass": true,
+              "severity": "major"
+            }
+          ],
+          "verdict": "pass"
+        }
+      ],
+      "description": "How one recording becomes a finished, approved YouTube upload: cuts, captions, motion graphics, the thumbnail and the title all come from the same transcript, and nothing goes public before the owner approves the whole bundle.",
+      "digest": "5c833c779f0fc228a669b306b7812a0a8a53d40ea9fe1280c0c429bfd899dc40",
+      "digest_input": {
+        "caption_tracks": [
+          {
+            "language": "ko",
+            "name": "한국어",
+            "sha256": "ccbe6002ab3d9bfd4580dc9024d332be867a4807dda3ef02e42b56f815ab357b"
+          }
+        ],
+        "description": "How one recording becomes a finished, approved YouTube upload: cuts, captions, motion graphics, the thumbnail and the title all come from the same transcript, and nothing goes public before the owner approves the whole bundle.",
+        "final_video_sha256": "57cab07eb6e126ce5acababe08a594811d5841b7e31bd677be597b65a6937bf9",
+        "localizations": [
+          {
+            "description": "How one recording becomes a finished, approved YouTube upload.",
+            "language": "en",
+            "title": "One recording to a finished video"
+          }
+        ],
+        "schema": "bundle-digest-input/1",
+        "shorts": [
+          {
+            "description": "Clip 1 of the studio loop.\n\n#Shorts",
+            "file_sha256": "dcb1a714de1ea2d6a1455335f1ba1bef6266a4aa6794d32f6ca7fa47c74914a0",
+            "tags": [
+              "agent studio",
+              "editing",
+              "youtube agent studio",
+              "video editing",
+              "automation",
+              "captions",
+              "behind the scenes",
+              "shorts"
+            ],
+            "title": "One recording, one loop (part 1)"
+          },
+          {
+            "description": "Clip 2 of the studio loop.\n\n#Shorts",
+            "file_sha256": "b4a9408b32e7d6dcc5909c2fc8f3fb5479b8873432bbdd0825177b2ea2f9839d",
+            "tags": [
+              "agent studio",
+              "editing",
+              "youtube agent studio",
+              "video editing",
+              "automation",
+              "captions",
+              "behind the scenes",
+              "shorts"
+            ],
+            "title": "One recording, one loop (part 2)"
+          },
+          {
+            "description": "Clip 3 of the studio loop.\n\n#Shorts",
+            "file_sha256": "649345a43991db38669cafe66e8fd40b5de1515a73f8d090ba3cb7abf92ba4ce",
+            "tags": [
+              "agent studio",
+              "editing",
+              "youtube agent studio",
+              "video editing",
+              "automation",
+              "captions",
+              "behind the scenes",
+              "shorts"
+            ],
+            "title": "One recording, one loop (part 3)"
+          }
+        ],
+        "studio_plan": {
+          "end_screen": [
+            {
+              "kind": "subscribe",
+              "target": null
+            }
+          ],
+          "pinned_comment": "What should the next video in this series cover?",
+          "related_video": "mineVid0001"
+        },
+        "tags": [
+          "youtube agent studio",
+          "video editing",
+          "automation",
+          "captions",
+          "behind the scenes"
+        ],
+        "thumbnails": {
+          "a": "99edcdc52fc1033d36f519c1f8231284291f850064be3e1350300b96f0a32fab",
+          "b": "9c359808c05d409e11d19b2551c4c58dc62237de96b4ab545fac079faa8a6edb",
+          "c": "d2e4b6b01ffb7de48b75c7a217507b4bdefab630812e2ec87f64850359f77d36"
+        },
+        "title": "One recording to a finished video",
+        "translated_thumbnails": [],
+        "video_id": "vid_01JW0B00000000000000000002"
+      },
+      "final_video": {
+        "duration_ms": 49637,
+        "path": "cards/render/render/final.mp4",
+        "sha256": "57cab07eb6e126ce5acababe08a594811d5841b7e31bd677be597b65a6937bf9"
+      },
+      "gate": "locked",
+      "pinned_comment": "What should the next video in this series cover?",
+      "schema": "approval-bundle/1",
+      "tags": [
+        "youtube agent studio",
+        "video editing",
+        "automation",
+        "captions",
+        "behind the scenes"
+      ],
+      "thumbnails": [
+        {
+          "path": "cards/thumbnail/extract-frames/frame-000003000-text-c5b8cb69.png",
+          "sha256": "99edcdc52fc1033d36f519c1f8231284291f850064be3e1350300b96f0a32fab",
+          "slot": "a"
+        },
+        {
+          "path": "cards/thumbnail/extract-frames/frame-000033000-text-5d341a46.png",
+          "sha256": "9c359808c05d409e11d19b2551c4c58dc62237de96b4ab545fac079faa8a6edb",
+          "slot": "b"
+        },
+        {
+          "path": "cards/thumbnail/extract-frames/frame-000041000-text-c45d9f21.png",
+          "sha256": "d2e4b6b01ffb7de48b75c7a217507b4bdefab630812e2ec87f64850359f77d36",
+          "slot": "c"
+        }
+      ],
+      "title": "One recording to a finished video",
+      "video_id": "vid_01JW0B00000000000000000002"
+    }
+  },
+  "candidates": [
+    {
+      "candidate_id": "cs_clean",
+      "card": "captions",
+      "id": "cand_01JW0B00000000000000000001",
+      "label": "Clean white",
+      "preview_path": "cards/captions/previews/cs_clean/frame/frame-000001213.png",
+      "selected": true,
+      "sha256": "98818900325ac44534681bf6fb24e3c72878d07ee45e85ac7cff4f5b02f4baa7",
+      "slot": "captions.style",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "cs_bold",
+      "card": "captions",
+      "id": "cand_01JW0B00000000000000000002",
+      "label": "Bold yellow",
+      "preview_path": "cards/captions/previews/cs_bold/frame/frame-000001213.png",
+      "selected": false,
+      "sha256": "f95c37dd0c351fe47f6cd14c59382011d02e762d1c0a8afd8119a9a51e779a13",
+      "slot": "captions.style",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "cs_middle",
+      "card": "captions",
+      "id": "cand_01JW0B00000000000000000003",
+      "label": "Middle",
+      "preview_path": "cards/captions/previews/cs_middle/frame/frame-000001213.png",
+      "selected": false,
+      "sha256": "1055b67aeee288449e4fa2a93132b1a9de578c5456eb8b65fa18eb7cf1bea0ee",
+      "slot": "captions.style",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "mc_1_g0a",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000004",
+      "label": "lower third: Captions follow the edit",
+      "preview_path": "cards/motion/render/mc_1_g0a/mc_1_g0a.preview.png",
+      "selected": true,
+      "sha256": "87f55f7cae33f1aa8ecd26545de9f37e4c96a5af2e5203727a1d23276a912381",
+      "slot": "motion.seg.1",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "mc_1_g0b",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000005",
+      "label": "callout: Always in sync",
+      "preview_path": "cards/motion/render/mc_1_g0b/mc_1_g0b.preview.png",
+      "selected": false,
+      "sha256": "e2020a4a9a2bbe1cc53dc33025d73e18e76a98bdc73e8a5605528827d50b9f1e",
+      "slot": "motion.seg.1",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "mc_2_g0a",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000006",
+      "label": "keyword pop: Motion graphics",
+      "preview_path": "cards/motion/render/mc_2_g0a/mc_2_g0a.preview.png",
+      "selected": false,
+      "sha256": "a6a09b87813b96bf68becc1ca49be8eab68a880c28f2567f76d91aa335776347",
+      "slot": "motion.seg.2",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "mc_2_g0b",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000007",
+      "label": "lower third: Motion lands on visual changes",
+      "preview_path": "cards/motion/render/mc_2_g0b/mc_2_g0b.preview.png",
+      "selected": true,
+      "sha256": "ade9ea5be208f2568aa7a717aeb600436e871616847ae29d92c903d2098644a4",
+      "slot": "motion.seg.2",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "mc_3_g0a",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000008",
+      "label": "callout: You approve first",
+      "preview_path": "cards/motion/render/mc_3_g0a/mc_3_g0a.preview.png",
+      "selected": false,
+      "sha256": "a7d79c2bf4c46cf3a28e580ad6fcab4745980d3775e4993038b7ba1e726f166f",
+      "slot": "motion.seg.3",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "mc_3_g0b",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000009",
+      "label": "keyword pop: Approve",
+      "preview_path": "cards/motion/render/mc_3_g0b/mc_3_g0b.preview.png",
+      "selected": false,
+      "sha256": "a4133d916030631600b262af59e21702225c611ca6c9d1b5e87621be711d079f",
+      "slot": "motion.seg.3",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "th_a",
+      "card": "thumbnail",
+      "id": "cand_01JW0B00000000000000000010",
+      "label": "One take, done",
+      "preview_path": "cards/thumbnail/extract-frames/frame-000003000-text-c5b8cb69.png",
+      "selected": true,
+      "sha256": "99edcdc52fc1033d36f519c1f8231284291f850064be3e1350300b96f0a32fab",
+      "slot": "thumbnail.pick",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "th_b",
+      "card": "thumbnail",
+      "id": "cand_01JW0B00000000000000000011",
+      "label": "Same transcript, every asset",
+      "preview_path": "cards/thumbnail/extract-frames/frame-000033000-text-5d341a46.png",
+      "selected": false,
+      "sha256": "9c359808c05d409e11d19b2551c4c58dc62237de96b4ab545fac079faa8a6edb",
+      "slot": "thumbnail.pick",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "th_c",
+      "card": "thumbnail",
+      "id": "cand_01JW0B00000000000000000012",
+      "label": "I approve it all",
+      "preview_path": "cards/thumbnail/extract-frames/frame-000041000-text-c45d9f21.png",
+      "selected": false,
+      "sha256": "d2e4b6b01ffb7de48b75c7a217507b4bdefab630812e2ec87f64850359f77d36",
+      "slot": "thumbnail.pick",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "title_1",
+      "card": "metadata",
+      "id": "cand_01JW0B00000000000000000013",
+      "label": "One recording to a finished video",
+      "preview_path": "cards/metadata/titles/title_1.txt",
+      "selected": true,
+      "sha256": "dfbe301f331613e9a2add118c8f350fcdbf41b23174d602705058e99b745f19e",
+      "slot": "meta.title",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "title_2",
+      "card": "metadata",
+      "id": "cand_01JW0B00000000000000000014",
+      "label": "I let agents edit my video",
+      "preview_path": "cards/metadata/titles/title_2.txt",
+      "selected": false,
+      "sha256": "a1b033117db4fc4fd17f04fffb2b28d20ff59a96a19e4bedb8fa9f9fa42931a9",
+      "slot": "meta.title",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "title_3",
+      "card": "metadata",
+      "id": "cand_01JW0B00000000000000000015",
+      "label": "From raw take to upload in one loop",
+      "preview_path": "cards/metadata/titles/title_3.txt",
+      "selected": false,
+      "sha256": "2bd69ba383f433b55d33006e0e6b2e149f9ac1c7684819d7b598fdb7795f4ef2",
+      "slot": "meta.title",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "candidate_id": "cs_clean",
+      "card": "captions",
+      "id": "cand_01JW0B00000000000000000016",
+      "label": "Clean white",
+      "preview_path": "cards/captions/previews/cs_clean/frame/frame-000001213.png",
+      "selected": true,
+      "sha256": "98818900325ac44534681bf6fb24e3c72878d07ee45e85ac7cff4f5b02f4baa7",
+      "slot": "captions.style",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "cs_bold",
+      "card": "captions",
+      "id": "cand_01JW0B00000000000000000017",
+      "label": "Bold yellow",
+      "preview_path": "cards/captions/previews/cs_bold/frame/frame-000001213.png",
+      "selected": false,
+      "sha256": "f95c37dd0c351fe47f6cd14c59382011d02e762d1c0a8afd8119a9a51e779a13",
+      "slot": "captions.style",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "cs_middle",
+      "card": "captions",
+      "id": "cand_01JW0B00000000000000000018",
+      "label": "Middle",
+      "preview_path": "cards/captions/previews/cs_middle/frame/frame-000001213.png",
+      "selected": false,
+      "sha256": "1055b67aeee288449e4fa2a93132b1a9de578c5456eb8b65fa18eb7cf1bea0ee",
+      "slot": "captions.style",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "mc_1_g0a",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000019",
+      "label": "lower third: Captions follow the edit",
+      "preview_path": "cards/motion/render/mc_1_g0a/mc_1_g0a.preview.png",
+      "selected": true,
+      "sha256": "87f55f7cae33f1aa8ecd26545de9f37e4c96a5af2e5203727a1d23276a912381",
+      "slot": "motion.seg.1",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "mc_1_g0b",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000020",
+      "label": "callout: Always in sync",
+      "preview_path": "cards/motion/render/mc_1_g0b/mc_1_g0b.preview.png",
+      "selected": false,
+      "sha256": "e2020a4a9a2bbe1cc53dc33025d73e18e76a98bdc73e8a5605528827d50b9f1e",
+      "slot": "motion.seg.1",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "mc_2_g0a",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000021",
+      "label": "keyword pop: Motion graphics",
+      "preview_path": "cards/motion/render/mc_2_g0a/mc_2_g0a.preview.png",
+      "selected": false,
+      "sha256": "a6a09b87813b96bf68becc1ca49be8eab68a880c28f2567f76d91aa335776347",
+      "slot": "motion.seg.2",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "mc_2_g0b",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000022",
+      "label": "lower third: Motion lands on visual changes",
+      "preview_path": "cards/motion/render/mc_2_g0b/mc_2_g0b.preview.png",
+      "selected": true,
+      "sha256": "ade9ea5be208f2568aa7a717aeb600436e871616847ae29d92c903d2098644a4",
+      "slot": "motion.seg.2",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "mc_3_g0a",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000023",
+      "label": "callout: You approve first",
+      "preview_path": "cards/motion/render/mc_3_g0a/mc_3_g0a.preview.png",
+      "selected": false,
+      "sha256": "a7d79c2bf4c46cf3a28e580ad6fcab4745980d3775e4993038b7ba1e726f166f",
+      "slot": "motion.seg.3",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "mc_3_g0b",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000024",
+      "label": "keyword pop: Approve",
+      "preview_path": "cards/motion/render/mc_3_g0b/mc_3_g0b.preview.png",
+      "selected": false,
+      "sha256": "a4133d916030631600b262af59e21702225c611ca6c9d1b5e87621be711d079f",
+      "slot": "motion.seg.3",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "th_a",
+      "card": "thumbnail",
+      "id": "cand_01JW0B00000000000000000025",
+      "label": "One take, done",
+      "preview_path": "cards/thumbnail/extract-frames/frame-000003000-text-c5b8cb69.png",
+      "selected": false,
+      "sha256": "99edcdc52fc1033d36f519c1f8231284291f850064be3e1350300b96f0a32fab",
+      "slot": "thumbnail.pick",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "th_b",
+      "card": "thumbnail",
+      "id": "cand_01JW0B00000000000000000026",
+      "label": "Same transcript, every asset",
+      "preview_path": "cards/thumbnail/extract-frames/frame-000033000-text-5d341a46.png",
+      "selected": false,
+      "sha256": "9c359808c05d409e11d19b2551c4c58dc62237de96b4ab545fac079faa8a6edb",
+      "slot": "thumbnail.pick",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "th_c",
+      "card": "thumbnail",
+      "id": "cand_01JW0B00000000000000000027",
+      "label": "I approve it all",
+      "preview_path": "cards/thumbnail/extract-frames/frame-000041000-text-c45d9f21.png",
+      "selected": false,
+      "sha256": "d2e4b6b01ffb7de48b75c7a217507b4bdefab630812e2ec87f64850359f77d36",
+      "slot": "thumbnail.pick",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "title_1",
+      "card": "metadata",
+      "id": "cand_01JW0B00000000000000000028",
+      "label": "One recording to a finished video",
+      "preview_path": "cards/metadata/titles/title_1.txt",
+      "selected": false,
+      "sha256": "dfbe301f331613e9a2add118c8f350fcdbf41b23174d602705058e99b745f19e",
+      "slot": "meta.title",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "title_2",
+      "card": "metadata",
+      "id": "cand_01JW0B00000000000000000029",
+      "label": "I let agents edit my video",
+      "preview_path": "cards/metadata/titles/title_2.txt",
+      "selected": false,
+      "sha256": "a1b033117db4fc4fd17f04fffb2b28d20ff59a96a19e4bedb8fa9f9fa42931a9",
+      "slot": "meta.title",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "title_3",
+      "card": "metadata",
+      "id": "cand_01JW0B00000000000000000030",
+      "label": "From raw take to upload in one loop",
+      "preview_path": "cards/metadata/titles/title_3.txt",
+      "selected": false,
+      "sha256": "2bd69ba383f433b55d33006e0e6b2e149f9ac1c7684819d7b598fdb7795f4ef2",
+      "slot": "meta.title",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "candidate_id": "cs_clean",
+      "card": "captions",
+      "id": "cand_01JW0B00000000000000000031",
+      "label": "Clean white",
+      "preview_path": "cards/captions/previews/cs_clean/frame/frame-000001213.png",
+      "selected": true,
+      "sha256": "98818900325ac44534681bf6fb24e3c72878d07ee45e85ac7cff4f5b02f4baa7",
+      "slot": "captions.style",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "cs_bold",
+      "card": "captions",
+      "id": "cand_01JW0B00000000000000000032",
+      "label": "Bold yellow",
+      "preview_path": "cards/captions/previews/cs_bold/frame/frame-000001213.png",
+      "selected": false,
+      "sha256": "f95c37dd0c351fe47f6cd14c59382011d02e762d1c0a8afd8119a9a51e779a13",
+      "slot": "captions.style",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "cs_middle",
+      "card": "captions",
+      "id": "cand_01JW0B00000000000000000033",
+      "label": "Middle",
+      "preview_path": "cards/captions/previews/cs_middle/frame/frame-000001213.png",
+      "selected": false,
+      "sha256": "1055b67aeee288449e4fa2a93132b1a9de578c5456eb8b65fa18eb7cf1bea0ee",
+      "slot": "captions.style",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "mc_1_g0a",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000034",
+      "label": "lower third: Captions follow the edit",
+      "preview_path": "cards/motion/render/mc_1_g0a/mc_1_g0a.preview.png",
+      "selected": true,
+      "sha256": "87f55f7cae33f1aa8ecd26545de9f37e4c96a5af2e5203727a1d23276a912381",
+      "slot": "motion.seg.1",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "mc_1_g0b",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000035",
+      "label": "callout: Always in sync",
+      "preview_path": "cards/motion/render/mc_1_g0b/mc_1_g0b.preview.png",
+      "selected": false,
+      "sha256": "e2020a4a9a2bbe1cc53dc33025d73e18e76a98bdc73e8a5605528827d50b9f1e",
+      "slot": "motion.seg.1",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "mc_2_g0a",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000036",
+      "label": "keyword pop: Motion graphics",
+      "preview_path": "cards/motion/render/mc_2_g0a/mc_2_g0a.preview.png",
+      "selected": false,
+      "sha256": "a6a09b87813b96bf68becc1ca49be8eab68a880c28f2567f76d91aa335776347",
+      "slot": "motion.seg.2",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "mc_2_g0b",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000037",
+      "label": "lower third: Motion lands on visual changes",
+      "preview_path": "cards/motion/render/mc_2_g0b/mc_2_g0b.preview.png",
+      "selected": true,
+      "sha256": "ade9ea5be208f2568aa7a717aeb600436e871616847ae29d92c903d2098644a4",
+      "slot": "motion.seg.2",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "mc_3_g0a",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000038",
+      "label": "callout: You approve first",
+      "preview_path": "cards/motion/render/mc_3_g0a/mc_3_g0a.preview.png",
+      "selected": false,
+      "sha256": "a7d79c2bf4c46cf3a28e580ad6fcab4745980d3775e4993038b7ba1e726f166f",
+      "slot": "motion.seg.3",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "mc_3_g0b",
+      "card": "motion",
+      "id": "cand_01JW0B00000000000000000039",
+      "label": "keyword pop: Approve",
+      "preview_path": "cards/motion/render/mc_3_g0b/mc_3_g0b.preview.png",
+      "selected": false,
+      "sha256": "a4133d916030631600b262af59e21702225c611ca6c9d1b5e87621be711d079f",
+      "slot": "motion.seg.3",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "th_a",
+      "card": "thumbnail",
+      "id": "cand_01JW0B00000000000000000040",
+      "label": "One take, done",
+      "preview_path": "cards/thumbnail/extract-frames/frame-000003000-text-c5b8cb69.png",
+      "selected": true,
+      "sha256": "99edcdc52fc1033d36f519c1f8231284291f850064be3e1350300b96f0a32fab",
+      "slot": "thumbnail.pick",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "th_b",
+      "card": "thumbnail",
+      "id": "cand_01JW0B00000000000000000041",
+      "label": "Same transcript, every asset",
+      "preview_path": "cards/thumbnail/extract-frames/frame-000033000-text-5d341a46.png",
+      "selected": false,
+      "sha256": "9c359808c05d409e11d19b2551c4c58dc62237de96b4ab545fac079faa8a6edb",
+      "slot": "thumbnail.pick",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "th_c",
+      "card": "thumbnail",
+      "id": "cand_01JW0B00000000000000000042",
+      "label": "I approve it all",
+      "preview_path": "cards/thumbnail/extract-frames/frame-000041000-text-c45d9f21.png",
+      "selected": false,
+      "sha256": "d2e4b6b01ffb7de48b75c7a217507b4bdefab630812e2ec87f64850359f77d36",
+      "slot": "thumbnail.pick",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "title_1",
+      "card": "metadata",
+      "id": "cand_01JW0B00000000000000000043",
+      "label": "One recording to a finished video",
+      "preview_path": "cards/metadata/titles/title_1.txt",
+      "selected": true,
+      "sha256": "dfbe301f331613e9a2add118c8f350fcdbf41b23174d602705058e99b745f19e",
+      "slot": "meta.title",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "title_2",
+      "card": "metadata",
+      "id": "cand_01JW0B00000000000000000044",
+      "label": "I let agents edit my video",
+      "preview_path": "cards/metadata/titles/title_2.txt",
+      "selected": false,
+      "sha256": "a1b033117db4fc4fd17f04fffb2b28d20ff59a96a19e4bedb8fa9f9fa42931a9",
+      "slot": "meta.title",
+      "video_id": "vid_01JW0B00000000000000000002"
+    },
+    {
+      "candidate_id": "title_3",
+      "card": "metadata",
+      "id": "cand_01JW0B00000000000000000045",
+      "label": "From raw take to upload in one loop",
+      "preview_path": "cards/metadata/titles/title_3.txt",
+      "selected": false,
+      "sha256": "2bd69ba383f433b55d33006e0e6b2e149f9ac1c7684819d7b598fdb7795f4ef2",
+      "slot": "meta.title",
+      "video_id": "vid_01JW0B00000000000000000002"
+    }
+  ],
+  "confirmations": [
+    {
+      "created_at": "2026-11-14T10:00:00Z",
+      "detail": {
+        "long_video": true,
+        "shorts": [
+          "fk000000002",
+          "fk000000003",
+          "fk000000004"
+        ],
+        "summary": "The final video changed after upload: delete the private upload and its 3 shorts and upload again."
+      },
+      "id": "conf_01JW0B00000000000000000001",
+      "kind": "delete_reupload",
+      "order_id": null,
+      "resolved_at": null,
+      "status": "pending",
+      "video_id": "vid_01JW0B00000000000000000000"
+    }
+  ],
+  "description": "Initial state of packages/fake-server (packages/fake-server/scripts/build-world.ts). V1 waits for approval with two owner-decision blockers (privacy, credential); V2 waits at the draft gate (counting); V3 waits for approval, locked by a machine_check blocker. Insight: Alpha and Beta registered, three discovery suggestions.",
+  "edit_targets": {
+    "vid_01JW0B00000000000000000000": [
+      "rm_1",
+      "rm_2",
+      "rm_3",
+      "rm_4",
+      "rm_5",
+      "rm_6",
+      "rm_7",
+      "rm_8",
+      "rm_9",
+      "seg_1",
+      "seg_2",
+      "seg_3",
+      "seg_4",
+      "seg_5",
+      "seg_6",
+      "seg_7",
+      "seg_8"
+    ],
+    "vid_01JW0B00000000000000000001": [
+      "rm_1",
+      "rm_2",
+      "rm_3",
+      "rm_4",
+      "rm_5",
+      "rm_6",
+      "rm_7",
+      "rm_8",
+      "rm_9",
+      "seg_1",
+      "seg_2",
+      "seg_3",
+      "seg_4",
+      "seg_5",
+      "seg_6",
+      "seg_7",
+      "seg_8"
+    ],
+    "vid_01JW0B00000000000000000002": [
+      "rm_1",
+      "rm_2",
+      "rm_3",
+      "rm_4",
+      "rm_5",
+      "rm_6",
+      "rm_7",
+      "rm_8",
+      "rm_9",
+      "seg_1",
+      "seg_2",
+      "seg_3",
+      "seg_4",
+      "seg_5",
+      "seg_6",
+      "seg_7",
+      "seg_8"
+    ]
+  },
+  "insight": {
+    "catalog": {
+      "UCw0bFeatDelta0000000000": {
+        "channel": {
+          "handle": "@delta-captions",
+          "id": "ch_01JW0B00000000000000000004",
+          "last_collected_at": "2026-11-14T08:00:00Z",
+          "registered_at": "2026-11-14T08:00:00Z",
+          "source": "owner",
+          "title": "Delta Captions",
+          "video_count": 2,
+          "youtube_channel_id": "UCw0bFeatDelta0000000000"
+        },
+        "ref_videos": [
+          {
+            "age_bucket": "d8_30",
+            "channel_id": "ch_01JW0B00000000000000000004",
+            "id": "ref_01JW0B00000000000000000014",
+            "is_short": false,
+            "published_at": "2026-10-22T09:00:00Z",
+            "score": 1,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/deltaVid001/default.jpg",
+            "title": "Subtitle styles compared",
+            "views": 14000,
+            "youtube_video_id": "deltaVid001"
+          },
+          {
+            "age_bucket": "d90_plus",
+            "channel_id": "ch_01JW0B00000000000000000004",
+            "id": "ref_01JW0B00000000000000000015",
+            "is_short": false,
+            "published_at": "2026-08-02T09:00:00Z",
+            "score": 0.429,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/deltaVid002/default.jpg",
+            "title": "Auto captions vs. manual",
+            "views": 6000,
+            "youtube_video_id": "deltaVid002"
+          }
+        ]
+      },
+      "UCw0bFeatGamma0000000000": {
+        "channel": {
+          "handle": "@gamma-motion",
+          "id": "ch_01JW0B00000000000000000003",
+          "last_collected_at": "2026-11-14T08:00:00Z",
+          "registered_at": "2026-11-14T08:00:00Z",
+          "source": "owner",
+          "title": "Gamma Motion",
+          "video_count": 2,
+          "youtube_channel_id": "UCw0bFeatGamma0000000000"
+        },
+        "ref_videos": [
+          {
+            "age_bucket": "d8_30",
+            "channel_id": "ch_01JW0B00000000000000000003",
+            "id": "ref_01JW0B00000000000000000012",
+            "is_short": false,
+            "published_at": "2026-11-01T09:00:00Z",
+            "score": 1,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/gammaVid001/default.jpg",
+            "title": "Motion graphics for talking heads",
+            "views": 88000,
+            "youtube_video_id": "gammaVid001"
+          },
+          {
+            "age_bucket": "d31_90",
+            "channel_id": "ch_01JW0B00000000000000000003",
+            "id": "ref_01JW0B00000000000000000013",
+            "is_short": false,
+            "published_at": "2026-09-12T09:00:00Z",
+            "score": 0.261,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/gammaVid002/default.jpg",
+            "title": "Lower thirds that look good",
+            "views": 23000,
+            "youtube_video_id": "gammaVid002"
+          }
+        ]
+      },
+      "UCw0bRefAlpha00000000000": {
+        "channel": {
+          "handle": "@alpha-edits",
+          "id": "ch_01JW0B00000000000000000001",
+          "last_collected_at": "2026-11-14T08:00:00Z",
+          "registered_at": "2026-11-14T08:00:00Z",
+          "source": "owner",
+          "title": "Alpha Edits",
+          "video_count": 6,
+          "youtube_channel_id": "UCw0bRefAlpha00000000000"
+        },
+        "ref_videos": [
+          {
+            "age_bucket": "d31_90",
+            "channel_id": "ch_01JW0B00000000000000000001",
+            "id": "ref_01JW0B00000000000000000005",
+            "is_short": false,
+            "published_at": "2026-09-01T09:00:00Z",
+            "score": 2.5,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/alphaVid004/default.jpg",
+            "title": "My whole editing workflow",
+            "views": 1200000,
+            "youtube_video_id": "alphaVid004"
+          },
+          {
+            "age_bucket": "d8_30",
+            "channel_id": "ch_01JW0B00000000000000000001",
+            "id": "ref_01JW0B00000000000000000004",
+            "is_short": true,
+            "published_at": "2026-10-18T09:00:00Z",
+            "score": 1.875,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/alphaShort1/default.jpg",
+            "title": "One caption trick #shorts",
+            "views": 900000,
+            "youtube_video_id": "alphaShort1"
+          },
+          {
+            "age_bucket": "d0_7",
+            "channel_id": "ch_01JW0B00000000000000000001",
+            "id": "ref_01JW0B00000000000000000001",
+            "is_short": false,
+            "published_at": "2026-11-10T09:00:00Z",
+            "score": 1,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/alphaVid001/default.jpg",
+            "title": "I edited 100 videos with AI: what broke",
+            "views": 480000,
+            "youtube_video_id": "alphaVid001"
+          },
+          {
+            "age_bucket": "d8_30",
+            "channel_id": "ch_01JW0B00000000000000000001",
+            "id": "ref_01JW0B00000000000000000002",
+            "is_short": false,
+            "published_at": "2026-11-03T09:00:00Z",
+            "score": 0.127,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/alphaVid002/default.jpg",
+            "title": "Jump cuts that do not feel like jump cuts",
+            "views": 61000,
+            "youtube_video_id": "alphaVid002"
+          },
+          {
+            "age_bucket": "d8_30",
+            "channel_id": "ch_01JW0B00000000000000000001",
+            "id": "ref_01JW0B00000000000000000003",
+            "is_short": false,
+            "published_at": "2026-10-20T09:00:00Z",
+            "score": 0.115,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/alphaVid003/default.jpg",
+            "title": "Captions people actually read",
+            "views": 55000,
+            "youtube_video_id": "alphaVid003"
+          },
+          {
+            "age_bucket": "d90_plus",
+            "channel_id": "ch_01JW0B00000000000000000001",
+            "id": "ref_01JW0B00000000000000000006",
+            "is_short": true,
+            "published_at": "2026-08-15T09:00:00Z",
+            "score": 0.083,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/alphaShort2/default.jpg",
+            "title": "Cut this, not that #shorts",
+            "views": 40000,
+            "youtube_video_id": "alphaShort2"
+          }
+        ]
+      },
+      "UCw0bRefBeta000000000000": {
+        "channel": {
+          "handle": "@beta-tutorials",
+          "id": "ch_01JW0B00000000000000000002",
+          "last_collected_at": "2026-11-14T08:00:00Z",
+          "registered_at": "2026-11-14T08:00:00Z",
+          "source": "owner",
+          "title": "Beta Tutorials",
+          "video_count": 5,
+          "youtube_channel_id": "UCw0bRefBeta000000000000"
+        },
+        "ref_videos": [
+          {
+            "age_bucket": "d8_30",
+            "channel_id": "ch_01JW0B00000000000000000002",
+            "id": "ref_01JW0B00000000000000000008",
+            "is_short": false,
+            "published_at": "2026-10-30T09:00:00Z",
+            "score": 7.5,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/betaVid0002/default.jpg",
+            "title": "How I pick thumbnails",
+            "views": 150000,
+            "youtube_video_id": "betaVid0002"
+          },
+          {
+            "age_bucket": "d31_90",
+            "channel_id": "ch_01JW0B00000000000000000002",
+            "id": "ref_01JW0B00000000000000000010",
+            "is_short": true,
+            "published_at": "2026-09-20T09:00:00Z",
+            "score": 3.75,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/betaShort01/default.jpg",
+            "title": "Loudness in 30 seconds #shorts",
+            "views": 75000,
+            "youtube_video_id": "betaShort01"
+          },
+          {
+            "age_bucket": "d90_plus",
+            "channel_id": "ch_01JW0B00000000000000000002",
+            "id": "ref_01JW0B00000000000000000011",
+            "is_short": false,
+            "published_at": "2026-07-11T09:00:00Z",
+            "score": 1,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/betaVid0004/default.jpg",
+            "title": "Titles that get clicked",
+            "views": 20000,
+            "youtube_video_id": "betaVid0004"
+          },
+          {
+            "age_bucket": "d31_90",
+            "channel_id": "ch_01JW0B00000000000000000002",
+            "id": "ref_01JW0B00000000000000000009",
+            "is_short": false,
+            "published_at": "2026-10-01T09:00:00Z",
+            "score": 0.6,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/betaVid0003/default.jpg",
+            "title": "Sound that does not hurt",
+            "views": 12000,
+            "youtube_video_id": "betaVid0003"
+          },
+          {
+            "age_bucket": "d0_7",
+            "channel_id": "ch_01JW0B00000000000000000002",
+            "id": "ref_01JW0B00000000000000000007",
+            "is_short": false,
+            "published_at": "2026-11-12T09:00:00Z",
+            "score": 0.45,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/betaVid0001/default.jpg",
+            "title": "Beginner video editing in 10 minutes",
+            "views": 9000,
+            "youtube_video_id": "betaVid0001"
+          }
+        ]
+      },
+      "UCw0bSearchEps0000000000": {
+        "channel": {
+          "handle": "@epsilon-studio",
+          "id": "ch_01JW0B00000000000000000005",
+          "last_collected_at": "2026-11-14T08:00:00Z",
+          "registered_at": "2026-11-14T08:00:00Z",
+          "source": "owner",
+          "title": "Epsilon Studio",
+          "video_count": 2,
+          "youtube_channel_id": "UCw0bSearchEps0000000000"
+        },
+        "ref_videos": [
+          {
+            "age_bucket": "d8_30",
+            "channel_id": "ch_01JW0B00000000000000000005",
+            "id": "ref_01JW0B00000000000000000016",
+            "is_short": false,
+            "published_at": "2026-11-05T09:00:00Z",
+            "score": 1,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/epsVid00001/default.jpg",
+            "title": "A studio that edits for you",
+            "views": 31000,
+            "youtube_video_id": "epsVid00001"
+          },
+          {
+            "age_bucket": "d31_90",
+            "channel_id": "ch_01JW0B00000000000000000005",
+            "id": "ref_01JW0B00000000000000000017",
+            "is_short": false,
+            "published_at": "2026-09-28T09:00:00Z",
+            "score": 0.548,
+            "snapshot_at": "2026-11-14T08:00:00Z",
+            "thumbnail_url": "https://fake.youtube.local/thumb/epsVid00002/default.jpg",
+            "title": "Automating YouTube uploads safely",
+            "views": 17000,
+            "youtube_video_id": "epsVid00002"
+          }
+        ]
+      }
+    },
+    "channel_suggestions": [
+      {
+        "basis": "featured",
+        "basis_ref": "Alpha Edits / sec_alpha_1",
+        "created_at": "2026-11-14T08:00:00Z",
+        "id": "sug_01JW0B00000000000000000001",
+        "rank_score": 1,
+        "registered": false,
+        "title": "Gamma Motion",
+        "youtube_channel_id": "UCw0bFeatGamma0000000000"
+      },
+      {
+        "basis": "featured",
+        "basis_ref": "Alpha Edits / sec_alpha_1",
+        "created_at": "2026-11-14T08:00:00Z",
+        "id": "sug_01JW0B00000000000000000002",
+        "rank_score": 0.85,
+        "registered": false,
+        "title": "Delta Captions",
+        "youtube_channel_id": "UCw0bFeatDelta0000000000"
+      },
+      {
+        "basis": "search",
+        "basis_ref": "video editing workflow",
+        "created_at": "2026-11-14T08:00:00Z",
+        "id": "sug_01JW0B00000000000000000003",
+        "rank_score": 0.7,
+        "registered": false,
+        "title": "Epsilon Studio",
+        "youtube_channel_id": "UCw0bSearchEps0000000000"
+      }
+    ],
+    "channels": [
+      {
+        "handle": "@alpha-edits",
+        "id": "ch_01JW0B00000000000000000001",
+        "last_collected_at": "2026-11-14T08:00:00Z",
+        "registered_at": "2026-11-14T08:00:00Z",
+        "source": "owner",
+        "title": "Alpha Edits",
+        "video_count": 6,
+        "youtube_channel_id": "UCw0bRefAlpha00000000000"
+      },
+      {
+        "handle": "@beta-tutorials",
+        "id": "ch_01JW0B00000000000000000002",
+        "last_collected_at": "2026-11-14T08:00:00Z",
+        "registered_at": "2026-11-14T08:00:00Z",
+        "source": "owner",
+        "title": "Beta Tutorials",
+        "video_count": 5,
+        "youtube_channel_id": "UCw0bRefBeta000000000000"
+      }
+    ],
+    "discover": {
+      "units": {
+        "search": 100,
+        "seed": 1
+      },
+      "used_today": 0
+    },
+    "folders": [
+      {
+        "created_at": "2026-11-14T08:00:00Z",
+        "id": "fold_01JW0B00000000000000000001",
+        "items": [
+          {
+            "kind": "ref_video",
+            "ref_id": "ref_01JW0B00000000000000000005"
+          },
+          {
+            "kind": "my_video",
+            "ref_id": "mineVid0003"
+          }
+        ],
+        "name": "Hooks I like"
+      }
+    ],
+    "jobs": [
+      {
+        "created_at": "2026-11-14T07:58:00Z",
+        "error": null,
+        "finished_at": "2026-11-14T08:00:00Z",
+        "id": "job_01JW0B00000000000000000001",
+        "kind": "collect_channel",
+        "progress": 1,
+        "status": "done"
+      },
+      {
+        "created_at": "2026-11-14T07:58:00Z",
+        "error": null,
+        "finished_at": "2026-11-14T08:00:00Z",
+        "id": "job_01JW0B00000000000000000002",
+        "kind": "collect_channel",
+        "progress": 1,
+        "status": "done"
+      }
+    ],
+    "my_videos": [
+      {
+        "collected_at": "2026-11-14T08:00:00Z",
+        "ctr": 0.081,
+        "ctr_source": "api",
+        "diagnosis_stage": "topic",
+        "diagnosis_status": "diagnosed",
+        "findings": [
+          {
+            "created_at": "2026-11-14T08:00:00Z",
+            "evidence": {
+              "baseline": 40,
+              "metric": "averageViewPercentage",
+              "value": 41.5
+            },
+            "id": "find_01JW0B00000000000000000001",
+            "slot": "topic.focus",
+            "stage": "topic",
+            "value": "workflow",
+            "youtube_video_id": "mineVid0001"
+          }
+        ],
+        "impressions": 42000,
+        "published_at": "2026-10-25T09:00:00Z",
+        "retention_30s": 1,
+        "title": "Building a YouTube agent studio, part 1",
+        "video_id": "vid_01JW0B00000000000000000000",
+        "views": 3400,
+        "youtube_video_id": "mineVid0001"
+      },
+      {
+        "collected_at": "2026-11-14T08:00:00Z",
+        "ctr": 0.061,
+        "ctr_source": "api",
+        "diagnosis_stage": "ctr",
+        "diagnosis_status": "diagnosed",
+        "findings": [
+          {
+            "created_at": "2026-11-14T08:00:00Z",
+            "evidence": {
+              "baseline": 0.08,
+              "metric": "impressionsClickThroughRate",
+              "value": 0.061
+            },
+            "id": "find_01JW0B00000000000000000002",
+            "slot": "thumbnail.text_length",
+            "stage": "ctr",
+            "value": 3,
+            "youtube_video_id": "mineVid0002"
+          }
+        ],
+        "impressions": 31000,
+        "published_at": "2026-10-11T09:00:00Z",
+        "retention_30s": 0.361,
+        "title": "Why my videos lose viewers at 30 seconds",
+        "video_id": null,
+        "views": 1900,
+        "youtube_video_id": "mineVid0002"
+      },
+      {
+        "collected_at": "2026-11-14T08:00:00Z",
+        "ctr": 0.087,
+        "ctr_source": "api",
+        "diagnosis_stage": "topic",
+        "diagnosis_status": "diagnosed",
+        "findings": [
+          {
+            "created_at": "2026-11-14T08:00:00Z",
+            "evidence": {
+              "baseline": 40,
+              "metric": "averageViewPercentage",
+              "value": 44.1
+            },
+            "id": "find_01JW0B00000000000000000003",
+            "slot": "topic.focus",
+            "stage": "topic",
+            "value": "workflow",
+            "youtube_video_id": "mineVid0003"
+          }
+        ],
+        "impressions": 60000,
+        "published_at": "2026-09-27T09:00:00Z",
+        "retention_30s": 1,
+        "title": "Editing with agents: first try",
+        "video_id": null,
+        "views": 5200,
+        "youtube_video_id": "mineVid0003"
+      },
+      {
+        "collected_at": "2026-11-14T08:00:00Z",
+        "ctr": 0.09,
+        "ctr_source": "api",
+        "diagnosis_stage": null,
+        "diagnosis_status": "insufficient_data",
+        "findings": [],
+        "impressions": 640,
+        "published_at": "2026-09-30T09:00:00Z",
+        "retention_30s": 0.6,
+        "title": "60 seconds of agent editing #shorts",
+        "video_id": null,
+        "views": 8100,
+        "youtube_video_id": "mineShort01"
+      }
+    ],
+    "patterns": {
+      "generated_at": "2026-11-14T08:00:00Z",
+      "patterns": [
+        {
+          "evidence": [
+            {
+              "metric": "outlier_score",
+              "role": "outlier",
+              "url": "https://www.youtube.com/watch?v=alphaVid004",
+              "value": 2.5,
+              "youtube_video_id": "alphaVid004"
+            },
+            {
+              "metric": "outlier_score",
+              "role": "outlier",
+              "url": "https://www.youtube.com/watch?v=betaVid0002",
+              "value": 7.5,
+              "youtube_video_id": "betaVid0002"
+            }
+          ],
+          "evidence_video_ids": [
+            "ref_01JW0B00000000000000000005",
+            "ref_01JW0B00000000000000000008"
+          ],
+          "id": "pat_01JW0B00000000000000000001",
+          "kind": "title",
+          "summary": "Outlier titles promise a concrete result with a number (\"100 videos\", \"10 minutes\")."
+        },
+        {
+          "evidence": [
+            {
+              "metric": "hook_length_s",
+              "role": "outlier",
+              "url": "https://www.youtube.com/watch?v=alphaVid004",
+              "value": 5,
+              "youtube_video_id": "alphaVid004"
+            },
+            {
+              "metric": "hook_length_s",
+              "role": "outlier",
+              "url": "https://www.youtube.com/watch?v=alphaVid001",
+              "value": 5,
+              "youtube_video_id": "alphaVid001"
+            }
+          ],
+          "evidence_video_ids": [
+            "ref_01JW0B00000000000000000005",
+            "ref_01JW0B00000000000000000001"
+          ],
+          "id": "pat_01JW0B00000000000000000003",
+          "kind": "hook",
+          "summary": "The first 5 seconds show the finished result before explaining how."
+        }
+      ]
+    },
+    "style_suggestions": [
+      {
+        "created_at": "2026-11-14T08:00:00Z",
+        "evidence": [
+          {
+            "metric": "speech_rate_wpm",
+            "role": "outlier",
+            "url": "https://www.youtube.com/watch?v=alphaVid004",
+            "value": 165,
+            "youtube_video_id": "alphaVid004"
+          }
+        ],
+        "evidence_video_ids": [
+          "ref_01JW0B00000000000000000005"
+        ],
+        "id": "sty_01JW0B00000000000000000001",
+        "kind": "speech_rate",
+        "rationale": "Words per minute on the top reference videos.",
+        "value": 165
+      },
+      {
+        "created_at": "2026-11-14T08:00:00Z",
+        "evidence": [
+          {
+            "metric": "hook_length_s",
+            "role": "outlier",
+            "url": "https://www.youtube.com/watch?v=alphaVid004",
+            "value": 6,
+            "youtube_video_id": "alphaVid004"
+          },
+          {
+            "metric": "hook_length_s",
+            "role": "outlier",
+            "url": "https://www.youtube.com/watch?v=alphaVid001",
+            "value": 6,
+            "youtube_video_id": "alphaVid001"
+          }
+        ],
+        "evidence_video_ids": [
+          "ref_01JW0B00000000000000000005",
+          "ref_01JW0B00000000000000000001"
+        ],
+        "id": "sty_01JW0B00000000000000000002",
+        "kind": "hook_length",
+        "rationale": "Outliers state the payoff within 6 s.",
+        "value": 6000
+      },
+      {
+        "created_at": "2026-11-14T08:00:00Z",
+        "evidence": [
+          {
+            "metric": "caption_density",
+            "role": "outlier",
+            "url": "https://www.youtube.com/watch?v=betaVid0002",
+            "value": 2.4,
+            "youtube_video_id": "betaVid0002"
+          }
+        ],
+        "evidence_video_ids": [
+          "ref_01JW0B00000000000000000008"
+        ],
+        "id": "sty_01JW0B00000000000000000003",
+        "kind": "caption_density",
+        "rationale": "Words per caption second on Beta's best video.",
+        "value": 2.4
+      }
+    ],
+    "topic_suggestions": [
+      {
+        "created_at": "2026-11-14T08:00:00Z",
+        "ctr": {
+          "available": false,
+          "note": "Reference video CTR is unavailable; these suggestions use outlier scores."
+        },
+        "evidence": [
+          {
+            "metric": "outlier_score",
+            "role": "outlier",
+            "url": "https://www.youtube.com/watch?v=alphaVid004",
+            "value": 2.5,
+            "youtube_video_id": "alphaVid004"
+          }
+        ],
+        "evidence_video_ids": [
+          "ref_01JW0B00000000000000000005"
+        ],
+        "id": "top_01JW0B00000000000000000001",
+        "rationale": "Failure-story titles are Alpha's top outliers; your workflow videos keep viewers past 30 s.",
+        "topic": "What broke when agents edited 10 of my videos"
+      },
+      {
+        "created_at": "2026-11-14T08:00:00Z",
+        "ctr": {
+          "available": false,
+          "note": "Reference video CTR is unavailable; these suggestions use outlier scores."
+        },
+        "evidence": [
+          {
+            "metric": "outlier_score",
+            "role": "outlier",
+            "url": "https://www.youtube.com/watch?v=alphaVid001",
+            "value": 1,
+            "youtube_video_id": "alphaVid001"
+          },
+          {
+            "metric": "outlier_score",
+            "role": "outlier",
+            "url": "https://www.youtube.com/watch?v=betaShort01",
+            "value": 3.75,
+            "youtube_video_id": "betaShort01"
+          }
+        ],
+        "evidence_video_ids": [
+          "ref_01JW0B00000000000000000001",
+          "ref_01JW0B00000000000000000010"
+        ],
+        "id": "top_01JW0B00000000000000000002",
+        "rationale": "Caption videos score above median on both reference channels.",
+        "topic": "Captions people actually read: my 3 styles tested"
+      }
+    ]
+  },
+  "now": "2026-11-14T10:30:00Z",
+  "orders": [
+    {
+      "calls": 15,
+      "card": null,
+      "created_at": "2026-11-14T09:00:00Z",
+      "id": "ord_01JW0B00000000000000000001",
+      "kind": "initial",
+      "note": null,
+      "segments": null,
+      "status": "active",
+      "video_id": "vid_01JW0B00000000000000000000"
+    },
+    {
+      "calls": 13,
+      "card": null,
+      "created_at": "2026-11-14T09:05:00Z",
+      "id": "ord_01JW0B00000000000000000002",
+      "kind": "initial",
+      "note": null,
+      "segments": null,
+      "status": "active",
+      "video_id": "vid_01JW0B00000000000000000001"
+    },
+    {
+      "calls": 15,
+      "card": null,
+      "created_at": "2026-11-14T09:08:00Z",
+      "id": "ord_01JW0B00000000000000000003",
+      "kind": "initial",
+      "note": null,
+      "segments": null,
+      "status": "active",
+      "video_id": "vid_01JW0B00000000000000000002"
+    }
+  ],
+  "owner_edits": [
+    {
+      "created_at": "2026-11-14T09:20:00Z",
+      "id": "oe_01JW0B00000000000000000001",
+      "kind": "restore",
+      "note": "keep this pause, it is a beat",
+      "order_id": "ord_01JW0B00000000000000000002",
+      "target_id": "rm_2",
+      "video_id": "vid_01JW0B00000000000000000001"
+    }
+  ],
+  "schema": "fake-server-world/1",
+  "selections": {
+    "vid_01JW0B00000000000000000000": [
+      {
+        "slot": "captions.style",
+        "value": "cs_clean"
+      },
+      {
+        "slot": "motion.seg.1",
+        "value": "mc_1_g0a"
+      },
+      {
+        "slot": "motion.seg.2",
+        "value": "mc_2_g0b"
+      },
+      {
+        "slot": "motion.seg.3",
+        "value": null
+      },
+      {
+        "slot": "thumbnail.pick",
+        "value": "th_a"
+      },
+      {
+        "slot": "meta.title",
+        "value": "title_1"
+      }
+    ],
+    "vid_01JW0B00000000000000000001": [
+      {
+        "slot": "captions.style",
+        "value": "cs_clean"
+      },
+      {
+        "slot": "motion.seg.1",
+        "value": "mc_1_g0a"
+      },
+      {
+        "slot": "motion.seg.2",
+        "value": "mc_2_g0b"
+      },
+      {
+        "slot": "motion.seg.3",
+        "value": null
+      }
+    ],
+    "vid_01JW0B00000000000000000002": [
+      {
+        "slot": "captions.style",
+        "value": "cs_clean"
+      },
+      {
+        "slot": "motion.seg.1",
+        "value": "mc_1_g0a"
+      },
+      {
+        "slot": "motion.seg.2",
+        "value": "mc_2_g0b"
+      },
+      {
+        "slot": "motion.seg.3",
+        "value": null
+      },
+      {
+        "slot": "thumbnail.pick",
+        "value": "th_a"
+      },
+      {
+        "slot": "meta.title",
+        "value": "title_1"
+      }
+    ]
+  },
+  "settings": {
+    "budget": {
+      "order_alarm_calls": 30,
+      "order_cap_calls": 60,
+      "video_alarm_calls": 100
+    },
+    "concurrency_per_video": 3,
+    "data_root": "~/StudioData",
+    "default_order_settings": {
+      "bgm": null,
+      "denoise_strength": "low",
+      "loudness_target_lufs": -14
+    },
+    "diagnosis_baselines": {
+      "ctr": 0.05,
+      "retention_30s": 0.5
+    },
+    "discover_daily_quota_units": 1000,
+    "draft_gate_timeout_ms": 7200000,
+    "insight": {
+      "diagnosis": {
+        "min_impressions": 1000,
+        "wait_hours": 72
+      },
+      "discover": {
+        "enrich_max": 10,
+        "queries_per_run": 3
+      },
+      "outlier": {
+        "bucket_bounds_days": [
+          7,
+          30,
+          90,
+          365
+        ],
+        "min_bucket_size": 5,
+        "sample_size": 60,
+        "shorts_max_duration_ms": 180000,
+        "threshold": 3
+      }
+    },
+    "rate_limit_wait_cap_ms": 21600000,
+    "shorts_count": 3,
+    "transcribe_language": "ko",
+    "verify_adapter": "fake",
+    "work_adapter": "fake",
+    "wrapup_note_path": null
+  },
+  "videos": [
+    {
+      "approval_gate": "locked",
+      "calls": {
+        "order": 15,
+        "video": 15
+      },
+      "created_at": "2026-11-14T09:00:00Z",
+      "current_order_id": "ord_01JW0B00000000000000000001",
+      "draft_gate": {
+        "deadline_at": "2026-11-14T11:30:00Z",
+        "opened_at": "2026-11-14T09:40:00Z",
+        "opened_by": "owner",
+        "remaining_ms": null,
+        "started_at": "2026-11-14T09:30:00Z",
+        "state": "open",
+        "timeout_ms": 7200000
+      },
+      "id": "vid_01JW0B00000000000000000000",
+      "source": {
+        "path": "media/fixture-60s.mp4",
+        "sha256": "d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3"
+      },
+      "status": "awaiting_approval",
+      "title": "One recording to a finished video",
+      "transcribe_language": "ko"
+    },
+    {
+      "approval_gate": "waiting",
+      "calls": {
+        "order": 13,
+        "video": 13
+      },
+      "created_at": "2026-11-14T09:05:00Z",
+      "current_order_id": "ord_01JW0B00000000000000000002",
+      "draft_gate": {
+        "deadline_at": "2026-11-14T11:35:00Z",
+        "opened_at": null,
+        "opened_by": null,
+        "remaining_ms": 7200000,
+        "started_at": "2026-11-14T09:35:00Z",
+        "state": "counting",
+        "timeout_ms": 7200000
+      },
+      "id": "vid_01JW0B00000000000000000001",
+      "source": {
+        "path": "media/fixture-60s.mp4",
+        "sha256": "d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3"
+      },
+      "status": "awaiting_draft",
+      "title": null,
+      "transcribe_language": "ko"
+    },
+    {
+      "approval_gate": "locked",
+      "calls": {
+        "order": 15,
+        "video": 15
+      },
+      "created_at": "2026-11-14T09:08:00Z",
+      "current_order_id": "ord_01JW0B00000000000000000003",
+      "draft_gate": {
+        "deadline_at": "2026-11-14T11:30:00Z",
+        "opened_at": "2026-11-14T09:40:00Z",
+        "opened_by": "owner",
+        "remaining_ms": null,
+        "started_at": "2026-11-14T09:30:00Z",
+        "state": "open",
+        "timeout_ms": 7200000
+      },
+      "id": "vid_01JW0B00000000000000000002",
+      "source": {
+        "path": "media/fixture-60s.mp4",
+        "sha256": "d792fe11b480294cb11034bbfcf8e6e49573ff24e345f861dbd2f6c0cd052ca3"
+      },
+      "status": "awaiting_approval",
+      "title": "One recording to a finished video (loud master)",
+      "transcribe_language": "ko"
+    }
+  ]
+}

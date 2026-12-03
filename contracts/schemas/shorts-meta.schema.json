@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/shorts-meta.schema.json",
+  "title": "ShortsMetaFile",
+  "description": "shorts-meta/1 (change 006): the role file of shorts.meta, the listing of each short. WS5a joins it with shorts-files/1 by window_id into bundle-digest-input/1 shorts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "shorts"],
+  "properties": {
+    "schema": { "const": "shorts-meta/1" },
+    "shorts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["window_id", "title", "description", "tags"],
+        "properties": {
+          "window_id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "description": { "type": "string", "maxLength": 5000 },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "output": {
+    "findings": [
+      {
+        "at_ms": 12000,
+        "detail": "A bystander's face is recognisable behind the presenter.",
+        "role": "proxy",
+        "rule": "privacy.face"
+      },
+      {
+        "at_ms": 13000,
+        "detail": "The same bystander is still in frame.",
+        "role": "proxy",
+        "rule": "privacy.face"
+      },
+      {
+        "at_ms": null,
+        "detail": "The background track sounds like a commercial song that Content ID would claim.",
+        "role": "proxy",
+        "rule": "policy.music_claim"
+      },
+      {
+        "at_ms": 30000,
+        "detail": "A licence plate is readable at 00:30.",
+        "role": "proxy",
+        "rule": "privacy.plate"
+      }
+    ],
+    "rows": [],
+    "summary": "The bystander and the music are as before; a licence plate is readable at 00:30."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

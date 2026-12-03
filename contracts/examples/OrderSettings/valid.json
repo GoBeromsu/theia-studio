@@ -1,0 +1,5 @@
+{
+  "loudness_target_lufs": -14,
+  "denoise_strength": "low",
+  "bgm": null
+}

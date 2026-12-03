@@ -1,0 +1,8 @@
+.ed-motion-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ed-motion{position:absolute;inset:0}
+.ed-motion-rule{position:absolute;display:block}
+.ed-motion-text{position:absolute;white-space:pre;box-sizing:border-box;font-family:"Apple SD Gothic Neo","Noto Sans CJK KR","Arial Unicode MS","Noto Sans CJK JP",sans-serif;font-weight:400;paint-order:stroke fill;letter-spacing:0;font-kerning:normal;word-break:keep-all}
+.ed-motion-preview{position:relative;container-type:inline-size;overflow:hidden;pointer-events:none}
+
+.ed-motion-card,.ed-motion-tile,.ed-motion-glyph{display:block;pointer-events:none}
+.ed-motion-term-def,.ed-motion-term-ko{font-weight:400}

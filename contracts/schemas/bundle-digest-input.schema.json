@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/bundle-digest-input.schema.json",
+  "title": "BundleDigestInput",
+  "description": "C6 bundle-digest-input/1: everything the approval digest covers. digest = sha256 of this object in C1 canonical serialization (sorted keys, integer ms, LF). Any change revokes the approval and the owner must approve again (PublishGuard.requireApproved compares digests).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "video_id", "final_video_sha256", "title", "description", "tags", "thumbnails", "translated_thumbnails", "localizations", "caption_tracks", "shorts", "studio_plan"],
+  "properties": {
+    "schema": { "const": "bundle-digest-input/1" },
+    "video_id": { "$ref": "common.schema.json#/$defs/VideoId" },
+    "final_video_sha256": { "$ref": "common.schema.json#/$defs/Sha256" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "description": { "type": "string", "maxLength": 5000 },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "thumbnails": {
+      "description": "A/B/C thumbnails; A is the primary set through thumbnails.set, B/C go to Studio test and compare.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["a", "b", "c"],
+      "properties": {
+        "a": { "$ref": "common.schema.json#/$defs/Sha256" },
+        "b": { "anyOf": [{ "$ref": "common.schema.json#/$defs/Sha256" }, { "type": "null" }] },
+        "c": { "anyOf": [{ "$ref": "common.schema.json#/$defs/Sha256" }, { "type": "null" }] }
+      }
+    },
+    "translated_thumbnails": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/LangFile" }
+    },
+    "localizations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Localization" }
+    },
+    "caption_tracks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/CaptionTrackDigest" }
+    },
+    "shorts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ShortDigest" }
+    },
+    "studio_plan": { "$ref": "#/$defs/StudioPlan" }
+  },
+  "$defs": {
+    "LangFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "sha256"],
+      "properties": {
+        "language": { "$ref": "common.schema.json#/$defs/LanguageTag" },
+        "sha256": { "$ref": "common.schema.json#/$defs/Sha256" }
+      }
+    },
+    "Localization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "title", "description"],
+      "properties": {
+        "language": { "$ref": "common.schema.json#/$defs/LanguageTag" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 5000 }
+      }
+    },
+    "CaptionTrackDigest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "name", "sha256"],
+      "properties": {
+        "language": { "$ref": "common.schema.json#/$defs/LanguageTag" },
+        "name": { "type": "string" },
+        "sha256": { "$ref": "common.schema.json#/$defs/Sha256" }
+      }
+    },
+    "ShortDigest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file_sha256", "title", "description", "tags"],
+      "properties": {
+        "file_sha256": { "$ref": "common.schema.json#/$defs/Sha256" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "StudioPlan": {
+      "description": "Studio-only actions run after approval with an ApprovalToken (C12).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["end_screen", "pinned_comment", "related_video"],
+      "properties": {
+        "end_screen": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "target"],
+            "properties": {
+              "kind": { "type": "string", "enum": ["video", "playlist", "subscribe", "best_for_viewer"] },
+              "target": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "pinned_comment": { "type": ["string", "null"] },
+        "related_video": { "anyOf": [{ "$ref": "common.schema.json#/$defs/YouTubeVideoId" }, { "type": "null" }] }
+      }
+    }
+  }
+}

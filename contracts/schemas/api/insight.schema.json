@@ -1,0 +1,329 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/api/insight.schema.json",
+  "title": "ApiInsight",
+  "description": "C7 REST bodies for /insight/* routes owned by WS7a (packages/insight/routes): reference channels and outliers, patterns, my-video stats and diagnosis, topic and style suggestions, channel discovery, folders, jobs. Container only.",
+  "$defs": {
+    "EvidenceLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["youtube_video_id", "url", "role", "metric", "value"],
+      "properties": {
+        "youtube_video_id": { "$ref": "../common.schema.json#/$defs/YouTubeVideoId" },
+        "url": { "type": "string", "format": "uri" },
+        "role": { "type": "string", "enum": ["outlier", "reference", "mine"] },
+        "metric": { "type": "string", "enum": ["outlier_score", "views", "ctr", "title_length", "hook_length_s", "title_term_at_s", "question_at_s", "speech_rate_wpm", "caption_density"] },
+        "value": { "type": "number" },
+        "baseline": { "type": "number" },
+        "source": { "type": "string", "enum": ["api", "manual"] }
+      }
+    },
+    "InsightJobKind": {
+      "type": "string",
+      "enum": ["collect_channel", "discover", "analytics", "diagnose", "patterns", "suggest"]
+    },
+    "InsightJobStatus": {
+      "type": "string",
+      "enum": ["queued", "running", "done", "failed"]
+    },
+    "InsightJob": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "status", "progress", "created_at", "finished_at", "error"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "kind": { "$ref": "#/$defs/InsightJobKind" },
+        "status": { "$ref": "#/$defs/InsightJobStatus" },
+        "progress": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "created_at": { "$ref": "../common.schema.json#/$defs/Timestamp" },
+        "finished_at": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/Timestamp" }, { "type": "null" }] },
+        "error": { "type": ["string", "null"] }
+      }
+    },
+    "InsightChannel": {
+      "description": "A registered reference channel (C4 channels).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "youtube_channel_id", "title", "handle", "source", "registered_at", "last_collected_at", "video_count"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "youtube_channel_id": { "$ref": "../common.schema.json#/$defs/YouTubeChannelId" },
+        "title": { "type": "string" },
+        "handle": { "type": ["string", "null"] },
+        "source": { "type": "string", "enum": ["owner", "discovery"] },
+        "registered_at": { "$ref": "../common.schema.json#/$defs/Timestamp" },
+        "last_collected_at": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/Timestamp" }, { "type": "null" }] },
+        "video_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ChannelRegister": {
+      "description": "POST /insight/channels: channel URL, @handle or UC id. Collection starts at once (first result within 60 s, AC11).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel"],
+      "properties": { "channel": { "type": "string", "minLength": 1 } }
+    },
+    "ChannelRegistered": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel", "job"],
+      "properties": {
+        "channel": { "$ref": "#/$defs/InsightChannel" },
+        "job": { "$ref": "#/$defs/InsightJob" }
+      }
+    },
+    "InsightChannelList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channels"],
+      "properties": { "channels": { "type": "array", "items": { "$ref": "#/$defs/InsightChannel" } } }
+    },
+    "RefVideo": {
+      "description": "A reference video with its outlier score: views relative to the channel's median in the same age bucket (C4 ref_videos).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "channel_id", "youtube_video_id", "title", "published_at", "thumbnail_url", "views", "age_bucket", "score", "is_short", "snapshot_at"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "channel_id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "youtube_video_id": { "$ref": "../common.schema.json#/$defs/YouTubeVideoId" },
+        "title": { "type": "string" },
+        "published_at": { "$ref": "../common.schema.json#/$defs/Timestamp" },
+        "thumbnail_url": { "type": "string" },
+        "views": { "type": "integer", "minimum": 0 },
+        "age_bucket": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "score": { "type": "number", "minimum": 0 },
+        "is_short": { "type": "boolean" },
+        "snapshot_at": { "$ref": "../common.schema.json#/$defs/Timestamp" }
+      }
+    },
+    "RefVideoList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["videos"],
+      "properties": { "videos": { "type": "array", "items": { "$ref": "#/$defs/RefVideo" } } }
+    },
+    "Pattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "summary", "evidence_video_ids", "evidence"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "kind": { "type": "string", "enum": ["title", "hook"] },
+        "summary": { "type": "string" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/EvidenceLink" } },
+        "evidence_video_ids": { "type": "array", "items": { "$ref": "../common.schema.json#/$defs/EntityId" } }
+      }
+    },
+    "PatternList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["generated_at", "patterns"],
+      "properties": {
+        "generated_at": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/Timestamp" }, { "type": "null" }] },
+        "patterns": { "type": "array", "items": { "$ref": "#/$defs/Pattern" } }
+      }
+    },
+    "DiagnosisFinding": {
+      "description": "A diagnosis_findings row (WS7a): next-video default proposal. Stage order: ctr -> retention_30s -> topic.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "youtube_video_id", "stage", "slot", "value", "evidence", "created_at"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "youtube_video_id": { "$ref": "../common.schema.json#/$defs/YouTubeVideoId" },
+        "stage": { "type": "string", "enum": ["ctr", "retention_30s", "topic"] },
+        "slot": { "$ref": "../common.schema.json#/$defs/DefaultKey" },
+        "value": { "$ref": "../common.schema.json#/$defs/JsonValue" },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["metric", "value", "baseline"],
+          "properties": {
+            "metric": { "type": "string" },
+            "value": { "type": "number" },
+            "baseline": { "type": ["number", "null"] }
+          }
+        },
+        "created_at": { "$ref": "../common.schema.json#/$defs/Timestamp" }
+      }
+    },
+    "MyVideoStats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["video_id", "youtube_video_id", "title", "published_at", "impressions", "ctr", "ctr_source", "views", "retention_30s", "collected_at", "diagnosis_status", "diagnosis_stage", "findings"],
+      "properties": {
+        "video_id": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/VideoId" }, { "type": "null" }] },
+        "youtube_video_id": { "$ref": "../common.schema.json#/$defs/YouTubeVideoId" },
+        "title": { "type": "string" },
+        "published_at": { "$ref": "../common.schema.json#/$defs/Timestamp" },
+        "impressions": { "type": ["integer", "null"], "minimum": 0 },
+        "ctr": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "ctr_source": {
+          "description": "Where impressions and ctr came from: the Analytics API, the owner's manual input (PUT .../manual-ctr, AC13), or nowhere yet.",
+          "type": ["string", "null"],
+          "enum": ["api", "manual", null]
+        },
+        "views": { "type": "integer", "minimum": 0 },
+        "retention_30s": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "collected_at": { "$ref": "../common.schema.json#/$defs/Timestamp" },
+        "diagnosis_status": {
+          "description": "Why there is or is not a diagnosis (AC13, change 009): waiting = younger than insight.diagnosis.wait_hours; manual_input = no impressions/CTR from the API, the screen asks for them; insufficient_data = fewer impressions than insight.diagnosis.min_impressions; diagnosed = findings were written.",
+          "type": "string",
+          "enum": ["waiting", "manual_input", "insufficient_data", "diagnosed"]
+        },
+        "diagnosis_stage": {
+          "description": "The stage the diagnosis stopped at (ctr -> retention_30s -> topic), null unless diagnosed.",
+          "type": ["string", "null"],
+          "enum": ["ctr", "retention_30s", "topic", null]
+        },
+        "findings": { "type": "array", "items": { "$ref": "#/$defs/DiagnosisFinding" } }
+      }
+    },
+    "ManualCtr": {
+      "description": "PUT /insight/my-videos/:youtube_video_id/manual-ctr (AC13, change 010): the owner's CTR, and optionally impressions, read off YouTube Studio when the Analytics API cannot return them (S5). The diagnosis runs again with them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ctr"],
+      "properties": {
+        "ctr": { "type": "number", "minimum": 0, "maximum": 1 },
+        "impressions": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "MyVideoList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["videos"],
+      "properties": { "videos": { "type": "array", "items": { "$ref": "#/$defs/MyVideoStats" } } }
+    },
+    "TopicSuggestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "topic", "rationale", "evidence_video_ids", "created_at", "evidence", "ctr"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "topic": { "type": "string" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/EvidenceLink" } },
+        "ctr": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["available", "note"],
+          "properties": { "available": { "type": "boolean" }, "note": { "type": "string" } }
+        },
+        "rationale": { "type": "string" },
+        "evidence_video_ids": { "type": "array", "items": { "$ref": "../common.schema.json#/$defs/EntityId" } },
+        "created_at": { "$ref": "../common.schema.json#/$defs/Timestamp" }
+      }
+    },
+    "TopicSuggestionList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suggestions"],
+      "properties": { "suggestions": { "type": "array", "items": { "$ref": "#/$defs/TopicSuggestion" } } }
+    },
+    "StyleSuggestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "value", "rationale", "evidence_video_ids", "created_at", "evidence"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "kind": { "type": "string", "enum": ["speech_rate", "hook_length", "caption_density"] },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/EvidenceLink" } },
+        "value": { "type": "number" },
+        "rationale": { "type": "string" },
+        "evidence_video_ids": { "type": "array", "items": { "$ref": "../common.schema.json#/$defs/EntityId" } },
+        "created_at": { "$ref": "../common.schema.json#/$defs/Timestamp" }
+      }
+    },
+    "StyleSuggestionList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suggestions"],
+      "properties": { "suggestions": { "type": "array", "items": { "$ref": "#/$defs/StyleSuggestion" } } }
+    },
+    "ChannelSuggestion": {
+      "description": "A channel_suggestions row: discovery candidate with its basis (featured channels of a reference channel, or a search query).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "youtube_channel_id", "title", "basis", "basis_ref", "rank_score", "registered", "created_at"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "youtube_channel_id": { "$ref": "../common.schema.json#/$defs/YouTubeChannelId" },
+        "title": { "type": "string" },
+        "basis": { "type": "string", "enum": ["featured", "search"] },
+        "basis_ref": { "description": "Reference channel id (featured) or search query (search).", "type": "string" },
+        "rank_score": { "type": "number" },
+        "registered": { "type": "boolean" },
+        "created_at": { "$ref": "../common.schema.json#/$defs/Timestamp" }
+      }
+    },
+    "ChannelSuggestionList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suggestions"],
+      "properties": { "suggestions": { "type": "array", "items": { "$ref": "#/$defs/ChannelSuggestion" } } }
+    },
+    "DiscoverRequest": {
+      "description": "POST /insight/discover. dry_run=true only returns the quota preview; search.list runs only after an owner action with dry_run=false, within the daily cap (409 when over).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dry_run"],
+      "properties": {
+        "query": { "type": "string", "minLength": 1 },
+        "seed_channel_ids": { "type": "array", "items": { "$ref": "../common.schema.json#/$defs/EntityId" } },
+        "dry_run": { "type": "boolean" }
+      }
+    },
+    "DiscoverResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quota", "job"],
+      "properties": {
+        "quota": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Cost preview (AC30). The cap Settings.discover_daily_quota_units counts quota units.",
+          "required": ["estimated_units", "estimated_search_calls", "remaining_today"],
+          "properties": {
+            "estimated_units": { "description": "Upper bound of the quota units this run books with purpose discover (shared-pool units plus search.list calls).", "type": "integer", "minimum": 0 },
+            "estimated_search_calls": { "description": "search.list(type=channel) calls this run makes (S5: own 100 calls/day bucket).", "type": "integer", "minimum": 0 },
+            "remaining_today": { "description": "discover_daily_quota_units minus the discover units already booked today (Pacific day).", "type": "integer", "minimum": 0 }
+          }
+        },
+        "job": { "anyOf": [{ "$ref": "#/$defs/InsightJob" }, { "type": "null" }] }
+      }
+    },
+    "FolderItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "ref_id"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["ref_video", "channel", "my_video"] },
+        "ref_id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "Folder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "items", "created_at"],
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/EntityId" },
+        "name": { "type": "string", "minLength": 1 },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/FolderItem" } },
+        "created_at": { "$ref": "../common.schema.json#/$defs/Timestamp" }
+      }
+    },
+    "FolderCreate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": { "name": { "type": "string", "minLength": 1 } }
+    },
+    "FolderList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["folders"],
+      "properties": { "folders": { "type": "array", "items": { "$ref": "#/$defs/Folder" } } }
+    }
+  }
+}

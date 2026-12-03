@@ -1,0 +1,54 @@
+{
+  "version": "3",
+  "templateFile": "in.mp4",
+  "timebase": "30/1",
+  "background": "#000000",
+  "resolution": [
+    64,
+    64
+  ],
+  "samplerate": 48000,
+  "layout": "mono",
+  "langs": [
+    "und",
+    "und"
+  ],
+  "c": [],
+  "v": [
+    [
+      {
+        "src": "in.mp4",
+        "start": 0,
+        "dur": 66,
+        "offset": 0,
+        "stream": 0
+      },
+      {
+        "src": "in.mp4",
+        "start": 66,
+        "dur": 66,
+        "offset": 114,
+        "stream": 0
+      }
+    ]
+  ],
+  "a": [
+    [
+      {
+        "src": "in.mp4",
+        "start": 0,
+        "dur": 66,
+        "offset": 0,
+        "stream": 0
+      },
+      {
+        "src": "in.mp4",
+        "start": 66,
+        "dur": 66,
+        "offset": 114,
+        "stream": 0
+      }
+    ]
+  ],
+  "sidecar": []
+}

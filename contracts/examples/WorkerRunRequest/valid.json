@@ -1,0 +1,14 @@
+{
+  "prompt": "Cut the recording.",
+  "briefPath": "~/StudioData/videos/v1/cards/cut/brief.md",
+  "cwd": "~/StudioData/videos/v1/cards/cut",
+  "outputSchema": { "type": "object", "additionalProperties": false, "required": [], "properties": {} },
+  "sandbox": {
+    "network": "none",
+    "shell": false,
+    "writeRoot": "~/StudioData/videos/v1/cards/cut",
+    "readRoots": ["~/StudioData/videos/v1/source"],
+    "denyRead": ["~/Library/Keychains", "~/.codex", "~/.claude", "~/.ssh", "~/.aws", "~/.config/gcloud", "~/.config/gh", "~/.netrc", "~/.docker/config.json", "/Library/Keychains", "~/StudioData/secrets", "~/StudioData/chrome-profile"]
+  },
+  "timeoutMs": 600000
+}

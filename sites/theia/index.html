@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>Theia — 내 Mac에서 끝내는 영상 편집실</title>
+<meta name="description" content="Theia는 내 Mac에서만 도는 영상 편집실입니다. 편집 도구 36종을 화면, CLI, MCP가 함께 쓰고, 업로드와 공개는 내가 확인합니다.">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main" data-en="Skip to content">본문으로 건너뛰기</a>
+<header class="top">
+  <a class="brand" href="#main"><img src="assets/mark.svg" alt="" width="26" height="26">Theia</a>
+  <div class="top-r">
+    <a class="toplink" href="#run" data-en="How to run">실행 방법</a>
+    <button class="lang" id="lang" type="button" aria-label="Switch to English" lang="en">EN</button>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <h1 data-en="The video editing room<br>that lives on your Mac">내 Mac에서 끝내는<br>영상 편집실</h1>
+  <p class="sub" data-en="Edit with your agent. Publish by your own hand.">편집은 에이전트와 함께, 공개는 내 손으로.</p>
+  <div class="ctas">
+    <a class="btn primary" href="https://github.com/GoBeromsu/theia-studio" rel="noopener noreferrer">
+      <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.77-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+      <span data-en="View on GitHub">GitHub에서 보기</span></a>
+    <a class="btn line" href="#run" data-en="How to run">실행 방법</a>
+  </div>
+  <figure class="shot hero-shot">
+    <picture>
+      <source type="image/avif" srcset="assets/shots/workbench-1440.avif 1440w, assets/shots/workbench.avif 2880w" sizes="(max-width:1240px) 94vw, 1180px">
+      <source type="image/webp" srcset="assets/shots/workbench-1440.webp 1440w, assets/shots/workbench.webp 2880w" sizes="(max-width:1240px) 94vw, 1180px">
+      <img src="assets/shots/workbench-1440.webp" width="2880" height="1800" fetchpriority="high" decoding="async"
+        alt="Theia 편집기 전체 화면: 모니터와 타임라인 사이에 요청 작성기가 열려 있고, 컷과 자막 담당이 배정되어 있습니다"
+        data-en-alt="The full Theia editor with the prompt composer open between the monitor and the timeline, cut and captions assigned">
+    </picture>
+    <figcaption data-en="The real editor, running the built-in example project.">실제 편집기 화면. 내장 예제 프로젝트입니다.</figcaption>
+  </figure>
+</section>
+
+<section class="stats" aria-label="사실" data-en-aria="Facts">
+  <div class="stat"><b data-en="Your Mac">내 Mac</b><span data-en="Loopback only. Nothing in the cloud.">루프백에서만 돕니다. 클라우드 없음.</span></div>
+  <div class="stat"><b>36</b><span data-en="Editing tools shared by UI, CLI and MCP">화면, CLI, MCP가 함께 쓰는 편집 도구</span></div>
+  <div class="stat"><b data-en="32-band">32밴드</b><span data-en="Master EQ, same filter in preview and export">마스터 EQ. 미리듣기와 내보내기가 같은 필터</span></div>
+  <div class="stat"><b>5×</b><span data-en="Or more: cached re-export, as the repo's own test requires">이상 빠른 캐시 재내보내기. 저장소 자체 테스트가 요구하는 값</span></div>
+</section>
+
+<section class="look" aria-labelledby="look-h">
+  <h2 id="look-h" data-en="Everything you cut,<br>in plain sight.">자르는 것은 전부<br>눈앞에 둡니다.</h2>
+  <div class="look-grid">
+    <figure class="card wide">
+      <div class="card-t"><h3 data-en="Timeline">타임라인</h3><p data-en="Graphics, captions, picture and waveform, one lane each.">그래픽, 자막, 영상, 파형이 각자 한 줄씩.</p></div>
+      <picture>
+        <source type="image/avif" srcset="assets/shots/timeline-1440.avif 1440w, assets/shots/timeline.avif 2880w" sizes="(max-width:1240px) 90vw, 1130px">
+        <source type="image/webp" srcset="assets/shots/timeline-1440.webp 1440w, assets/shots/timeline.webp 2880w" sizes="(max-width:1240px) 90vw, 1130px">
+        <img src="assets/shots/timeline-1440.webp" width="2880" height="494" loading="lazy" decoding="async"
+          alt="그래픽 줄, 자막 줄, 영상 클립 세 개, 오디오 파형이 있는 타임라인"
+          data-en-alt="Timeline with a graphics lane, a caption lane, three video clips and an audio waveform">
+      </picture>
+    </figure>
+    <figure class="card wide">
+      <div class="card-t"><h3 data-en="Connections">연결</h3><p data-en="Uses the CLIs you already signed in to. Theia never logs in for you.">이미 로그인한 CLI를 그대로 씁니다. Theia는 대신 로그인하지 않습니다.</p></div>
+      <picture>
+        <source type="image/avif" srcset="assets/shots/connections.avif">
+        <img src="assets/shots/connections.webp" width="1440" height="712" loading="lazy" decoding="async"
+          alt="설정의 연결 목록: 연결됨, 로그인 필요, 차단됨 상태가 줄마다 표시됩니다"
+          data-en-alt="The Connections list in Settings: each row shows connected, login needed or blocked">
+      </picture>
+    </figure>
+    <figure class="card split">
+      <div class="card-t"><h3 data-en="Master strip">마스터 출력</h3><p data-en="A 32-band graphic EQ, a limiter and a loudness target.">32밴드 그래픽 EQ, 리미터, 음량 목표.</p></div>
+      <picture>
+        <source type="image/avif" srcset="assets/shots/master.avif">
+        <img src="assets/shots/master.webp" width="512" height="1071" loading="lazy" decoding="async"
+          alt="32밴드 그래픽 EQ와 리미터, 음량 목표가 있는 마스터 출력 패널"
+          data-en-alt="Master output panel with a 32-band graphic EQ, limiter and loudness target">
+      </picture>
+    </figure>
+    <figure class="card split">
+      <div class="card-t"><h3 data-en="Thumbnails">썸네일</h3><p data-en="Three candidates from your cut. Made here, not uploaded.">편집본에서 후보 세 장. 여기서 만들고, 올리지 않습니다.</p></div>
+      <picture>
+        <source type="image/avif" srcset="assets/shots/thumbs.avif">
+        <img src="assets/shots/thumbs.webp" width="624" height="520" loading="lazy" decoding="async"
+          alt="로컬에서 만든 썸네일 후보 세 장이 있는 결과 탭"
+          data-en-alt="Results tab with three locally made thumbnail candidates">
+      </picture>
+    </figure>
+  </div>
+</section>
+
+<section class="act" id="say" aria-labelledby="say-h">
+  <h2 id="say-h" data-en="Say what you want.<br>The right crew picks it up.">원하는 걸 말하세요.<br>맞는 담당이 받습니다.</h2>
+  <figure class="real">
+    <picture>
+      <source type="image/avif" srcset="assets/shots/composer.avif">
+      <img src="assets/shots/composer.webp" width="1120" height="484" loading="lazy" decoding="async"
+        alt="실제 편집기의 요청 작성기: 요청을 쓰자 컷과 자막 담당이 자동 배정되고 이유가 표시됩니다"
+        data-en-alt="The real composer in the editor: a typed request is auto-assigned to cut and captions, with the reason shown">
+    </picture>
+    <figcaption data-en="The real composer. ⌘K in the editor.">실제 작성기. 편집기에서 ⌘K.</figcaption>
+  </figure>
+  <p class="try" data-en="Try it here.">여기서 해 보세요.</p>
+  <div class="composer" id="composer">
+    <div class="comp-top">
+      <div class="chips" role="radiogroup" aria-label="구독 경로" data-en-aria="Subscription route" id="providers">
+        <button type="button" role="radio" aria-checked="true" data-p="claude" data-en="Your Claude plan">내 Claude 플랜</button>
+        <button type="button" role="radio" aria-checked="false" tabindex="-1" data-p="gpt" data-en="Your ChatGPT plan">내 ChatGPT 플랜</button>
+        <button type="button" role="radio" aria-checked="false" tabindex="-1" data-p="local" data-en="Local">로컬</button>
+      </div>
+      <span class="demo-badge" data-en="Demo">데모</span>
+    </div>
+    <label class="comp-label" for="prompt" data-en="What should change?">무엇을 바꿀까요?</label>
+    <textarea id="prompt" rows="2" spellcheck="false" autocomplete="off"></textarea>
+    <div class="examples" id="examples" role="group" aria-label="예시 요청" data-en-aria="Example requests"></div>
+    <div class="comp-bottom">
+      <ul class="roles" id="roles" aria-label="담당" data-en-aria="Roles">
+        <li><button type="button" aria-pressed="false" data-r="cut" data-en="Cut">컷</button></li>
+        <li><button type="button" aria-pressed="false" data-r="audio" data-en="Audio">음성</button></li>
+        <li><button type="button" aria-pressed="false" data-r="caption" data-en="Captions">자막</button></li>
+        <li><button type="button" aria-pressed="false" data-r="motion" data-en="Motion">모션</button></li>
+        <li><button type="button" aria-pressed="false" data-r="color" data-en="Colour">색</button></li>
+        <li><button type="button" aria-pressed="false" data-r="translate" data-en="Translate">번역</button></li>
+      </ul>
+      <button type="button" class="btn primary go" id="go" data-en="Hand it off">맡기기</button>
+    </div>
+    <p class="comp-note" id="plan-note"></p>
+    <p class="sr" id="live" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="tl" id="tl" role="img" aria-label="데모 타임라인" data-en-aria="Demo timeline">
+    <div class="tl-ruler" aria-hidden="true"><span>0:00</span><span>0:04</span><span>0:08</span><span>0:12</span><span>0:16</span><span>0:20</span></div>
+    <div class="lane g"><i class="lh">G1</i><div class="lt"><span class="blk g1" data-en="Title · Coastline">타이틀 · 해안선의 기록</span></div></div>
+    <div class="lane c"><i class="lh">C1</i><div class="lt"><span class="blk c1" data-en="Walking slowly along the shore.">해안선을 따라 천천히 걷습니다.</span><span class="blk c2" data-en="Staying where the wave passed.">파도가 지나간 자리에 잠시 머뭅니다.</span><span class="blk c3" data-en="The day sets beyond the sea.">바다 너머로 하루가 저물어 갑니다.</span></div></div>
+    <div class="lane c tr"><i class="lh">C2</i><div class="lt"><span class="blk c1">EN · Walking slowly along the shore.</span><span class="blk c2">EN · Staying where the wave passed.</span><span class="blk c3">EN · The day sets beyond the sea.</span></div></div>
+    <div class="lane v"><i class="lh">V1</i><div class="lt"><span class="blk v1">golden-cliffs<em data-en="Graded">색 보정</em></span><span class="blk v2">breaking-surf<em data-en="Graded">색 보정</em></span><span class="blk v3">blue-horizon<em data-en="Graded">색 보정</em></span></div></div>
+    <div class="lane a"><i class="lh">A1</i><div class="lt"><span class="blk a1"><svg id="wave" viewBox="0 0 600 28" preserveAspectRatio="none" aria-hidden="true"></svg><em>−14 LUFS</em></span></div></div>
+    <p class="tl-foot" aria-hidden="true"><span id="tl-len">0:21</span><span id="tl-what"></span></p>
+  </div>
+  <p class="fine" data-en="This one is a demo that imitates the routing with keywords. It calls no model.">이쪽은 키워드로 흉내 낸 데모입니다. 모델을 부르지 않습니다.</p>
+</section>
+
+<section class="act" id="who" aria-labelledby="who-h">
+  <h2 id="who-h" data-en="Who decides what.">누가 무엇을 정하나.</h2>
+  <div class="cols">
+    <div class="col"><h3 data-en="Tools">도구</h3><p data-en="Apply the cut. Measure silence, loudness and framing. Render.">컷을 적용합니다. 무음, 음량, 구도를 잽니다. 렌더합니다.</p></div>
+    <div class="col"><h3 data-en="Model">모델</h3><p data-en="Suggests which command goes where. Drafts only, with preview and undo.">어떤 명령을 어디에 쓸지 제안합니다. 초안에만, 미리보기와 되돌리기와 함께.</p></div>
+    <div class="col you"><h3 data-en="You">나</h3><p data-en="Consent, what the model may see, the original, the thumbnail, going public.">동의, 모델에 보여 줄 것, 원본, 썸네일, 공개.</p></div>
+  </div>
+  <p class="rule" data-en="Upload and going public are confirmed by you, on your Mac.">업로드와 공개 전환은 내가, 내 Mac에서 확인합니다.</p>
+</section>
+
+<section class="act" id="run" aria-labelledby="run-h">
+  <h2 id="run-h" data-en="Three commands.">명령 세 줄.</h2>
+  <pre class="term" tabindex="0" aria-label="터미널 명령" data-en-aria="Terminal commands"><code><span class="p">$</span> pnpm install
+<span class="p">$</span> pnpm theia doctor
+<span class="p">$</span> pnpm theia start</code></pre>
+  <p class="req" data-en="Needs macOS, Node 22.18 or newer, pnpm 10, and FFmpeg with ffprobe.">macOS, Node 22.18 이상, pnpm 10, FFmpeg와 ffprobe가 필요합니다.</p>
+  <!-- ACCESS NOTE: the one place to edit when the repository becomes public (Korean here, English in data-en). -->
+  <p class="access" id="access-note" data-en="The repository is private for now. You need access to clone it.">저장소는 지금 비공개입니다. 받으려면 접근 권한이 필요합니다.</p>
+  <div class="ctas">
+    <a class="btn primary" href="https://github.com/GoBeromsu/theia-studio" rel="noopener noreferrer" data-en="View on GitHub">GitHub에서 보기</a>
+  </div>
+</section>
+
+</main>
+<footer class="foot">
+  <span class="brand"><img src="assets/mark.svg" alt="" width="20" height="20">Theia</span>
+  <span data-en="Source project in development. Not a packaged app. Korean and English.">개발 중인 소스 프로젝트입니다. 설치형 앱이 아닙니다. 한국어와 English.</span>
+</footer>
+<script src="app.js" defer></script>
+</body>
+</html>

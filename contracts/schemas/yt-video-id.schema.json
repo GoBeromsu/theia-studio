@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/yt-video-id.schema.json",
+  "title": "YtVideoIdFile",
+  "description": "yt-video-id/1 (change 006): the role file of yt.video_id written by upload. It names the private YouTube video and the final video that was uploaded, with its probed duration, so listing can put final_video into yt-listing/1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "youtube_video_id", "final_video"],
+  "properties": {
+    "schema": { "const": "yt-video-id/1" },
+    "youtube_video_id": { "$ref": "common.schema.json#/$defs/YouTubeVideoId" },
+    "final_video": { "$ref": "api/publishing.schema.json#/$defs/ApprovalBundleFinalVideo" }
+  }
+}

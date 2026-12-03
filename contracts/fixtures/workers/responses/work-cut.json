@@ -1,0 +1,14 @@
+{
+  "output": {
+    "decisions": [],
+    "extra_removals": [],
+    "summary": "Remove the long pauses and the opening filler word; keep every sentence."
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 1800,
+    "model": "fake",
+    "outputTokens": 160
+  }
+}

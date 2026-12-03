@@ -1,0 +1,19 @@
+{
+  "output": {
+    "actions": [
+      {
+        "reason": "The control for this step is not on the page; the owner should do it in Studio.",
+        "ref": null,
+        "type": "give_up",
+        "value": null
+      }
+    ]
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 900,
+    "model": "fake",
+    "outputTokens": 40
+  }
+}

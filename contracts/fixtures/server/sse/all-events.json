@@ -1,0 +1,153 @@
+{
+  "description": "One event of each of the 12 C7 SSE types, no delays.",
+  "schema": "fake-sse-script/1",
+  "steps": [
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "blocker_id": "hb_756c02ed58b0595078208b1ba35fd728a702042a0555766239f5d153bf893891",
+        "card": "audio",
+        "detail": "Background music may be claimed by a rights holder.",
+        "scope": "policy",
+        "target": {
+          "role": "audio.master",
+          "sha256": "7d7a32fed3895e9e135b7d77fc53af3923c46fe06e8496c565ad021c759df604"
+        },
+        "type": "blocker.created",
+        "video_id": "vid_01JW0B00000000000000000000"
+      },
+      "rule": "policy.music_claim"
+    },
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "gate": "draft",
+        "state": "open",
+        "type": "gate.state",
+        "video_id": "vid_01JW0B00000000000000000001"
+      }
+    },
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "attempt": 0,
+        "card": "render",
+        "from": "blocked",
+        "to": "ready",
+        "type": "card.state",
+        "video_id": "vid_01JW0B00000000000000000001"
+      }
+    },
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:32:00Z",
+        "attempt": 1,
+        "card": "render",
+        "level": "info",
+        "message": "rendering render at 1280x720",
+        "type": "card.log",
+        "video_id": "vid_01JW0B00000000000000000001"
+      }
+    },
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:33:00Z",
+        "attempt": 1,
+        "calls": 0,
+        "card": "render",
+        "order_calls": 13,
+        "order_id": "ord_01JW0B00000000000000000002",
+        "type": "attempt.usage",
+        "video_calls": 13,
+        "video_id": "vid_01JW0B00000000000000000001",
+        "wait_ms": 0
+      }
+    },
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:34:00Z",
+        "calls": 30,
+        "order_id": "ord_01JW0B00000000000000000002",
+        "threshold": 30,
+        "type": "budget.alarm",
+        "video_id": "vid_01JW0B00000000000000000001"
+      }
+    },
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "paused": false,
+        "remaining_ms": 3840000,
+        "started_at": "2026-11-14T09:35:00Z",
+        "type": "draft.timer",
+        "video_id": "vid_01JW0B00000000000000000001"
+      }
+    },
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "confirmation_id": "conf_01JW0B00000000000000000002",
+        "kind": "auto_dub_change",
+        "type": "confirmation.created",
+        "video_id": "vid_01JW0B00000000000000000002"
+      }
+    },
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:32:00Z",
+        "confirmation_id": "conf_01JW0B00000000000000000001",
+        "kind": "delete_reupload",
+        "result": "declined",
+        "type": "confirmation.resolved",
+        "video_id": "vid_01JW0B00000000000000000000"
+      }
+    },
+    {
+      "delay_ms": 0,
+      "event": {
+        "action_id": "act_01JW0B00000000000000000001",
+        "at": "2026-11-14T10:32:00Z",
+        "kind": "set_privacy",
+        "status": "pending",
+        "type": "publish.action",
+        "video_id": "vid_01JW0B00000000000000000000"
+      }
+    },
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:31:00Z",
+        "job_id": "job_01JW0B00000000000000000001",
+        "kind": "collect_channel",
+        "status": "queued",
+        "type": "insight.job",
+        "video_id": null
+      }
+    },
+    {
+      "delay_ms": 0,
+      "event": {
+        "at": "2026-11-14T10:35:00Z",
+        "blocker_id": "hb_a6371cc0c8a6acc410845b6da23199a7f2428dd2862f6e49f5b1f39cdcac72da",
+        "decision": "yes",
+        "note": "The bystander agreed to appear.",
+        "scope": "privacy",
+        "target": {
+          "role": "proxy",
+          "sha256": "e4dd9579d5177ecc680af1b1318a51f66c09dc1362534a08af1fb36c7245ccd3"
+        },
+        "type": "blocker.decided",
+        "video_id": "vid_01JW0B00000000000000000000"
+      }
+    }
+  ]
+}

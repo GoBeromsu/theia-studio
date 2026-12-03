@@ -1,0 +1,155 @@
+{
+ "16:9": {
+  "filters": [
+   [
+    "drawbox=x=874:y=389:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,3,3)'",
+    "drawbox=x=874:y=389:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,4,4)'",
+    "drawbox=x=874:y=389:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,5,5)'",
+    "drawtext=font='<font>':textfile=graphic-0-0.txt:expansion=none:fontsize=78:fontcolor=0xFFFFFF@1.000:borderw=2:bordercolor=0xFFFFFF@1.000:line_spacing=4:y_align=font:text_align=C:shadowcolor=0x000000@0.550:shadowx=0:shadowy=4:x='960-tw/2':y='425+32*(1-(1-pow(1-min(1,(n-3+1)/1),3)))':alpha='(1-pow(1-min(1,(n-3+1)/1),3))*min(1,(3-(n-3))/1)':enable='between(n,3,5)'"
+   ],
+   [
+    "drawbox=x=932:y=389:w=57:h=8:color=0xA32142@0.330:t=fill:enable='between(n,0,0)'",
+    "drawbox=x=910:y=389:w=100:h=8:color=0xA32142@0.578:t=fill:enable='between(n,1,1)'",
+    "drawbox=x=895:y=389:w=131:h=8:color=0xA32142@0.756:t=fill:enable='between(n,2,2)'",
+    "drawbox=x=885:y=389:w=151:h=8:color=0xA32142@0.875:t=fill:enable='between(n,3,3)'",
+    "drawbox=x=878:y=389:w=164:h=8:color=0xA32142@0.947:t=fill:enable='between(n,4,4)'",
+    "drawbox=x=875:y=389:w=170:h=8:color=0xA32142@0.984:t=fill:enable='between(n,5,5)'",
+    "drawbox=x=874:y=389:w=173:h=8:color=0xA32142@0.998:t=fill:enable='between(n,6,6)'",
+    "drawbox=x=874:y=389:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,7,7)'",
+    "drawbox=x=874:y=389:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,8,17)'",
+    "drawbox=x=874:y=389:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,18,18)'",
+    "drawbox=x=874:y=389:w=173:h=8:color=0xA32142@0.833:t=fill:enable='between(n,19,19)'",
+    "drawbox=x=874:y=389:w=173:h=8:color=0xA32142@0.667:t=fill:enable='between(n,20,20)'",
+    "drawbox=x=874:y=389:w=173:h=8:color=0xA32142@0.500:t=fill:enable='between(n,21,21)'",
+    "drawbox=x=874:y=389:w=173:h=8:color=0xA32142@0.333:t=fill:enable='between(n,22,22)'",
+    "drawbox=x=874:y=389:w=173:h=8:color=0xA32142@0.167:t=fill:enable='between(n,23,23)'",
+    "drawtext=font='<font>':textfile=graphic-1-1.txt:expansion=none:fontsize=78:fontcolor=0xFFFFFF@1.000:borderw=2:bordercolor=0xFFFFFF@1.000:line_spacing=4:y_align=font:text_align=C:shadowcolor=0x000000@0.550:shadowx=0:shadowy=4:x='960-tw/2':y='425+32*(1-(1-pow(1-min(1,(n-0+1)/8),3)))':alpha='(1-pow(1-min(1,(n-0+1)/8),3))*min(1,(24-(n-0))/6)':enable='between(n,0,23)'",
+    "drawbox=x=115:y=701:w=9:h=51:color=0xA32142@0.330:t=fill:enable='between(n,24,24)'",
+    "drawbox=x=115:y=701:w=9:h=90:color=0xA32142@0.578:t=fill:enable='between(n,25,25)'",
+    "drawbox=x=115:y=701:w=9:h=118:color=0xA32142@0.756:t=fill:enable='between(n,26,26)'",
+    "drawbox=x=115:y=701:w=9:h=137:color=0xA32142@0.875:t=fill:enable='between(n,27,27)'",
+    "drawbox=x=115:y=701:w=9:h=148:color=0xA32142@0.947:t=fill:enable='between(n,28,28)'",
+    "drawbox=x=115:y=701:w=9:h=154:color=0xA32142@0.984:t=fill:enable='between(n,29,29)'",
+    "drawbox=x=115:y=701:w=9:h=156:color=0xA32142@0.998:t=fill:enable='between(n,30,30)'",
+    "drawbox=x=115:y=701:w=9:h=156:color=0xA32142@1.000:t=fill:enable='between(n,31,31)'",
+    "drawbox=x=115:y=701:w=9:h=156:color=0xA32142@1.000:t=fill:enable='between(n,32,41)'",
+    "drawbox=x=115:y=701:w=9:h=156:color=0xA32142@1.000:t=fill:enable='between(n,42,42)'",
+    "drawbox=x=115:y=701:w=9:h=156:color=0xA32142@0.833:t=fill:enable='between(n,43,43)'",
+    "drawbox=x=115:y=701:w=9:h=156:color=0xA32142@0.667:t=fill:enable='between(n,44,44)'",
+    "drawbox=x=115:y=701:w=9:h=156:color=0xA32142@0.500:t=fill:enable='between(n,45,45)'",
+    "drawbox=x=115:y=701:w=9:h=156:color=0xA32142@0.333:t=fill:enable='between(n,46,46)'",
+    "drawbox=x=115:y=701:w=9:h=156:color=0xA32142@0.167:t=fill:enable='between(n,47,47)'",
+    "drawtext=font='<font>':textfile=graphic-1-2.txt:expansion=none:fontsize=50:fontcolor=0xFFFFFF@1.000:borderw=1:bordercolor=0xFFFFFF@1.000:line_spacing=3:y_align=font:text_align=L:box=1:boxcolor=0x0B0D12@0.660:boxborderw=15:x='152+-43*(1-(1-pow(1-min(1,(n-24+1)/8),3)))':y='716':alpha='(1-pow(1-min(1,(n-24+1)/8),3))*min(1,(24-(n-24))/6)':enable='between(n,24,47)'",
+    "drawtext=font='<font>':textfile=graphic-1-3.txt:expansion=none:fontsize=45:fontcolor=0xFFFFFF@1.000:borderw=1:bordercolor=0xFFFFFF@1.000:line_spacing=2:y_align=font:text_align=R:box=1:boxcolor=0xA32142@1.000:boxborderw=14:x='1791-tw':y='100+-32*(1-(1-pow(1-min(1,(n-48+1)/6),3)))':alpha='(1-pow(1-min(1,(n-48+1)/6),3))*min(1,(18-(n-48))/4)':enable='between(n,48,65)'"
+   ]
+  ],
+  "files": {
+   "graphic-0-0.txt": "Hi",
+   "graphic-1-1.txt": "Cutroom 모션 タイトル 標題",
+   "graphic-1-2.txt": "고범수 · Beomsu Koh — 서비스를 만들고 일과 삶을 기록합니다\nBuilding software",
+   "graphic-1-3.txt": "구독 Subscribe 登録"
+  }
+ },
+ "9:16": {
+  "filters": [
+   [
+    "drawbox=x=454:y=691:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,3,3)'",
+    "drawbox=x=454:y=691:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,4,4)'",
+    "drawbox=x=454:y=691:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,5,5)'",
+    "drawtext=font='<font>':textfile=graphic-0-0.txt:expansion=none:fontsize=78:fontcolor=0xFFFFFF@1.000:borderw=2:bordercolor=0xFFFFFF@1.000:line_spacing=4:y_align=font:text_align=C:shadowcolor=0x000000@0.550:shadowx=0:shadowy=4:x='540-tw/2':y='727+32*(1-(1-pow(1-min(1,(n-3+1)/1),3)))':alpha='(1-pow(1-min(1,(n-3+1)/1),3))*min(1,(3-(n-3))/1)':enable='between(n,3,5)'"
+   ],
+   [
+    "drawbox=x=512:y=691:w=57:h=8:color=0xA32142@0.330:t=fill:enable='between(n,0,0)'",
+    "drawbox=x=490:y=691:w=100:h=8:color=0xA32142@0.578:t=fill:enable='between(n,1,1)'",
+    "drawbox=x=475:y=691:w=131:h=8:color=0xA32142@0.756:t=fill:enable='between(n,2,2)'",
+    "drawbox=x=465:y=691:w=151:h=8:color=0xA32142@0.875:t=fill:enable='between(n,3,3)'",
+    "drawbox=x=458:y=691:w=164:h=8:color=0xA32142@0.947:t=fill:enable='between(n,4,4)'",
+    "drawbox=x=455:y=691:w=170:h=8:color=0xA32142@0.984:t=fill:enable='between(n,5,5)'",
+    "drawbox=x=454:y=691:w=173:h=8:color=0xA32142@0.998:t=fill:enable='between(n,6,6)'",
+    "drawbox=x=454:y=691:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,7,7)'",
+    "drawbox=x=454:y=691:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,8,17)'",
+    "drawbox=x=454:y=691:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,18,18)'",
+    "drawbox=x=454:y=691:w=173:h=8:color=0xA32142@0.833:t=fill:enable='between(n,19,19)'",
+    "drawbox=x=454:y=691:w=173:h=8:color=0xA32142@0.667:t=fill:enable='between(n,20,20)'",
+    "drawbox=x=454:y=691:w=173:h=8:color=0xA32142@0.500:t=fill:enable='between(n,21,21)'",
+    "drawbox=x=454:y=691:w=173:h=8:color=0xA32142@0.333:t=fill:enable='between(n,22,22)'",
+    "drawbox=x=454:y=691:w=173:h=8:color=0xA32142@0.167:t=fill:enable='between(n,23,23)'",
+    "drawtext=font='<font>':textfile=graphic-1-1.txt:expansion=none:fontsize=78:fontcolor=0xFFFFFF@1.000:borderw=2:bordercolor=0xFFFFFF@1.000:line_spacing=4:y_align=font:text_align=C:shadowcolor=0x000000@0.550:shadowx=0:shadowy=4:x='540-tw/2':y='727+32*(1-(1-pow(1-min(1,(n-0+1)/8),3)))':alpha='(1-pow(1-min(1,(n-0+1)/8),3))*min(1,(24-(n-0))/6)':enable='between(n,0,23)'",
+    "drawbox=x=65:y=1294:w=9:h=72:color=0xA32142@0.330:t=fill:enable='between(n,24,24)'",
+    "drawbox=x=65:y=1294:w=9:h=127:color=0xA32142@0.578:t=fill:enable='between(n,25,25)'",
+    "drawbox=x=65:y=1294:w=9:h=166:color=0xA32142@0.756:t=fill:enable='between(n,26,26)'",
+    "drawbox=x=65:y=1294:w=9:h=192:color=0xA32142@0.875:t=fill:enable='between(n,27,27)'",
+    "drawbox=x=65:y=1294:w=9:h=207:color=0xA32142@0.947:t=fill:enable='between(n,28,28)'",
+    "drawbox=x=65:y=1294:w=9:h=216:color=0xA32142@0.984:t=fill:enable='between(n,29,29)'",
+    "drawbox=x=65:y=1294:w=9:h=219:color=0xA32142@0.998:t=fill:enable='between(n,30,30)'",
+    "drawbox=x=65:y=1294:w=9:h=219:color=0xA32142@1.000:t=fill:enable='between(n,31,31)'",
+    "drawbox=x=65:y=1294:w=9:h=219:color=0xA32142@1.000:t=fill:enable='between(n,32,41)'",
+    "drawbox=x=65:y=1294:w=9:h=219:color=0xA32142@1.000:t=fill:enable='between(n,42,42)'",
+    "drawbox=x=65:y=1294:w=9:h=219:color=0xA32142@0.833:t=fill:enable='between(n,43,43)'",
+    "drawbox=x=65:y=1294:w=9:h=219:color=0xA32142@0.667:t=fill:enable='between(n,44,44)'",
+    "drawbox=x=65:y=1294:w=9:h=219:color=0xA32142@0.500:t=fill:enable='between(n,45,45)'",
+    "drawbox=x=65:y=1294:w=9:h=219:color=0xA32142@0.333:t=fill:enable='between(n,46,46)'",
+    "drawbox=x=65:y=1294:w=9:h=219:color=0xA32142@0.167:t=fill:enable='between(n,47,47)'",
+    "drawtext=font='<font>':textfile=graphic-1-2.txt:expansion=none:fontsize=50:fontcolor=0xFFFFFF@1.000:borderw=1:bordercolor=0xFFFFFF@1.000:line_spacing=3:y_align=font:text_align=L:box=1:boxcolor=0x0B0D12@0.660:boxborderw=15:x='102+-43*(1-(1-pow(1-min(1,(n-24+1)/8),3)))':y='1309':alpha='(1-pow(1-min(1,(n-24+1)/8),3))*min(1,(24-(n-24))/6)':enable='between(n,24,47)'",
+    "drawtext=font='<font>':textfile=graphic-1-3.txt:expansion=none:fontsize=45:fontcolor=0xFFFFFF@1.000:borderw=1:bordercolor=0xFFFFFF@1.000:line_spacing=2:y_align=font:text_align=R:box=1:boxcolor=0xA32142@1.000:boxborderw=14:x='1001-tw':y='168+-32*(1-(1-pow(1-min(1,(n-48+1)/6),3)))':alpha='(1-pow(1-min(1,(n-48+1)/6),3))*min(1,(18-(n-48))/4)':enable='between(n,48,65)'"
+   ]
+  ],
+  "files": {
+   "graphic-0-0.txt": "Hi",
+   "graphic-1-1.txt": "Cutroom 모션 タイトル\n標題",
+   "graphic-1-2.txt": "고범수 · Beomsu Koh — 서비스를\n만들고 일과 삶을 기록합니다\nBuilding software",
+   "graphic-1-3.txt": "구독 Subscribe 登録"
+  }
+ },
+ "1:1": {
+  "filters": [
+   [
+    "drawbox=x=454:y=389:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,3,3)'",
+    "drawbox=x=454:y=389:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,4,4)'",
+    "drawbox=x=454:y=389:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,5,5)'",
+    "drawtext=font='<font>':textfile=graphic-0-0.txt:expansion=none:fontsize=78:fontcolor=0xFFFFFF@1.000:borderw=2:bordercolor=0xFFFFFF@1.000:line_spacing=4:y_align=font:text_align=C:shadowcolor=0x000000@0.550:shadowx=0:shadowy=4:x='540-tw/2':y='425+32*(1-(1-pow(1-min(1,(n-3+1)/1),3)))':alpha='(1-pow(1-min(1,(n-3+1)/1),3))*min(1,(3-(n-3))/1)':enable='between(n,3,5)'"
+   ],
+   [
+    "drawbox=x=512:y=389:w=57:h=8:color=0xA32142@0.330:t=fill:enable='between(n,0,0)'",
+    "drawbox=x=490:y=389:w=100:h=8:color=0xA32142@0.578:t=fill:enable='between(n,1,1)'",
+    "drawbox=x=475:y=389:w=131:h=8:color=0xA32142@0.756:t=fill:enable='between(n,2,2)'",
+    "drawbox=x=465:y=389:w=151:h=8:color=0xA32142@0.875:t=fill:enable='between(n,3,3)'",
+    "drawbox=x=458:y=389:w=164:h=8:color=0xA32142@0.947:t=fill:enable='between(n,4,4)'",
+    "drawbox=x=455:y=389:w=170:h=8:color=0xA32142@0.984:t=fill:enable='between(n,5,5)'",
+    "drawbox=x=454:y=389:w=173:h=8:color=0xA32142@0.998:t=fill:enable='between(n,6,6)'",
+    "drawbox=x=454:y=389:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,7,7)'",
+    "drawbox=x=454:y=389:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,8,17)'",
+    "drawbox=x=454:y=389:w=173:h=8:color=0xA32142@1.000:t=fill:enable='between(n,18,18)'",
+    "drawbox=x=454:y=389:w=173:h=8:color=0xA32142@0.833:t=fill:enable='between(n,19,19)'",
+    "drawbox=x=454:y=389:w=173:h=8:color=0xA32142@0.667:t=fill:enable='between(n,20,20)'",
+    "drawbox=x=454:y=389:w=173:h=8:color=0xA32142@0.500:t=fill:enable='between(n,21,21)'",
+    "drawbox=x=454:y=389:w=173:h=8:color=0xA32142@0.333:t=fill:enable='between(n,22,22)'",
+    "drawbox=x=454:y=389:w=173:h=8:color=0xA32142@0.167:t=fill:enable='between(n,23,23)'",
+    "drawtext=font='<font>':textfile=graphic-1-1.txt:expansion=none:fontsize=78:fontcolor=0xFFFFFF@1.000:borderw=2:bordercolor=0xFFFFFF@1.000:line_spacing=4:y_align=font:text_align=C:shadowcolor=0x000000@0.550:shadowx=0:shadowy=4:x='540-tw/2':y='425+32*(1-(1-pow(1-min(1,(n-0+1)/8),3)))':alpha='(1-pow(1-min(1,(n-0+1)/8),3))*min(1,(24-(n-0))/6)':enable='between(n,0,23)'",
+    "drawbox=x=65:y=638:w=9:h=72:color=0xA32142@0.330:t=fill:enable='between(n,24,24)'",
+    "drawbox=x=65:y=638:w=9:h=127:color=0xA32142@0.578:t=fill:enable='between(n,25,25)'",
+    "drawbox=x=65:y=638:w=9:h=166:color=0xA32142@0.756:t=fill:enable='between(n,26,26)'",
+    "drawbox=x=65:y=638:w=9:h=192:color=0xA32142@0.875:t=fill:enable='between(n,27,27)'",
+    "drawbox=x=65:y=638:w=9:h=207:color=0xA32142@0.947:t=fill:enable='between(n,28,28)'",
+    "drawbox=x=65:y=638:w=9:h=216:color=0xA32142@0.984:t=fill:enable='between(n,29,29)'",
+    "drawbox=x=65:y=638:w=9:h=219:color=0xA32142@0.998:t=fill:enable='between(n,30,30)'",
+    "drawbox=x=65:y=638:w=9:h=219:color=0xA32142@1.000:t=fill:enable='between(n,31,31)'",
+    "drawbox=x=65:y=638:w=9:h=219:color=0xA32142@1.000:t=fill:enable='between(n,32,41)'",
+    "drawbox=x=65:y=638:w=9:h=219:color=0xA32142@1.000:t=fill:enable='between(n,42,42)'",
+    "drawbox=x=65:y=638:w=9:h=219:color=0xA32142@0.833:t=fill:enable='between(n,43,43)'",
+    "drawbox=x=65:y=638:w=9:h=219:color=0xA32142@0.667:t=fill:enable='between(n,44,44)'",
+    "drawbox=x=65:y=638:w=9:h=219:color=0xA32142@0.500:t=fill:enable='between(n,45,45)'",
+    "drawbox=x=65:y=638:w=9:h=219:color=0xA32142@0.333:t=fill:enable='between(n,46,46)'",
+    "drawbox=x=65:y=638:w=9:h=219:color=0xA32142@0.167:t=fill:enable='between(n,47,47)'",
+    "drawtext=font='<font>':textfile=graphic-1-2.txt:expansion=none:fontsize=50:fontcolor=0xFFFFFF@1.000:borderw=1:bordercolor=0xFFFFFF@1.000:line_spacing=3:y_align=font:text_align=L:box=1:boxcolor=0x0B0D12@0.660:boxborderw=15:x='102+-43*(1-(1-pow(1-min(1,(n-24+1)/8),3)))':y='653':alpha='(1-pow(1-min(1,(n-24+1)/8),3))*min(1,(24-(n-24))/6)':enable='between(n,24,47)'",
+    "drawtext=font='<font>':textfile=graphic-1-3.txt:expansion=none:fontsize=45:fontcolor=0xFFFFFF@1.000:borderw=1:bordercolor=0xFFFFFF@1.000:line_spacing=2:y_align=font:text_align=R:box=1:boxcolor=0xA32142@1.000:boxborderw=14:x='1001-tw':y='100+-32*(1-(1-pow(1-min(1,(n-48+1)/6),3)))':alpha='(1-pow(1-min(1,(n-48+1)/6),3))*min(1,(18-(n-48))/4)':enable='between(n,48,65)'"
+   ]
+  ],
+  "files": {
+   "graphic-0-0.txt": "Hi",
+   "graphic-1-1.txt": "Cutroom 모션 タイトル\n標題",
+   "graphic-1-2.txt": "고범수 · Beomsu Koh — 서비스를\n만들고 일과 삶을 기록합니다\nBuilding software",
+   "graphic-1-3.txt": "구독 Subscribe 登録"
+  }
+ }
+}

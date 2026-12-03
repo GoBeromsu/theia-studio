@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/events/blocker.decided.schema.json",
+  "title": "SseBlockerDecided",
+  "description": "C7 SSE event sse-blocker.decided/1. The owner decided yes or no on a blocker (POST /blockers/:id/decision). Common header {type, video_id, at, seq}; payload fields sit next to the header.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "video_id",
+    "at",
+    "seq",
+    "blocker_id",
+    "scope",
+    "target",
+    "decision"
+  ],
+  "properties": {
+    "type": {
+      "const": "blocker.decided"
+    },
+    "video_id": {
+      "$ref": "../common.schema.json#/$defs/VideoId"
+    },
+    "at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Server-wide monotonic sequence; also the SSE id used for Last-Event-ID replay."
+    },
+    "blocker_id": {
+      "type": "string",
+      "pattern": "^hb_[0-9a-f]{64}$"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "privacy",
+        "credential",
+        "policy"
+      ]
+    },
+    "target": {
+      "$ref": "../common.schema.json#/$defs/RoleRef"
+    },
+    "decision": {
+      "$ref": "../common.schema.json#/$defs/BlockerDecisionValue"
+    },
+    "note": {
+      "type": "string"
+    }
+  }
+}

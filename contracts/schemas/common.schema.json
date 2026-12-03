@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/common.schema.json",
+  "title": "Common",
+  "description": "Shared primitive definitions used by contracts C1-C13. Container only: every type lives under $defs. Names under $defs are global across all schema files (the generator rejects duplicates).",
+  "$defs": {
+    "Sha256": {
+      "description": "Lower-case hex sha256 of a file's bytes (C1 canonical serialization for JSON files).",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "VideoId": {
+      "description": "Studio video id: `vid_` + ULID. One video = one recording = one card DAG.",
+      "type": "string",
+      "pattern": "^vid_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "EntityId": {
+      "description": "Opaque id of a database row (`<prefix>_` + ULID), e.g. card_, att_, ord_, conf_, appr_, act_, job_, ch_, sug_, fld_.",
+      "type": "string",
+      "pattern": "^[a-z]+_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "YouTubeVideoId": {
+      "description": "YouTube video id as returned by the Data API.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{11}$"
+    },
+    "YouTubeChannelId": {
+      "description": "YouTube channel id (UC...).",
+      "type": "string",
+      "pattern": "^UC[A-Za-z0-9_-]{22}$"
+    },
+    "Timestamp": {
+      "description": "RFC 3339 UTC timestamp. Never written inside card output files (C1); envelopes, rows and events only.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "Milliseconds": {
+      "description": "Non-negative integer milliseconds. All times in output files are integer ms (C1 canonical serialization).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "RelPath": {
+      "description": "POSIX path relative to the video's data folder (~/StudioData/<video_id>/). No leading slash, no `..` segment.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?:[^/.][^/]*|\\.[^/.][^/]*|\\.\\.[^/]+)(?:/(?:[^/.][^/]*|\\.[^/.][^/]*|\\.\\.[^/]+))*$"
+    },
+    "LanguageTag": {
+      "description": "BCP 47 language tag, e.g. ko, en, ja, pt-BR.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    },
+    "CardName": {
+      "description": "One of the 16 fixed cards (C11, plan 4.2).",
+      "type": "string",
+      "enum": [
+        "preflight",
+        "cut",
+        "transcript",
+        "audio",
+        "captions",
+        "motion",
+        "thumbnail",
+        "metadata",
+        "assemble",
+        "review",
+        "render",
+        "upload",
+        "listing",
+        "shorts",
+        "publish",
+        "wrapup"
+      ]
+    },
+    "GateName": {
+      "description": "The two gate nodes of the DAG: draft (초안 확정, time based) and approval (owner approval). Gates are not cards.",
+      "type": "string",
+      "enum": ["draft", "approval"]
+    },
+    "Role": {
+      "description": "Output role names (C11). `source.recording` is the only external input role; every other role is produced by exactly one card. `outputs[].role` in card-output/1 may only use these names.",
+      "type": "string",
+      "enum": [
+        "source.recording",
+        "preflight.report",
+        "edl.base",
+        "transcript.raw",
+        "audio.preview",
+        "transcript.final",
+        "edl.audio",
+        "audio.master",
+        "edl.captions",
+        "captions.tracks",
+        "captions.candidates",
+        "edl.overlays",
+        "motion.candidates",
+        "thumb.candidates",
+        "meta.candidates",
+        "meta.localizations",
+        "meta.pinned_comment",
+        "meta.studio_plan",
+        "edl.resolved",
+        "proxy",
+        "review.media_verdict",
+        "review.text_verdict",
+        "video.final",
+        "yt.video_id",
+        "yt.listing",
+        "shorts.windows",
+        "shorts.files",
+        "shorts.meta",
+        "yt.shorts_ids",
+        "yt.published",
+        "report",
+        "archive"
+      ]
+    },
+    "SelectionSlot": {
+      "description": "Owner selection slot (C4 selections.slot). Four kinds: captions.style, motion.seg.<n>, thumbnail.pick, meta.title.",
+      "type": "string",
+      "pattern": "^(captions\\.style|motion\\.seg\\.[0-9]+|thumbnail\\.pick|meta\\.title)$"
+    },
+    "SelectionSlotPattern": {
+      "description": "Selection slot as listed in C11 inputs; `motion.seg.*` stands for every motion.seg.<n> slot.",
+      "type": "string",
+      "enum": ["captions.style", "motion.seg.*", "thumbnail.pick", "meta.title"]
+    },
+    "OrderSettingKey": {
+      "description": "Order setting keys a card can receive through C11 inputs (hashed into the input digest, C1).",
+      "type": "string",
+      "enum": ["audio.loudness_target_lufs", "audio.denoise_strength", "audio.bgm"]
+    },
+    "DefaultKey": {
+      "description": "Key of a default value a card took (C1 defaults_taken) or an owner default slot (C4 owner_defaults), e.g. cut.cold_open, thumbnail.style, meta.title_style, captions.style.",
+      "type": "string",
+      "pattern": "^[a-z_]+(\\.[a-z0-9_*]+)+$"
+    },
+    "CardState": {
+      "description": "Card states of the C5 state machine (contracts/state-machine.json).",
+      "type": "string",
+      "enum": [
+        "blocked",
+        "ready",
+        "running",
+        "verifying",
+        "done",
+        "failed",
+        "needs_owner",
+        "rate_limited",
+        "stale",
+        "held"
+      ]
+    },
+    "HardBlockerScope": {
+      "description": "privacy, credential and policy blockers ask the owner for a yes/no decision (C6); machine_check locks approval with no decision button.",
+      "type": "string",
+      "enum": ["privacy", "credential", "policy", "machine_check"]
+    },
+    "RoleRef": {
+      "description": "A role file pinned by its sha256.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "sha256"],
+      "properties": {
+        "role": { "$ref": "#/$defs/Role" },
+        "sha256": { "$ref": "#/$defs/Sha256" }
+      }
+    },
+    "HardBlocker": {
+      "description": "A hard blocker (C1). id = `hb_` + sha256(card, scope, rule, target.sha256) so the same problem keeps the same id across attempts. Owner decisions (C6) bind to target.sha256.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "scope", "rule", "target", "detail"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^hb_[0-9a-f]{64}$" },
+        "scope": { "$ref": "#/$defs/HardBlockerScope" },
+        "rule": {
+          "description": "Stable rule id that found the problem, e.g. privacy.face, credential.api_key, policy.music_claim, machine.loudness.",
+          "type": "string",
+          "pattern": "^[a-z_]+(\\.[a-z0-9_]+)+$"
+        },
+        "target": { "$ref": "#/$defs/RoleRef" },
+        "detail": { "type": "string", "minLength": 1 }
+      }
+    },
+    "OutputFile": {
+      "description": "A file a card wrote for one of its output roles.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "path", "sha256"],
+      "properties": {
+        "role": { "$ref": "#/$defs/Role" },
+        "path": { "$ref": "#/$defs/RelPath" },
+        "sha256": { "$ref": "#/$defs/Sha256" }
+      }
+    },
+    "FileRef": {
+      "description": "A file and its sha256.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/Sha256" }
+      }
+    },
+    "Severity": {
+      "type": "string",
+      "enum": ["blocker", "major", "minor"]
+    },
+    "CheckRow": {
+      "description": "One check row. Used by machine checks (C8 CheckResult) and LLM verdict rows (C10).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "pass", "severity", "detail", "evidence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z_]+(\\.[a-z0-9_]+)+$" },
+        "pass": { "type": "boolean" },
+        "severity": { "$ref": "#/$defs/Severity" },
+        "detail": { "type": "string" },
+        "evidence": {
+          "description": "JSON pointer style link into an output file, e.g. cards/captions/checks.json#/rows/3; null when there is none (required-nullable for OpenAI strict mode, change 001).",
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "ConfirmationKind": {
+      "type": "string",
+      "enum": ["delete_reupload", "auto_dub_change"]
+    },
+    "BlockerDecisionValue": {
+      "type": "string",
+      "enum": ["yes", "no"]
+    },
+    "PrivacyStatus": {
+      "type": "string",
+      "enum": ["private", "unlisted", "public"]
+    },
+    "PublishActionKind": {
+      "description": "Every YouTube write and Studio action is recorded as a publish_actions row (pending -> done | failed) before it runs (4.5 rule 6).",
+      "type": "string",
+      "enum": [
+        "insert_comment",
+        "insert_video",
+        "update_listing",
+        "set_thumbnail",
+        "upsert_caption_track",
+        "set_privacy",
+        "revert_to_private",
+        "delete_video",
+        "studio_pin_comment",
+        "studio_end_screen",
+        "studio_related_video",
+        "studio_translated_thumbnail",
+        "studio_test_compare",
+        "studio_auto_dub"
+      ]
+    },
+    "PublishActionStatus": {
+      "type": "string",
+      "enum": ["pending", "done", "failed"]
+    },
+    "DenoiseStrength": {
+      "type": "string",
+      "enum": ["off", "low", "medium", "high"]
+    },
+    "Bgm": {
+      "description": "Background music choice. null means no BGM.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["track", "gain_db"],
+      "properties": {
+        "track": { "type": "string", "minLength": 1 },
+        "gain_db": { "type": "number", "maximum": 0 }
+      }
+    },
+    "JsonValue": {
+      "description": "Any JSON value.",
+      "tsType": "unknown"
+    }
+  }
+}

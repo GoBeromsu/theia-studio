@@ -1,0 +1,16 @@
+{
+  "cards": {
+    "cut": {
+      "work": [
+        "rate-limited.json",
+        "work-cut.json"
+      ]
+    }
+  },
+  "defaults": {
+    "verify": "verify-pass.json",
+    "work": "work-{card}.json"
+  },
+  "description": "cut's first work call is rate limited (rateLimit.status rejected, change 001 shape), the next one succeeds.",
+  "schema": "fake-worker-script/1"
+}

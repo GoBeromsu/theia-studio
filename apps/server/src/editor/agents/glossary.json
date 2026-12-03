@@ -1,0 +1,1249 @@
+{
+ "note": "Cutroom glossary for role agents and tooltips. Built from the session glossary report (2026-12-03). Rows with verified:false are industry convention that was NOT checked against a primary source (a source listed on such a row covers only part of it or is secondary): prompts present them as guidance and keep numbers conservative. YouTube publishes no official LUFS target; -14 LUFS is a widely used reference only.",
+ "sources": {
+  "S1": "https://tech.ebu.ch/loudness",
+  "S2": "https://tech.ebu.ch/publications/r128",
+  "S3": "https://helpx.adobe.com/audition/desktop/editing-audio-files/essential-sound-panel.html",
+  "S4": "https://support.google.com/youtube/answer/15424877",
+  "S5": "https://adchecklab.com/articles/youtube-shorts-safe-area-dimensions (secondary)",
+  "S6": "https://orec.live/audio-specs/youtube (secondary)",
+  "S7": "https://helpx.adobe.com/media-encoder/desktop/encoding-and-exporting/automatic-loudness-correction.html"
+ },
+ "terms": [
+  {
+   "id": "jump-cut",
+   "section": "edit",
+   "en": "jump cut",
+   "ko": "점프 컷",
+   "tip": "같은 장면의 쉼을 잘라 말을 빠르게 잇는다.",
+   "typical": "쉼 0.2-0.4s 제거",
+   "use": "토크 영상 기본, 매 컷 사이 줌 변화로 어색함 완화",
+   "verified": false
+  },
+  {
+   "id": "j-cut",
+   "section": "edit",
+   "en": "J-cut",
+   "ko": "J 컷",
+   "tip": "다음 장면 소리가 먼저 들려 전환이 부드럽다.",
+   "typical": "오디오 선행 0.5-1s",
+   "use": "인터뷰·장면 전환 시",
+   "verified": false
+  },
+  {
+   "id": "l-cut",
+   "section": "edit",
+   "en": "L-cut",
+   "ko": "L 컷",
+   "tip": "장면이 바뀌어도 앞 소리가 이어져 자연스럽다.",
+   "typical": "오디오 후행 0.5-1s",
+   "use": "말 중 B-roll로 덮을 때",
+   "verified": false
+  },
+  {
+   "id": "cutaway-broll",
+   "section": "edit",
+   "en": "cutaway / B-roll",
+   "ko": "컷어웨이/B롤",
+   "tip": "말하는 화면 위에 보조 영상을 덮어 지루함을 줄인다.",
+   "typical": "컷당 2-5s",
+   "use": "6-8초 넘게 같은 화면이면 삽입",
+   "verified": false
+  },
+  {
+   "id": "a-roll",
+   "section": "edit",
+   "en": "A-roll",
+   "ko": "A롤",
+   "tip": "말하는 사람이 나오는 주 영상이다.",
+   "typical": "전체의 50-70%",
+   "use": "기본 트랙",
+   "verified": false
+  },
+  {
+   "id": "match-cut",
+   "section": "edit",
+   "en": "match cut",
+   "ko": "매치 컷",
+   "tip": "비슷한 모양·동작으로 두 장면을 매끄럽게 잇는다.",
+   "typical": "1컷",
+   "use": "주제 전환·챕터 이동 시",
+   "verified": false
+  },
+  {
+   "id": "smash-cut",
+   "section": "edit",
+   "en": "smash cut",
+   "ko": "스매시 컷",
+   "tip": "갑자기 대비되는 장면으로 잘라 충격을 준다.",
+   "typical": "1컷, 무음→굉음 등",
+   "use": "유머·반전 포인트에만",
+   "verified": false
+  },
+  {
+   "id": "punch-in",
+   "section": "edit",
+   "en": "punch-in",
+   "ko": "펀치 인",
+   "tip": "화면을 순간 확대해 강조하거나 변화를 준다.",
+   "typical": "110-125%, 컷과 동시",
+   "use": "강조 문장·점프컷 은폐",
+   "verified": false
+  },
+  {
+   "id": "montage",
+   "section": "edit",
+   "en": "montage",
+   "ko": "몽타주",
+   "tip": "짧은 컷을 빠르게 이어 시간·정보를 압축한다.",
+   "typical": "컷 0.5-1.5s, 비트 맞춤",
+   "use": "과정 요약·소개",
+   "verified": false
+  },
+  {
+   "id": "cold-open",
+   "section": "edit",
+   "en": "cold open",
+   "ko": "콜드 오픈",
+   "tip": "인트로 없이 가장 흥미로운 장면부터 시작한다.",
+   "typical": "5-15s",
+   "use": "롱폼 첫 장면",
+   "verified": false
+  },
+  {
+   "id": "hook",
+   "section": "edit",
+   "en": "hook",
+   "ko": "훅",
+   "tip": "첫 몇 초에 계속 볼 이유를 제시한다.",
+   "typical": "Shorts 1-2s, 롱폼 ≤15s",
+   "use": "영상 최초 문장 선택",
+   "verified": false
+  },
+  {
+   "id": "pattern-interrupt",
+   "section": "edit",
+   "en": "pattern interrupt",
+   "ko": "패턴 인터럽트",
+   "tip": "시청 흐름을 깨는 변화로 이탈을 막는다.",
+   "typical": "5-10s마다 1회",
+   "use": "같은 구도 오래 지속 시",
+   "verified": false
+  },
+  {
+   "id": "tight-pacing",
+   "section": "edit",
+   "en": "tight pacing",
+   "ko": "타이트한 호흡",
+   "tip": "쉼을 줄여 속도감 있게 만든다.",
+   "typical": "쉼 ≤0.3s",
+   "use": "Shorts·정보 영상",
+   "verified": false
+  },
+  {
+   "id": "breathing-room",
+   "section": "edit",
+   "en": "breathing room",
+   "ko": "여백",
+   "tip": "핵심 뒤에 쉼을 둬 소화할 시간을 준다.",
+   "typical": "0.5-1s",
+   "use": "감정·중요 문장 뒤",
+   "verified": false
+  },
+  {
+   "id": "ripple-delete",
+   "section": "edit",
+   "en": "ripple delete",
+   "ko": "리플 삭제",
+   "tip": "지우고 뒤 클립을 당겨 빈틈을 없앤다.",
+   "use": "컷 삭제는 항상 리플",
+   "verified": false
+  },
+  {
+   "id": "room-tone",
+   "section": "edit",
+   "en": "room tone",
+   "ko": "룸 톤",
+   "tip": "현장 배경음을 깔아 컷 사이 침묵을 메운다.",
+   "typical": "10-30s 샘플",
+   "use": "대사 삭제 구간 무음 방지",
+   "verified": false
+  },
+  {
+   "id": "dead-air-removal",
+   "section": "edit",
+   "en": "dead air removal",
+   "ko": "무음 제거",
+   "tip": "말 없는 구간을 잘라 지루함을 없앤다.",
+   "typical": ">0.5s 무음, -40~-35 dB 기준",
+   "use": "자동 감지 후 0.15s 여유 남김",
+   "verified": false
+  },
+  {
+   "id": "filler-word-removal",
+   "section": "edit",
+   "en": "filler word removal",
+   "ko": "군더더기 제거",
+   "tip": "음, 어 같은 말버릇을 잘라 깔끔하게 한다.",
+   "typical": "음·어·그",
+   "use": "컷 후 크로스페이드 필수",
+   "verified": false
+  },
+  {
+   "id": "retake-removal",
+   "section": "edit",
+   "en": "retake removal",
+   "ko": "NG 제거",
+   "tip": "같은 문장의 틀린 테이크를 지우고 마지막만 남긴다.",
+   "typical": "마지막 완성 테이크",
+   "use": "반복 문장 감지 시",
+   "verified": false
+  },
+  {
+   "id": "speed-ramp",
+   "section": "edit",
+   "en": "speed ramp",
+   "ko": "스피드 램프",
+   "tip": "속도를 서서히 바꿔 동작에 리듬을 준다.",
+   "typical": "100→30-50%→100",
+   "use": "액션·트랜지션",
+   "verified": false
+  },
+  {
+   "id": "freeze-frame",
+   "section": "edit",
+   "en": "freeze frame",
+   "ko": "정지 화면",
+   "tip": "한 프레임을 멈춰 강조하거나 설명을 얹는다.",
+   "typical": "0.5-2s",
+   "use": "라벨·반응 강조",
+   "verified": false
+  },
+  {
+   "id": "split-screen",
+   "section": "edit",
+   "en": "split screen",
+   "ko": "분할 화면",
+   "tip": "화면을 나눠 둘을 동시에 보여 준다.",
+   "typical": "50:50",
+   "use": "비교·대담",
+   "verified": false
+  },
+  {
+   "id": "picture-in-picture",
+   "section": "edit",
+   "en": "picture-in-picture",
+   "ko": "PIP",
+   "tip": "큰 화면 위에 작은 화면을 겹쳐 보여 준다.",
+   "typical": "20-30% 폭, 모서리",
+   "use": "화면녹화+얼굴",
+   "verified": false
+  },
+  {
+   "id": "chapter-structure",
+   "section": "edit",
+   "en": "chapter structure",
+   "ko": "챕터 구성",
+   "tip": "영상을 구간으로 나눠 길을 안내한다.",
+   "typical": "첫 챕터 00:00, ≥3개, 각 ≥10s",
+   "use": "롱폼 설명란 타임스탬프 (YT 요건 U)",
+   "verified": false
+  },
+  {
+   "id": "end-screen",
+   "section": "edit",
+   "en": "end screen",
+   "ko": "엔드 스크린",
+   "tip": "끝 5-20초에 다음 영상·구독 요소를 붙인다.",
+   "typical": "5-20s",
+   "use": "롱폼 마지막",
+   "verified": false
+  },
+  {
+   "id": "intro-outro",
+   "section": "edit",
+   "en": "intro / outro",
+   "ko": "인트로/아웃트로",
+   "tip": "시작과 끝의 짧은 고정 구간이다.",
+   "typical": "인트로 ≤5s",
+   "use": "길면 삭제",
+   "verified": false
+  },
+  {
+   "id": "b-cut-reaction",
+   "section": "edit",
+   "en": "reaction cut",
+   "ko": "리액션 컷",
+   "tip": "반응 장면으로 잘라 감정을 전한다.",
+   "typical": "1-2s",
+   "use": "농담 직후",
+   "verified": false
+  },
+  {
+   "id": "insert-shot",
+   "section": "edit",
+   "en": "insert shot",
+   "ko": "인서트 샷",
+   "tip": "손·화면 등 디테일 클로즈업을 끼운다.",
+   "typical": "1-3s",
+   "use": "설명 대상 강조",
+   "verified": false
+  },
+  {
+   "id": "cross-cutting",
+   "section": "edit",
+   "en": "cross-cutting",
+   "ko": "교차 편집",
+   "tip": "두 장면을 번갈아 보여 병행을 만든다.",
+   "use": "비교·긴장",
+   "verified": false
+  },
+  {
+   "id": "rule-of-six-seconds",
+   "section": "edit",
+   "en": "scene length rule",
+   "ko": "장면 길이",
+   "tip": "한 샷의 평균 길이를 정해 호흡을 맞춘다.",
+   "typical": "숏폼 1-3s, 롱폼 3-6s",
+   "use": "장면이 길면 컷·줌 추가",
+   "verified": false
+  },
+  {
+   "id": "assembly-cut",
+   "section": "edit",
+   "en": "assembly / rough cut",
+   "ko": "러프 컷",
+   "tip": "순서만 맞춘 첫 편집본이다.",
+   "use": "정리 먼저, 다듬기 나중",
+   "verified": false
+  },
+  {
+   "id": "fine-cut",
+   "section": "edit",
+   "en": "fine cut",
+   "ko": "파인 컷",
+   "tip": "길이·소리·그래픽을 다듬은 편집본이다.",
+   "use": "러프 후 단계",
+   "verified": false
+  },
+  {
+   "id": "title-card",
+   "section": "motion",
+   "en": "title card",
+   "ko": "타이틀 카드",
+   "tip": "제목을 큰 글자로 보여 주제를 알린다.",
+   "typical": "1.5-3s",
+   "use": "시작·챕터",
+   "verified": false
+  },
+  {
+   "id": "lower-third",
+   "section": "motion",
+   "en": "lower third",
+   "ko": "로어 서드",
+   "tip": "화면 아래에 이름·직함을 띄워 소개한다.",
+   "typical": "3-5s, 하단 1/3",
+   "use": "인물 첫 등장",
+   "verified": false
+  },
+  {
+   "id": "callout",
+   "section": "motion",
+   "en": "callout",
+   "ko": "콜아웃",
+   "tip": "핵심 부분에 글자와 선으로 설명을 붙인다.",
+   "typical": "2-4s",
+   "use": "화면 부분 강조",
+   "verified": false
+  },
+  {
+   "id": "kinetic-typography",
+   "section": "motion",
+   "en": "kinetic typography",
+   "ko": "키네틱 타이포",
+   "tip": "글자를 움직여 말의 리듬을 보여 준다.",
+   "typical": "핵심 구절만",
+   "use": "과용 금지",
+   "verified": false
+  },
+  {
+   "id": "subtitle",
+   "section": "motion",
+   "en": "subtitle",
+   "ko": "자막(번역)",
+   "tip": "소리를 번역·전사한 글자다.",
+   "typical": "1-2줄",
+   "use": "언어 번역",
+   "verified": false
+  },
+  {
+   "id": "caption-closed",
+   "section": "motion",
+   "en": "closed caption (CC)",
+   "ko": "닫힌 자막",
+   "tip": "시청자가 켜고 끄는 별도 자막 파일이다.",
+   "typical": "SRT/VTT",
+   "use": "롱폼 접근성",
+   "verified": false
+  },
+  {
+   "id": "caption-open",
+   "section": "motion",
+   "en": "open / burned-in caption",
+   "ko": "열린 자막",
+   "tip": "영상에 박아 항상 보이는 자막이다.",
+   "typical": "굵은 글꼴",
+   "use": "Shorts 기본",
+   "verified": false
+  },
+  {
+   "id": "word-highlight-caption",
+   "section": "motion",
+   "en": "word-highlight caption",
+   "ko": "단어 강조 자막",
+   "tip": "말하는 단어를 색으로 따라가며 집중시킨다.",
+   "typical": "1-3단어/줄, 강조색 1개",
+   "use": "Shorts·릴스",
+   "verified": false
+  },
+  {
+   "id": "chapter-card",
+   "section": "motion",
+   "en": "chapter card",
+   "ko": "챕터 카드",
+   "tip": "새 구간 시작을 알리는 짧은 카드다.",
+   "typical": "1-2s",
+   "use": "롱폼 구간 전환",
+   "verified": false
+  },
+  {
+   "id": "quote-card",
+   "section": "motion",
+   "en": "quote card",
+   "ko": "인용 카드",
+   "tip": "인용문을 크게 띄워 기억에 남긴다.",
+   "typical": "3-5s",
+   "use": "인용·핵심 문장",
+   "verified": false
+  },
+  {
+   "id": "progress-bar",
+   "section": "motion",
+   "en": "progress bar",
+   "ko": "진행 막대",
+   "tip": "영상 진행도를 보여 끝까지 보게 한다.",
+   "typical": "하단 얇은 선",
+   "use": "Shorts 이탈 완화",
+   "verified": false
+  },
+  {
+   "id": "bug-watermark",
+   "section": "motion",
+   "en": "bug / watermark",
+   "ko": "로고 워터마크",
+   "tip": "모서리에 작은 로고로 출처를 남긴다.",
+   "typical": "불투명 30-50%, 모서리",
+   "use": "항상 안전영역 안",
+   "verified": false
+  },
+  {
+   "id": "cta-end-card",
+   "section": "motion",
+   "en": "CTA / end card",
+   "ko": "CTA·엔드 카드",
+   "tip": "구독·다음 영상을 권하는 마지막 화면이다.",
+   "typical": "5-10s",
+   "use": "끝에서만 1회",
+   "verified": false
+  },
+  {
+   "id": "zoom-punch",
+   "section": "motion",
+   "en": "zoom punch",
+   "ko": "줌 펀치",
+   "tip": "짧은 확대로 말의 강약을 살린다.",
+   "typical": "105-120%, 0.2s",
+   "use": "문장 강조",
+   "verified": false
+  },
+  {
+   "id": "highlight-box-arrow",
+   "section": "motion",
+   "en": "highlight box / arrow",
+   "ko": "박스·화살표",
+   "tip": "화면 요소를 상자·화살표로 가리킨다.",
+   "typical": "2-4s",
+   "use": "화면녹화 안내",
+   "verified": false
+  },
+  {
+   "id": "counter",
+   "section": "motion",
+   "en": "counter",
+   "ko": "카운터",
+   "tip": "숫자가 올라가는 모션으로 수치를 강조한다.",
+   "typical": "1-2s",
+   "use": "통계",
+   "verified": false
+  },
+  {
+   "id": "list-reveal",
+   "section": "motion",
+   "en": "list reveal",
+   "ko": "리스트 공개",
+   "tip": "항목을 하나씩 띄워 순서를 안내한다.",
+   "typical": "항목 간 말 맞춤",
+   "use": "목록 말할 때",
+   "verified": false
+  },
+  {
+   "id": "cut-transition",
+   "section": "motion",
+   "en": "cut",
+   "ko": "컷",
+   "tip": "즉시 다음 화면으로 넘어간다.",
+   "typical": "0 프레임",
+   "use": "기본값(90%)",
+   "verified": false
+  },
+  {
+   "id": "dissolve",
+   "section": "motion",
+   "en": "dissolve",
+   "ko": "디졸브",
+   "tip": "두 화면이 겹쳐 시간 경과를 부드럽게 보인다.",
+   "typical": "10-30 프레임",
+   "use": "시간 경과·감정",
+   "verified": false
+  },
+  {
+   "id": "dip-to-black",
+   "section": "motion",
+   "en": "dip to black",
+   "ko": "암전 전환",
+   "tip": "검은 화면을 거쳐 큰 구간 끝을 알린다.",
+   "typical": "12-24 프레임",
+   "use": "챕터 끝",
+   "verified": false
+  },
+  {
+   "id": "wipe-whip",
+   "section": "motion",
+   "en": "wipe / whip pan",
+   "ko": "와이프/휩",
+   "tip": "밀어내거나 빠른 패닝으로 활기차게 넘긴다.",
+   "typical": "6-12 프레임",
+   "use": "숏폼 장면 점프",
+   "verified": false
+  },
+  {
+   "id": "safe-areas",
+   "section": "motion",
+   "en": "title/action safe",
+   "ko": "안전 영역",
+   "tip": "가장자리 잘림을 피해 글자를 안쪽에 둔다.",
+   "typical": "액션 93%, 타이틀 90% (구 방송 규격 80%/90%)",
+   "use": "TV식 값은 U, Shorts는 5절",
+   "verified": false
+  },
+  {
+   "id": "gain-staging",
+   "section": "audio",
+   "en": "gain staging",
+   "ko": "게인 스테이징",
+   "tip": "효과 전에 레벨을 맞춰 왜곡과 잡음을 막는다.",
+   "typical": "피크 -12~-6 dBFS",
+   "use": "첫 단계, 0 dBFS 근처면 하향",
+   "verified": false
+  },
+  {
+   "id": "clip-gain",
+   "section": "audio",
+   "en": "clip gain",
+   "ko": "클립 게인",
+   "tip": "클립마다 음량을 미리 맞춰 컴프 부담을 줄인다.",
+   "typical": "±3-6 dB",
+   "use": "문장별 편차 클 때",
+   "verified": false
+  },
+  {
+   "id": "high-pass-filter",
+   "section": "audio",
+   "en": "high-pass filter",
+   "ko": "하이패스",
+   "tip": "낮은 웅웅거림을 잘라 음성을 맑게 한다.",
+   "typical": "80-120 Hz, 12 dB/oct; 바람 120-150",
+   "use": "바람·차량 럼블",
+   "verified": false
+  },
+  {
+   "id": "spectral-denoise",
+   "section": "audio",
+   "en": "spectral denoise",
+   "ko": "노이즈 제거",
+   "tip": "일정한 배경 잡음을 줄여 말소리를 살린다.",
+   "typical": "감소 6-12 dB, 노이즈 프린트",
+   "use": "지속 소음만, 과하면 물소리",
+   "verified": false
+  },
+  {
+   "id": "de-reverb",
+   "section": "audio",
+   "en": "de-reverb",
+   "ko": "디리버브",
+   "tip": "울림을 줄여 방 느낌을 없앤다.",
+   "typical": "30-50%",
+   "use": "반향 있을 때",
+   "verified": false
+  },
+  {
+   "id": "de-wind",
+   "section": "audio",
+   "en": "de-wind",
+   "ko": "디윈드",
+   "tip": "마이크에 부딪힌 바람 소리를 줄인다.",
+   "typical": "HPF+전용 모듈",
+   "use": "야외 바람",
+   "verified": false
+  },
+  {
+   "id": "de-plosive",
+   "section": "audio",
+   "en": "de-plosive",
+   "ko": "디플로시브",
+   "tip": "파·바 소리의 퍽 터짐을 줄인다.",
+   "typical": "컷오프 ~150 Hz",
+   "use": "퍽 소리 있을 때",
+   "verified": false
+  },
+  {
+   "id": "de-click",
+   "section": "audio",
+   "en": "de-click",
+   "ko": "디클릭",
+   "tip": "입 소리·클릭 잡음을 지운다.",
+   "typical": "민감도 낮게",
+   "use": "짧은 딱 소리",
+   "verified": false
+  },
+  {
+   "id": "de-hum",
+   "section": "audio",
+   "en": "de-hum",
+   "ko": "디험",
+   "tip": "전원 웅 소리와 배음을 없앤다.",
+   "typical": "50/60 Hz+배음",
+   "use": "일정한 웅 소리",
+   "verified": false
+  },
+  {
+   "id": "gate-expander",
+   "section": "audio",
+   "en": "gate / expander",
+   "ko": "게이트/익스팬더",
+   "tip": "말 없는 구간의 작은 소리를 줄인다.",
+   "typical": "임계 -45~-35 dB, 감소 6-12 dB",
+   "use": "숨소리·배경 잡음; 야외는 익스팬더",
+   "verified": false
+  },
+  {
+   "id": "subtractive-eq",
+   "section": "audio",
+   "en": "subtractive EQ",
+   "ko": "감산 EQ",
+   "tip": "탁한 대역을 깎아 소리를 맑게 한다.",
+   "typical": "200-400 Hz -2~-4 dB, Q 1-2",
+   "use": "먹먹·박스 소리",
+   "verified": false
+  },
+  {
+   "id": "de-esser",
+   "section": "audio",
+   "en": "de-esser",
+   "ko": "디에서",
+   "tip": "쉭쉭 치찰음을 줄여 귀를 편하게 한다.",
+   "typical": "5-8 kHz, 3-6 dB 감소",
+   "use": "날카로운 S",
+   "verified": false
+  },
+  {
+   "id": "compressor",
+   "section": "audio",
+   "en": "compressor",
+   "ko": "컴프레서",
+   "tip": "큰 소리를 눌러 음량 차이를 줄인다.",
+   "typical": "3:1, GR 3-6 dB",
+   "use": "목소리 들쭉날쭉",
+   "verified": false
+  },
+  {
+   "id": "threshold",
+   "section": "audio",
+   "en": "threshold",
+   "ko": "임계값",
+   "tip": "컴프가 작동하기 시작하는 레벨이다.",
+   "typical": "피크의 -15~-10 dB",
+   "use": "GR 3-6 dB 되게 조정",
+   "verified": false
+  },
+  {
+   "id": "ratio",
+   "section": "audio",
+   "en": "ratio",
+   "ko": "비율",
+   "tip": "임계 초과분을 얼마나 줄일지 정한다.",
+   "typical": "2:1-4:1",
+   "use": "대사 3:1 기본",
+   "verified": false
+  },
+  {
+   "id": "attack",
+   "section": "audio",
+   "en": "attack",
+   "ko": "어택",
+   "tip": "컴프가 반응하는 속도다.",
+   "typical": "10-30 ms",
+   "use": "빠르면 답답, 느리면 톡 살림",
+   "verified": false
+  },
+  {
+   "id": "release",
+   "section": "audio",
+   "en": "release",
+   "ko": "릴리즈",
+   "tip": "컴프가 풀리는 속도다.",
+   "typical": "80-200 ms",
+   "use": "펌핑 시 길게",
+   "verified": false
+  },
+  {
+   "id": "makeup-gain",
+   "section": "audio",
+   "en": "makeup gain",
+   "ko": "메이크업 게인",
+   "tip": "컴프로 줄어든 음량을 되돌려 맞춘다.",
+   "typical": "GR만큼",
+   "use": "바이패스 비교",
+   "verified": false
+  },
+  {
+   "id": "knee",
+   "section": "audio",
+   "en": "knee",
+   "ko": "니",
+   "tip": "컴프 시작이 부드러운지 정한다.",
+   "typical": "soft 3-6 dB",
+   "use": "자연스러운 음성",
+   "verified": false
+  },
+  {
+   "id": "presence-air-eq",
+   "section": "audio",
+   "en": "presence / air EQ",
+   "ko": "프레즌스/에어",
+   "tip": "높은 대역을 살려 선명하고 가깝게 한다.",
+   "typical": "+2-3 dB @3-5 kHz, 하이쉘프 +1-2 dB @10 kHz",
+   "use": "먹먹함",
+   "verified": false
+  },
+  {
+   "id": "limiter-true-peak",
+   "section": "audio",
+   "en": "limiter / true peak",
+   "ko": "리미터/트루 피크",
+   "tip": "최대 레벨 위를 막아 변환 중 왜곡을 막는다.",
+   "typical": "천장 -1 dBTP",
+   "use": "마지막 단계",
+   "verified": false,
+   "source": "S7"
+  },
+  {
+   "id": "loudness-norm",
+   "section": "audio",
+   "en": "loudness normalisation",
+   "ko": "라우드니스 정규화",
+   "tip": "전체 평균 음량을 목표에 맞춘다.",
+   "typical": "유튜브 ~-14 LUFS(관행, 비공식), 팟캐스트 -16, 방송 -23",
+   "use": "믹스 끝난 뒤 한 번만",
+   "verified": true,
+   "source": "S1,S2,S6"
+  },
+  {
+   "id": "lufs-types",
+   "section": "audio",
+   "en": "LUFS I / S / M, LRA",
+   "ko": "LUFS 종류",
+   "tip": "전체·3초·0.4초 음량과 변동폭을 재는 값이다.",
+   "typical": "I=전체, S=3s, M=400ms; LRA 5-10 LU",
+   "use": "I로 맞추고 S로 확인",
+   "verified": true,
+   "source": "S1"
+  },
+  {
+   "id": "room-tone-fill",
+   "section": "audio",
+   "en": "room tone fill",
+   "ko": "룸톤 채우기",
+   "tip": "컷 사이 무음을 배경음으로 메운다.",
+   "typical": "원음보다 -3 dB",
+   "use": "삭제 구간마다",
+   "verified": false
+  },
+  {
+   "id": "crossfade-cuts",
+   "section": "audio",
+   "en": "crossfade at cuts",
+   "ko": "크로스페이드",
+   "tip": "컷마다 짧게 겹쳐 딱 소리를 막는다.",
+   "typical": "5-20 ms",
+   "use": "모든 오디오 컷",
+   "verified": false
+  },
+  {
+   "id": "ducking-sidechain",
+   "section": "audio",
+   "en": "ducking / sidechain",
+   "ko": "더킹",
+   "tip": "말할 때 음악을 자동으로 낮춘다.",
+   "typical": "음악 -12~-18 dB, 릴리즈 0.3-0.5s",
+   "use": "BGM 있을 때",
+   "verified": false
+  },
+  {
+   "id": "stereo-mono",
+   "section": "audio",
+   "en": "stereo width / mono compat",
+   "ko": "스테레오/모노",
+   "tip": "폰 스피커에서도 소리가 사라지지 않게 한다.",
+   "typical": "대사는 모노 센터",
+   "use": "대사는 모노 확인",
+   "verified": false
+  },
+  {
+   "id": "meters",
+   "section": "audio",
+   "en": "peak, RMS, LUFS, spectrum, spectrogram, phase",
+   "ko": "미터",
+   "tip": "레벨·음량·주파수·위상 문제를 눈으로 확인한다.",
+   "typical": "피크 ≤-1 dBTP, 위상 +0.5~+1",
+   "use": "처리 전후 확인",
+   "verified": false,
+   "source": "S1"
+  },
+  {
+   "id": "exposure",
+   "section": "color",
+   "en": "exposure",
+   "ko": "노출",
+   "tip": "전체 밝기를 올리거나 낮춘다.",
+   "typical": "파형 피부 ~60-70 IRE",
+   "use": "가장 먼저",
+   "verified": false
+  },
+  {
+   "id": "contrast",
+   "section": "color",
+   "en": "contrast",
+   "ko": "대비",
+   "tip": "밝고 어두운 차이를 키워 입체감을 준다.",
+   "typical": "+5~+20",
+   "use": "밋밋할 때",
+   "verified": false
+  },
+  {
+   "id": "pivot",
+   "section": "color",
+   "en": "pivot",
+   "ko": "피벗",
+   "tip": "대비가 변할 때 기준이 되는 밝기점이다.",
+   "typical": "중간 회색",
+   "use": "대비 조절 후 노출 확인",
+   "verified": false
+  },
+  {
+   "id": "saturation",
+   "section": "color",
+   "en": "saturation",
+   "ko": "채도",
+   "tip": "모든 색의 진한 정도를 바꾼다.",
+   "typical": "100→105-115",
+   "use": "전체 색 톤 조정",
+   "verified": false
+  },
+  {
+   "id": "vibrance",
+   "section": "color",
+   "en": "vibrance",
+   "ko": "바이브런스",
+   "tip": "흐린 색 위주로 올려 피부색을 지킨다.",
+   "typical": "+10~+25",
+   "use": "인물 영상",
+   "verified": false
+  },
+  {
+   "id": "white-balance",
+   "section": "color",
+   "en": "white balance (temp/tint)",
+   "ko": "화이트 밸런스",
+   "tip": "색온도와 틴트로 흰색을 흰색으로 맞춘다.",
+   "typical": "흰 물체의 RGB 같게",
+   "use": "푸른/누런 쏠림",
+   "verified": false
+  },
+  {
+   "id": "lift-gamma-gain",
+   "section": "color",
+   "en": "lift / gamma / gain",
+   "ko": "리프트/감마/게인",
+   "tip": "어두운·중간·밝은 부분을 따로 조정한다.",
+   "typical": "±0.05",
+   "use": "3방향 색 보정",
+   "verified": false
+  },
+  {
+   "id": "shadows-mid-high",
+   "section": "color",
+   "en": "shadows/midtones/highlights",
+   "ko": "섀도/미드/하이라이트",
+   "tip": "밝기 구간별로 노출과 색을 나눠 만진다.",
+   "typical": "하이 -10~-30",
+   "use": "하늘 날림",
+   "verified": false
+  },
+  {
+   "id": "curves",
+   "section": "color",
+   "en": "curves",
+   "ko": "커브",
+   "tip": "곡선으로 밝기·색을 세밀하게 조정한다.",
+   "typical": "S자 약하게",
+   "use": "정밀 대비",
+   "verified": false
+  },
+  {
+   "id": "lut-look",
+   "section": "color",
+   "en": "LUT / look",
+   "ko": "LUT·룩",
+   "tip": "색 변환표로 한 번에 분위기를 입힌다.",
+   "typical": "강도 30-70%",
+   "use": "보정 후 마지막, Log는 변환 LUT 먼저",
+   "verified": false
+  },
+  {
+   "id": "skin-tone-line",
+   "section": "color",
+   "en": "skin tone line",
+   "ko": "스킨톤 라인",
+   "tip": "벡터스코프에서 피부색이 모이는 기준선이다.",
+   "typical": "대각선(약 11시 방향)",
+   "use": "얼굴 색 점검",
+   "verified": false
+  },
+  {
+   "id": "waveform",
+   "section": "color",
+   "en": "waveform",
+   "ko": "파형",
+   "tip": "화면 가로 위치별 밝기를 보여 노출을 읽는다.",
+   "typical": "0-100 IRE",
+   "use": "위가 잘리면 날림, 바닥이면 뭉개짐",
+   "verified": false
+  },
+  {
+   "id": "rgb-parade",
+   "section": "color",
+   "en": "RGB parade",
+   "ko": "RGB 퍼레이드",
+   "tip": "R·G·B 높이를 나란히 비교해 색 쏠림을 찾는다.",
+   "typical": "세 채널 높이 비슷",
+   "use": "한 색이 높으면 그 색 쏠림",
+   "verified": false
+  },
+  {
+   "id": "vectorscope",
+   "section": "color",
+   "en": "vectorscope",
+   "ko": "벡터스코프",
+   "tip": "색상과 채도를 원형으로 보여 쏠림을 찾는다.",
+   "typical": "중심 쏠림=무채색",
+   "use": "한쪽 치우침 확인",
+   "verified": false
+  },
+  {
+   "id": "histogram",
+   "section": "color",
+   "en": "histogram",
+   "ko": "히스토그램",
+   "tip": "밝기 분포를 막대로 보여 노출을 확인한다.",
+   "typical": "양끝 비침 없음",
+   "use": "어둡/밝음",
+   "verified": false
+  },
+  {
+   "id": "legal-range",
+   "section": "color",
+   "en": "legal range",
+   "ko": "합법 범위",
+   "tip": "방송에서 허용하는 밝기·색 범위 안에 둔다.",
+   "typical": "16-235(8bit), 0-100 IRE",
+   "use": "웹은 너그럽지만 클리핑 금지",
+   "verified": false
+  },
+  {
+   "id": "hdr-sdr-tonemap",
+   "section": "color",
+   "en": "HDR→SDR tone mapping",
+   "ko": "톤 매핑",
+   "tip": "HDR 영상을 SDR에서 보기 좋게 변환한다.",
+   "typical": "Rec.2020→Rec.709",
+   "use": "HDR 소스는 변환 후 보정",
+   "verified": false
+  },
+  {
+   "id": "shot-matching",
+   "section": "color",
+   "en": "shot matching",
+   "ko": "샷 매칭",
+   "tip": "컷마다 밝기·색을 맞춰 위화감을 줄인다.",
+   "typical": "피부 휘도 ±5 IRE",
+   "use": "카메라 다른 클립",
+   "verified": false
+  },
+  {
+   "id": "vignette",
+   "section": "color",
+   "en": "vignette",
+   "ko": "비네트",
+   "tip": "가장자리를 어둡게 해 시선을 중앙에 모은다.",
+   "typical": "-0.1~-0.3, 부드럽게",
+   "use": "얼굴 강조",
+   "verified": false
+  },
+  {
+   "id": "sharpening",
+   "section": "color",
+   "en": "sharpening",
+   "ko": "샤프닝",
+   "tip": "윤곽을 또렷하게 한다.",
+   "typical": "10-30, 반경 작게",
+   "use": "폰 영상 살짝만",
+   "verified": false
+  },
+  {
+   "id": "fades",
+   "section": "color",
+   "en": "fades",
+   "ko": "페이드",
+   "tip": "시작·끝을 서서히 밝히거나 어둡게 한다.",
+   "typical": "12-24 프레임",
+   "use": "시작·끝",
+   "verified": false
+  },
+  {
+   "id": "color-checker",
+   "section": "color",
+   "en": "grade order",
+   "ko": "보정 순서",
+   "tip": "노출→WB→대비→색→룩 순으로 한다.",
+   "use": "순서 고정",
+   "verified": false
+  },
+  {
+   "id": "shorts-format",
+   "section": "shorts",
+   "en": "9:16 frame",
+   "ko": "9:16 프레임",
+   "tip": "세로 화면으로 폰을 꽉 채운다.",
+   "typical": "1080×1920",
+   "use": "정사각·세로만 Shorts",
+   "verified": true,
+   "source": "S4"
+  },
+  {
+   "id": "shorts-length",
+   "section": "shorts",
+   "en": "length rule",
+   "ko": "길이 규칙",
+   "tip": "3분 이하 세로 영상이 Shorts로 분류된다.",
+   "typical": "≤180s, 대개 15-45s",
+   "use": "정보량 맞춰 짧게",
+   "verified": true,
+   "source": "S4"
+  },
+  {
+   "id": "shorts-safe-zone",
+   "section": "shorts",
+   "en": "safe zone",
+   "ko": "안전 구역",
+   "tip": "앱 UI에 글자가 가려지지 않게 한다.",
+   "typical": "광고 템플릿: 위 288, 아래 672, 왼 48, 오른 192 px; 실측 위 ~200-380, 아래 ~390-420",
+   "use": "공식 유기 Shorts 수치 없음, 보수적으로 아래 420+",
+   "verified": false,
+   "source": "S5"
+  },
+  {
+   "id": "shorts-hook",
+   "section": "shorts",
+   "en": "hook 1-2s",
+   "ko": "첫 1-2초 훅",
+   "tip": "첫 장면에서 결과나 질문을 던진다.",
+   "typical": "1-2s",
+   "use": "결과 먼저",
+   "verified": false
+  },
+  {
+   "id": "shorts-caption-size",
+   "section": "shorts",
+   "en": "caption size",
+   "ko": "자막 크기",
+   "tip": "폰에서 읽히게 크고 굵게 쓴다.",
+   "typical": "60-90 px(1080 기준), 외곽선",
+   "use": "폰 크기 확인",
+   "verified": false
+  },
+  {
+   "id": "shorts-caption-place",
+   "section": "shorts",
+   "en": "caption placement",
+   "ko": "자막 위치",
+   "tip": "얼굴 아래 안전 구역 안에 둔다.",
+   "typical": "화면 중하단, y≈1100-1400",
+   "use": "아래 UI와 겹침 금지",
+   "verified": false
+  },
+  {
+   "id": "shorts-loop",
+   "section": "shorts",
+   "en": "loop ending",
+   "ko": "루프 엔딩",
+   "tip": "끝이 시작과 이어져 반복 시청을 유도한다.",
+   "typical": "마지막 프레임=첫 프레임",
+   "use": "짧은 영상",
+   "verified": false
+  },
+  {
+   "id": "shorts-title-card",
+   "section": "shorts",
+   "en": "title card",
+   "ko": "타이틀 카드",
+   "tip": "첫 장면에 제목 글자를 띄운다.",
+   "typical": "0-1.5s",
+   "use": "훅 문장과 중복 말기",
+   "verified": false
+  },
+  {
+   "id": "shorts-pace",
+   "section": "shorts",
+   "en": "pace",
+   "ko": "호흡",
+   "tip": "2-4초마다 화면 변화를 준다.",
+   "typical": "2-4s",
+   "use": "컷·줌·자막",
+   "verified": false
+  },
+  {
+   "id": "shorts-loudness",
+   "section": "shorts",
+   "en": "loudness",
+   "ko": "음량",
+   "tip": "폰 스피커 기준으로 맞춘다.",
+   "typical": "-14 LUFS 부근",
+   "use": "기준은 S6",
+   "verified": false,
+   "source": "S6"
+  }
+ ],
+ "decisions": [
+  {
+   "symptom": "바람/럼블",
+   "tool": "HPF, de-wind",
+   "start": "100-120 Hz(바람 150)"
+  },
+  {
+   "symptom": "일정한 웅 소리",
+   "tool": "de-hum",
+   "start": "50/60 Hz+배음"
+  },
+  {
+   "symptom": "쉭 소리(S)",
+   "tool": "de-esser",
+   "start": "5-8 kHz, 3-6 dB"
+  },
+  {
+   "symptom": "퍽 소리(P)",
+   "tool": "de-plosive",
+   "start": "컷오프 150 Hz"
+  },
+  {
+   "symptom": "먹먹",
+   "tool": "감산 EQ",
+   "start": "200-400 Hz -2~-4 dB"
+  },
+  {
+   "symptom": "칙칙·멀다",
+   "tool": "프레즌스 EQ",
+   "start": "+2-3 dB @3-5 kHz"
+  },
+  {
+   "symptom": "음량 들쭉날쭉",
+   "tool": "컴프",
+   "start": "3:1, GR 3-6 dB, 어택 20 ms, 릴리즈 120 ms"
+  },
+  {
+   "symptom": "지속 배경음",
+   "tool": "노이즈 제거",
+   "start": "6-12 dB"
+  },
+  {
+   "symptom": "방 울림",
+   "tool": "de-reverb",
+   "start": "30-50%"
+  },
+  {
+   "symptom": "컷 딱 소리",
+   "tool": "크로스페이드",
+   "start": "5-20 ms"
+  },
+  {
+   "symptom": "BGM이 말을 가림",
+   "tool": "더킹",
+   "start": "-12~-18 dB"
+  },
+  {
+   "symptom": "최종 음량",
+   "tool": "정규화+리미터",
+   "start": "-14 LUFS(YT 관행), 천장 -1 dBTP"
+  },
+  {
+   "symptom": "영상 어둡다",
+   "tool": "노출",
+   "start": "파형에서 피부 60-70 IRE"
+  },
+  {
+   "symptom": "푸르다",
+   "tool": "WB 온도",
+   "start": "벡터스코프 중심 확인"
+  },
+  {
+   "symptom": "피부 색 이상",
+   "tool": "스킨톤 라인",
+   "start": "선 위로 이동"
+  },
+  {
+   "symptom": "지루한 토크",
+   "tool": "점프컷+펀치인+B롤",
+   "start": "쉼 0.3s 이하, 110-125%"
+  },
+  {
+   "symptom": "말버릇",
+   "tool": "필러 제거",
+   "start": "컷 후 크로스페이드"
+  },
+  {
+   "symptom": "자막 가림(Shorts)",
+   "tool": "안전 구역",
+   "start": "하단 420px+ 비움"
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["src", "test", "ic1", "ic2", "ic3", "vitest.config.ts"]
+}

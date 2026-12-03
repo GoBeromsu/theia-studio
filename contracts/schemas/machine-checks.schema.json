@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/machine-checks.schema.json",
+  "title": "MachineChecks",
+  "description": "machine-checks/1: the file at card-output/1 checks.machine. rows are the CheckResult[] returned by CardRunner.machineChecks (C8). Machine checks run before LLM verification (4.5 rule 2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "card", "rows"],
+  "properties": {
+    "schema": { "const": "machine-checks/1" },
+    "card": { "$ref": "common.schema.json#/$defs/CardName" },
+    "rows": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/CheckRow" }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "integrated_lufs": -14,
+  "master": {
+    "path": "fixture.wav",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "schema": "tool.audio-process.out/1",
+  "true_peak_dbtp": -1.6
+}

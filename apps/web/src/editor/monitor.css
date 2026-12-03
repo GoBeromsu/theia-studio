@@ -1,0 +1,350 @@
+/* Program monitor: the picture on the stage, one 40px transport row under it.
+ * Colours, radii and type come from tokens.css. The picture itself (video, burned-in captions,
+ * motion layer) mirrors the FFmpeg export and is not themed. */
+section.ed-monitor.ed-mon {
+  container: ed-mon / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--c-gap);
+  color: var(--c-text);
+  color-scheme: dark;
+}
+.ed-mon * {
+  box-sizing: border-box;
+}
+.ed-mon [hidden] {
+  display: none !important;
+}
+.ed-mon svg {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.ed-mon-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Stage and picture ---------- */
+.ed-mon-stage {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  padding: 12px;
+  overflow: hidden;
+  background: var(--c-gap);
+}
+.ed-mon-output {
+  container-type: size;
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--mon-ratio)));
+  aspect-ratio: var(--mon-ratio);
+  overflow: hidden;
+  background: #000;
+}
+.ed-mon .ed-mon-video {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+  object-fit: contain;
+}
+/* Burned-in caption preview: identical to the export, do not restyle. */
+.ed-mon-captions {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  bottom: 7%;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  color: #fff;
+  font: 400 4.815cqmin/1.155 "Apple SD Gothic Neo", "Noto Sans CJK KR", sans-serif;
+}
+.ed-mon-captions span {
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  background: rgb(0 0 0 / 72%);
+  padding: .23em;
+}
+.ed-mon-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  background: var(--c-field);
+  color: var(--c-text-3);
+  font-size: var(--fs-1);
+  text-align: center;
+}
+.ed-mon-empty strong {
+  color: var(--c-text-2);
+  font-size: var(--fs-2);
+  font-weight: 500;
+}
+/* ---------- Transport row ---------- */
+.ed-mon-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 40px;
+  padding: 0 12px;
+  border-top: 3px solid var(--c-line);
+  background: var(--c-panel);
+}
+/* Scrub: a 3px line on the row's top edge; the range input is the (taller) hit area. */
+.ed-mon-progress {
+  position: absolute;
+  left: 0;
+  top: -3px;
+  height: 3px;
+  background: var(--c-accent);
+  pointer-events: none;
+}
+.ed-mon .ed-mon-scrub {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -8px;
+  z-index: 2;
+  width: 100%;
+  height: 13px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  appearance: none;
+  cursor: ew-resize;
+}
+.ed-mon-scrub::-webkit-slider-runnable-track {
+  height: 13px;
+  background: transparent;
+}
+.ed-mon-scrub::-webkit-slider-thumb {
+  width: 9px;
+  height: 9px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-text);
+  opacity: 0;
+  appearance: none;
+}
+.ed-mon-scrub::-moz-range-track {
+  height: 13px;
+  background: transparent;
+}
+.ed-mon-scrub::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-text);
+  opacity: 0;
+}
+.ed-mon-scrub:is(:hover, :active, :focus-visible)::-webkit-slider-thumb {
+  opacity: 1;
+}
+.ed-mon-scrub:is(:hover, :active, :focus-visible)::-moz-range-thumb {
+  opacity: 1;
+}
+.ed-mon .ed-mon-scrub:disabled {
+  cursor: default;
+}
+
+.ed-mon-readout {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ed-mon-now {
+  color: var(--c-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ed-mon-total {
+  color: var(--c-text-3);
+  font-size: var(--fs-1);
+}
+.ed-mon-rate {
+  margin-left: 8px;
+  color: var(--c-text-2);
+  font-size: var(--fs-1);
+  font-weight: 600;
+}
+.ed-mon-transport,
+.ed-mon-side,
+.ed-mon-ratio {
+  display: flex;
+  align-items: center;
+}
+.ed-mon-transport {
+  gap: 4px;
+}
+.ed-mon-side {
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.ed-mon .ed-mon-scrub:focus-visible {
+  outline: 1.5px solid var(--c-accent);
+  outline-offset: -4px;
+}
+/* Agent at work on the picture: its tag sits on the monitor's lower left edge. */
+.ed-ap-edge {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 6;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+.ed-ap-edge .ed-ap-tag {
+  padding: 3px 7px;
+  border-radius: 5px;
+  font: 600 11.5px/1.2 var(--f-ui);
+  white-space: nowrap;
+  animation: ed-ap-edge-in 120ms ease-out;
+}
+@keyframes ed-ap-edge-in {
+  from {
+    opacity: 0;
+    transform: scale(.8);
+  }
+}
+
+/* ---------- Fullscreen ---------- */
+section.ed-monitor.ed-mon:fullscreen,
+section.ed-monitor.ed-mon.ed-monitor-local-full {
+  width: 100vw;
+  height: 100dvh;
+}
+section.ed-monitor.ed-mon.ed-monitor-local-full {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+}
+.ed-mon:is(:fullscreen, .ed-monitor-local-full) .ed-mon-stage {
+  padding: 0;
+}
+
+/* Focus mode hands the freed room to the picture. */
+.ed-app[data-focus='true'] .ed-mon-stage {
+  padding: 6px 8px;
+}
+
+/* ---------- Narrow monitor (mobile, small docks) ---------- */
+@container ed-mon (max-width: 560px) {
+  .ed-mon-total {
+    display: none;
+  }
+}
+@container ed-mon (max-width: 430px) {
+  .ed-mon-stage {
+    padding: 8px;
+  }
+  .ed-mon-bar {
+    grid-template-columns: auto 1fr auto;
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .ed-mon-transport {
+    justify-content: center;
+    gap: 0;
+  }
+  .ed-mon-now {
+    font-size: 13px;
+  }
+  .ed-mon .ed-mon-play,
+  .ed-mon .ed-mon-play:hover:not(:disabled) {
+    margin: 0 2px;
+  }
+}
+@container ed-mon (max-width: 300px) {
+  .ed-mon-side .ed-mon-ratio,
+  .ed-mon-readout {
+    display: none;
+  }
+  .ed-mon-bar {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+/* ---------- Grade filter defs, overlays (V2/V3) and the selected overlay's frame ---------- */
+.ed-mon-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ed-mon .ed-mon-overlay {
+  position: absolute;
+  display: block;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  object-fit: fill;
+  cursor: pointer;
+}
+.ed-mon-box {
+  position: absolute;
+  z-index: 6;
+  outline: 1.5px solid var(--c-text);
+  outline-offset: -1px;
+  cursor: move;
+  touch-action: none;
+}
+.ed-mon-box:focus-visible {
+  outline-color: var(--c-accent);
+}
+.ed-mon-box-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--c-gap);
+  border-radius: 50%;
+  background: var(--c-text);
+  touch-action: none;
+}
+.ed-mon-box-nw { left: -5px; top: -5px; cursor: nwse-resize; }
+.ed-mon-box-ne { right: -5px; top: -5px; cursor: nesw-resize; }
+.ed-mon-box-sw { left: -5px; bottom: -5px; cursor: nesw-resize; }
+.ed-mon-box-se { right: -5px; bottom: -5px; cursor: nwse-resize; }
+.ed-mon-gr {
+  align-self: center;
+  padding: 0 6px;
+  color: var(--c-warn);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

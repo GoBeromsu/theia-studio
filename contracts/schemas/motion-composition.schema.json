@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/motion-composition.schema.json",
+  "title": "MotionComposition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "spec",
+    "html",
+    "asset",
+    "preview",
+    "renderer"
+  ],
+  "properties": {
+    "schema": {
+      "const": "motion-composition/1"
+    },
+    "spec": {
+      "$ref": "common.schema.json#/$defs/FileRef"
+    },
+    "html": {
+      "$ref": "common.schema.json#/$defs/FileRef"
+    },
+    "asset": {
+      "$ref": "common.schema.json#/$defs/FileRef"
+    },
+    "preview": {
+      "$ref": "common.schema.json#/$defs/FileRef"
+    },
+    "renderer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

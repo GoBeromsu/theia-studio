@@ -1,0 +1,7 @@
+{
+  "schema": "tool.render.in/1",
+  "out_dir": "/tmp/r",
+  "edl_resolved": "edl-resolved.json",
+  "mode": "draft",
+  "output": "proxy.mp4"
+}

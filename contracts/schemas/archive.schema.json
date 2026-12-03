@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/archive.schema.json",
+  "title": "ArchiveManifest",
+  "description": "archive/1, written only by the wrapup card (role archive): what to keep for this video, pinned by sha256; path is set for the files wrapup received.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "video_id",
+    "entries",
+    "note",
+    "report"
+  ],
+  "properties": {
+    "schema": {
+      "const": "archive/1"
+    },
+    "video_id": {
+      "$ref": "common.schema.json#/$defs/VideoId"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "sha256",
+          "path"
+        ],
+        "properties": {
+          "role": {
+            "$ref": "common.schema.json#/$defs/Role"
+          },
+          "sha256": {
+            "$ref": "common.schema.json#/$defs/Sha256"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/RelPath"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "note": {
+      "$ref": "common.schema.json#/$defs/FileRef"
+    },
+    "report": {
+      "$ref": "common.schema.json#/$defs/FileRef"
+    }
+  }
+}

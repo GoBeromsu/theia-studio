@@ -1,0 +1,48 @@
+{
+  "schema": "tool.transcribe.out/1",
+  "language": "en",
+  "versions": {
+    "model": "mlx-community/whisper-large-v3-turbo",
+    "hf_revision": "0123456789abcdef0123456789abcdef01234567",
+    "mlx_whisper": "0.4.3",
+    "mlx": "0.32.4",
+    "python": "3.12.12",
+    "ffmpeg": "9.0.2"
+  },
+  "words": [
+    {
+      "text": "Thank",
+      "start_ms": 6300,
+      "end_ms": 6480,
+      "confidence": 0.09,
+      "chunk_index": 3,
+      "flags": [
+        "low_prob",
+        "short_chunk_hallucination_risk"
+      ]
+    },
+    {
+      "text": "product",
+      "start_ms": 9472,
+      "end_ms": 9910,
+      "confidence": 0.93,
+      "chunk_index": 4,
+      "flags": []
+    }
+  ],
+  "segments": [
+    {
+      "start_ms": 6300,
+      "end_ms": 6700,
+      "text": "Thank you.",
+      "compression_ratio": 0.8
+    },
+    {
+      "start_ms": 9472,
+      "end_ms": 9910,
+      "text": "product",
+      "compression_ratio": 1.1
+    }
+  ],
+  "resplits": []
+}

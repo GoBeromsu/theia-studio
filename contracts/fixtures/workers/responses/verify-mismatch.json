@@ -1,0 +1,28 @@
+{
+  "output": {
+    "fix_list": [],
+    "hard_blockers": [],
+    "rows": [
+      {
+        "detail": "a failed major row with a pass verdict (verdictMatchesRows is false)",
+        "evidence": null,
+        "id": "verify.outputs",
+        "pass": false,
+        "severity": "major"
+      }
+    ],
+    "schema": "verify-verdict/1",
+    "verdict": "pass",
+    "verifier": {
+      "adapter": "fake",
+      "model": "fake"
+    }
+  },
+  "usage": {
+    "cachedInputTokens": 0,
+    "calls": 1,
+    "inputTokens": 2400,
+    "model": "fake",
+    "outputTokens": 110
+  }
+}

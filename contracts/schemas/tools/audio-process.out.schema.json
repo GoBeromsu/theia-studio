@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/audio-process.out.schema.json",
+  "title": "ToolAudioProcessOut",
+  "description": "C9 media tool `audio-process` output (--out out.json). Cut the source audio by edl.base, denoise, apply ducking and normalize to the target (audio card -> audio.master). Invoked as `uv run --directory tools/media studio-tool audio-process --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "master",
+    "integrated_lufs",
+    "true_peak_dbtp"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.audio-process.out/1"
+    },
+    "master": {
+      "$ref": "../common.schema.json#/$defs/FileRef"
+    },
+    "integrated_lufs": {
+      "type": "number"
+    },
+    "true_peak_dbtp": {
+      "type": "number"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/transcript-final.schema.json",
+  "title": "TranscriptFinal",
+  "description": "transcript-final/1, written only by the transcript card (role transcript.final): one cue per spoken transcript.raw segment on the source timeline (same count and timing), ids cue_1..cue_n, with the applied corrections. Captions, motion, thumbnail and metadata read language and cues.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "language", "cues", "corrections"],
+  "properties": {
+    "schema": { "const": "transcript-final/1" },
+    "language": { "$ref": "common.schema.json#/$defs/LanguageTag" },
+    "cues": { "type": "array", "items": { "$ref": "edl-captions.schema.json#/$defs/CaptionCue" } },
+    "corrections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["cue_id", "before", "after", "reason"],
+        "properties": {
+          "cue_id": { "type": "string", "pattern": "^cue_[0-9]+$" },
+          "before": { "type": "string" },
+          "after": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  }
+}

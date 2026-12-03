@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/events/draft.timer.schema.json",
+  "title": "SseDraftTimer",
+  "description": "C7 SSE event sse-draft.timer/1. Draft gate timer tick or reset (owner write activity restarts it). Common header {type, video_id, at, seq}; payload fields sit next to the header.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "video_id",
+    "at",
+    "seq",
+    "started_at",
+    "remaining_ms",
+    "paused"
+  ],
+  "properties": {
+    "type": {
+      "const": "draft.timer"
+    },
+    "video_id": {
+      "$ref": "../common.schema.json#/$defs/VideoId"
+    },
+    "at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Server-wide monotonic sequence; also the SSE id used for Last-Event-ID replay."
+    },
+    "started_at": {
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "remaining_ms": {
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/Milliseconds"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "paused": {
+      "type": "boolean"
+    }
+  }
+}

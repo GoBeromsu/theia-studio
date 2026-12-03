@@ -1,0 +1,27 @@
+{
+  "name": "@studio/workers-fake",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "W0b: C3 fake WorkerAdapter (fixed responses, scripted verify-verdict/1 and rate-limit sequences), STUDIO_TOOLS=fixture media tools, a fake PublishingPort and the stub card test harness.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testkit": "./src/testkit.ts",
+    "./pipeline": "./scripts/pipeline.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "fixtures:base": "node scripts/build-base-fixtures.mjs",
+    "fixtures:roles": "node scripts/build-role-fixtures.ts"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*",
+    "@studio/youtube": "workspace:*",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0"
+  }
+}

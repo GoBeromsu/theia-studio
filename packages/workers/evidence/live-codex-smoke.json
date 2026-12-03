@@ -1,0 +1,43 @@
+{
+  "recordedAt": "2026-11-13T18:07:32.779Z",
+  "cli": "codex-cli",
+  "calls": 2,
+  "sessionTools": [
+    "functions.exec",
+    "tools.apply_patch",
+    "tools.exec_command",
+    "tools.list_mcp_resource_templates",
+    "tools.list_mcp_resources",
+    "tools.read_mcp_resource",
+    "tools.view_image",
+    "tools.write_stdin",
+    "tools.clock__curr_time",
+    "functions.wait",
+    "functions.request_user_input",
+    "functions.request_user_input_async",
+    "collaboration.followup_task",
+    "collaboration.interrupt_agent",
+    "collaboration.list_agents",
+    "collaboration.send_message",
+    "collaboration.spawn_agent",
+    "collaboration.wait_agent"
+  ],
+  "output": {
+    "firstWord": "hello",
+    "lineCount": 2
+  },
+  "usage": {
+    "calls": 2,
+    "inputTokens": 47235,
+    "outputTokens": 326,
+    "cachedInputTokens": 23424,
+    "reasoningTokens": 33,
+    "model": "gpt-6.1-sol"
+  },
+  "rateLimit": {
+    "status": "allowed",
+    "resetsAt": 1795087255,
+    "window": "10080m",
+    "usedPercent": 2
+  }
+}

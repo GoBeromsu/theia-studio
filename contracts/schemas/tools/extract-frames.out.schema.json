@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/tools/extract-frames.out.schema.json",
+  "title": "ToolExtractFramesOut",
+  "description": "C9 media tool `extract-frames` output (--out out.json). Extract still frames (thumbnail candidates, review evidence). Invoked as `uv run --directory tools/media studio-tool extract-frames --in in.json --out out.json`; exit 0 success, 2 check failed, 1 error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "frames"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool.extract-frames.out/1"
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at_ms",
+          "file"
+        ],
+        "properties": {
+          "at_ms": {
+            "$ref": "../common.schema.json#/$defs/Milliseconds"
+          },
+          "file": {
+            "$ref": "../common.schema.json#/$defs/FileRef"
+          }
+        }
+      }
+    }
+  }
+}

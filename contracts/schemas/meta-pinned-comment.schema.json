@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/meta-pinned-comment.schema.json",
+  "title": "MetaPinnedComment",
+  "description": "meta-pinned-comment/1, written only by the metadata card (role meta.pinned_comment): the comment publish posts with commentThreads.insert and pins in Studio. studio-plan/1 plan.pinned_comment holds the same text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "language",
+    "text"
+  ],
+  "properties": {
+    "schema": {
+      "const": "meta-pinned-comment/1"
+    },
+    "language": {
+      "$ref": "common.schema.json#/$defs/LanguageTag"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000
+    }
+  }
+}

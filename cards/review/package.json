@@ -1,0 +1,21 @@
+{
+  "name": "@studio/card-review",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WS4c review card (C8 CardRunner, C11): media review on the proxy and text review of captions, thumbnails and metadata with policy checks and hard blockers. Default export of run.ts.",
+  "exports": {
+    ".": "./run.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@studio/workers-fake": "workspace:*",
+    "vitest": "^5.1.0"
+  }
+}

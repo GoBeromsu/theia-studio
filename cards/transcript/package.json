@@ -1,0 +1,21 @@
+{
+  "name": "@studio/card-transcript",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WS4a transcript card (C8 CardRunner, C11): transcript.final from transcript.raw with bounded worker corrections, cue count and timing unchanged.",
+  "exports": {
+    ".": "./run.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@studio/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@studio/workers-fake": "workspace:*",
+    "vitest": "^5.1.0"
+  }
+}

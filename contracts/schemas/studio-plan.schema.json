@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://youtube-agent-studio.local/contracts/schemas/studio-plan.schema.json",
+  "title": "StudioPlanFile",
+  "description": "studio-plan/1 (change 006): the role file of meta.studio_plan written by metadata: the Studio-only actions (end screen, pinned comment, related video) that run after approval and that the bundle digest covers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "plan"],
+  "properties": {
+    "schema": { "const": "studio-plan/1" },
+    "plan": { "$ref": "bundle-digest-input.schema.json#/$defs/StudioPlan" }
+  }
+}
