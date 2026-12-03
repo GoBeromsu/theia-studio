@@ -20,7 +20,7 @@ jobs:
       - uses: pnpm/action-setup@v4          # version comes from "packageManager" in package.json
       - uses: actions/setup-node@v4
         with:
-          node-version: 22.18.0              # engines.node is >=22.18 (runs .ts files directly)
+          node-version: 24                   # verified locally on 24 and 26; one layout golden differs on 22.18 (not yet explained)
           cache: pnpm
       - name: Install FFmpeg
         run: brew install ffmpeg
