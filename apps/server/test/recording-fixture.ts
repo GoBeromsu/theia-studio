@@ -17,12 +17,13 @@ export function recordingFixture(kind: "upload" | "tone" | "narration" = "tone")
     if (kind === "narration") {
       // The real MLX pipeline is macOS-only. Speak our own words locally, with breaks for its pause detector.
       const voice = join(dir, "narration.aiff");
-      execFileSync("say", ["-v", "Samantha", "-r", "145", "-o", voice, [
-        "Watch the colored bars on the screen. Two bright shapes are moving across the lower edge. Follow the first one until it reaches the corner.",
-        "Now look at the center of the picture. The blue and green bands stay in place while a small circle travels from left to right.",
-        "The next part of the recording shows the same chart a little later. Notice how the moving marks stand out against the still background.",
-        "Look once more at the edge of the frame. This simple pattern gives us a clear picture to cut, caption, and render for the final review."
-      ].join(" [[slnc 900]] ")]);
+      execFileSync("say", ["-v", "Samantha", "-r", "85", "-o", voice, [
+        "See the red bar on the left.", "A blue bar is on the right.",
+        "Two white dots move past it.", "One dot slides to the top.",
+        "The next one stays down low.", "A green ring comes into view.",
+        "It moves from side to side.", "Now the ring meets the line.",
+        "The last dot leaves the frame."
+      ].join(" [[slnc 1100]] ")]);
       input = ["-i", voice];
     }
     const picture = kind === "narration" ? "testsrc2=size=640x360" : "color=c=blue:size=640x360";

@@ -1,6 +1,11 @@
 // Runs the tool quality checker (src/editor/tool-check.ts) so `pnpm test` fails when any tool fails a check.
 // Known exceptions live in src/editor/tool-check.allowlist.json, each with a reason. docs/tool-quality.md explains the rules.
-import { describe, expect, it } from 'vitest';
+import { existsSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import * as renders from '../src/editor/render.ts';
+import * as registry from '../src/editor/tools.ts';
 import { ffmpegAvailable, formatReport, loadAllowlist, runToolCheck, checkContract, diffTree, hashTree } from '../src/editor/tool-check.ts';
 
 const good = {
@@ -30,6 +35,52 @@ describe('tool quality checker: rules', () => {
   it('requires a reason for every allowlist entry', () => {
     const list = loadAllowlist();
     for (const e of list) expect(e.reason.length, `${e.tool} ${e.check}`).toBeGreaterThanOrEqual(10);
+  });
+});
+
+// Hold the real worker at rm(work), after it has published terminal status. Both the
+// queue waiter and the read-only handler can release it: whichever arrives first owns cleanup.
+vi.mock('node:fs/promises', async (original) => {
+  const fs = await original<typeof import('node:fs/promises')>();
+  return { ...fs, rm: vi.fn(fs.rm) };
+});
+function latch() {
+  let open!: () => void; const wait = new Promise<void>((resolve) => { open = resolve; });
+  return { open, wait };
+}
+describe('tool quality checker: render cleanup ownership', () => {
+  it.runIf(ffmpegAvailable()).each([false, true])('drains before a read-only probe; injected write = %s', async (write) => {
+    const entered = latch(), release = latch(), removed = latch();
+    const { rm: remove } = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+    let sawAudio = false, finished = false, overlapped = false, unexpected = '';
+    vi.mocked(rm).mockImplementation(async (p, options) => {
+      if (typeof p !== 'string' || !p.endsWith('/work')) return remove(p, options);
+      sawAudio = existsSync(join(p, 'audio.list')); entered.open(); await release.wait;
+      await remove(p, options); finished = true; removed.open();
+    });
+    const register = renders.registerEditorRender, create = registry.createEditorTools;
+    vi.spyOn(renders, 'registerEditorRender').mockImplementation((app, root) => {
+      const idle = register(app, root);
+      return async () => { await entered.wait; release.open(); await idle(); };
+    });
+    vi.spyOn(registry, 'createEditorTools').mockImplementation((app, root, services) => {
+      const set = create(app, root, services), status = set.tools.find((t) => t.name === 'render_status')!;
+      const read = status.handler;
+      status.handler = async (args, ctx) => {
+        overlapped ||= !finished; release.open(); await removed.wait;
+        const r = await read(args, ctx);
+        if (write) { unexpected = `renders/${r.render_id}/unexpected.txt`; writeFileSync(join(root, unexpected), 'unexpected'); }
+        return r;
+      };
+      return set;
+    });
+    try {
+      const report = await runToolCheck({ tool: 'render_status', skipModels: true });
+      const hashes = report.tools[0]!.findings.filter((f) => f.id === 'contract.readonly_hash');
+      expect(sawAudio).toBe(true);
+      expect(hashes.map((f) => [f.level, f.message])).toEqual(write ? [['fail', `flagged readOnly but the data root changed: ${unexpected}`]] : []);
+      expect(overlapped).toBe(false);
+    } finally { release.open(); vi.restoreAllMocks(); vi.mocked(rm).mockImplementation(remove); }
   });
 });
 

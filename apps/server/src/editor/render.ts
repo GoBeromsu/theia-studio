@@ -444,11 +444,14 @@ function renderOptions(q: { encoder?: unknown; quality?: unknown }): RenderOptio
   return { encoder: (q.encoder as RenderEncoder | undefined) ?? 'auto', quality: (q.quality as RenderQuality | undefined) ?? 'standard' };
 }
 export function registerEditorRender(app: FastifyInstance, root: string) {
-  app.register(async api => { registerMediaErrors(api,'renders'); setupRenderRoutes(api,root); });
+  const queue = { tail: Promise.resolve() };
+  app.register(async api => { registerMediaErrors(api,'renders'); setupRenderRoutes(api,root,queue); });
+  // Unlike terminal job status, this includes deletion of the worker's temporary files.
+  return () => queue.tail;
 }
-function setupRenderRoutes(app: FastifyInstance, root: string) {
-  const active = new Map<string,EditorRender>(); const unwritten = new Map<string,EditorRender>(); let queue = Promise.resolve(); const stop = new AbortController();
-  app.addHook('onClose', async ()=> { stop.abort(); await queue; });
+function setupRenderRoutes(app: FastifyInstance, root: string, queue: { tail: Promise<void> }) {
+  const active = new Map<string,EditorRender>(); const unwritten = new Map<string,EditorRender>(); const stop = new AbortController();
+  app.addHook('onClose', async ()=> { stop.abort(); await queue.tail; });
   app.get('/editor/renders/capabilities', async(_req,res)=> {
     res.header('Cache-Control','no-store');
     const videotoolbox = !forcedX264() && await videotoolboxAvailable();
@@ -462,7 +465,7 @@ function setupRenderRoutes(app: FastifyInstance, root: string) {
     try {
       await mkdir(dir,{recursive:true, mode:0o700}); await writeFile(join(dir,'project.json'),JSON.stringify(project)); await saveJob(dir,state);
     } catch(e) { active.delete(id); throw e; }
-    queue = queue.then(async()=> {
+    queue.tail = queue.tail.then(async()=> {
       let terminal: EditorRender & {failureCode?:string; loudness?: LoudnessReport; render?: RenderStats};
       try {
         state.status='rendering'; state.progress=1;

@@ -177,12 +177,13 @@ export function diffTree(a: Map<string, string>, b: Map<string, string>) {
 export const ffmpegAvailable = (): boolean => spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
 const ff = (...args: string[]) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y', ...args], { maxBuffer: 64_000_000 });
 type Args = Record<string, unknown>;
+class RenderQueueTimeout extends Error {}
 interface Env {
   root: string; call: (name: string, args?: Args) => Promise<Record<string, unknown>>;
   projectId: string; assetId: string; audioId: string;
   draft: () => Promise<{ id: string; rev: number }>;
   renderId: () => Promise<string>;
-  waitRender: (id: string) => Promise<void>;
+  waitRender: () => Promise<void>;
 }
 type Recipe = (e: Env) => Promise<Args | { skip: string }>;
 const cut = [{ op: 'ripple_delete', start_ms: 3000, end_ms: 3500 }]; // outside both captions
@@ -234,7 +235,7 @@ const RECIPES: Record<string, Recipe> = {
 
 async function buildEnv(root: string, home: string): Promise<{ env: Env; toolset: EditorToolset; close: () => Promise<void> }> {
   const app = Fastify();
-  registerEditorMedia(app, root); registerEditorRender(app, root); registerEditorProjects(app, root);
+  registerEditorMedia(app, root); const renderIdle = registerEditorRender(app, root); registerEditorProjects(app, root);
   const toolset = createEditorTools(app, root, { analyzeLoudness: (await import('./analysis.ts')).analyzeLoudness, analyzeSilence: (await import('./analysis.ts')).analyzeSilence, driveHome: home });
   await app.ready();
   const media = join(root, '_synthetic'); mkdirSync(media, { recursive: true });
@@ -258,18 +259,15 @@ async function buildEnv(root: string, home: string): Promise<{ env: Env; toolset
   if (made.statusCode >= 300) throw new Error(`synthetic project failed: ${made.statusCode} ${made.body.slice(0, 200)}`);
   const projectId = made.json<{ id: string }>().id;
   const call = async (name: string, args: Args = {}) => toolset.call(name, args);
-  const waitRender = async (id: string) => {
-    for (let i = 0; i < 1200; i++) {
-      const s = (await app.inject(`/editor/renders/${id}`)).json<{ status: string }>().status;
-      if (s === 'ready' || s === 'failed') return;
-      await new Promise((r) => setTimeout(r, 25));
-    }
-  };
+  const waitRender = () => new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new RenderQueueTimeout('tool-check render queue did not settle within 30 s')), 30_000);
+    renderIdle().then(resolve, reject).finally(() => clearTimeout(timer));
+  });
   let cached: string | undefined;
   const env: Env = {
     root, call, projectId, assetId, audioId, waitRender,
     draft: async () => { const d = await call('create_draft', { project_id: projectId }); return { id: String(d.project_id), rev: Number(d.revision) }; },
-    renderId: async () => { if (!cached) { const r = await call('render', { project_id: projectId }); cached = String(r.render_id); await waitRender(cached); } return cached; },
+    renderId: async () => { if (!cached) { const r = await call('render', { project_id: projectId }); cached = String(r.render_id); await waitRender(); } return cached; },
   };
   return { env, toolset, close: () => app.close() };
 }
@@ -316,7 +314,10 @@ async function smokeTool(tool: Wrapped, env: Env, codes: Set<string>, opts: { sk
   const times: number[] = [];
   const touched = new Set<string>(), rewritten = new Set<string>();
   for (let run = 0; run < 3; run++) {
-    const prep = await recipe(env).catch((e) => ({ skip: `recipe setup failed: ${e instanceof ToolError ? e.failure.code : e instanceof Error ? e.message.slice(0, 80) : String(e)}` }));
+    const prep = await recipe(env).catch((e) => {
+      if (e instanceof RenderQueueTimeout) throw e; // never start another probe on a busy root
+      return { skip: `recipe setup failed: ${e instanceof ToolError ? e.failure.code : e instanceof Error ? e.message.slice(0, 80) : String(e)}` };
+    });
     if ('skip' in prep && typeof prep.skip === 'string') { out.skipped = prep.skip; return out; }
     const args = prep as Args; if (run === 0) firstArgs = args;
     const before = hashTree(env.root);
@@ -325,10 +326,6 @@ async function smokeTool(tool: Wrapped, env: Env, codes: Set<string>, opts: { sk
       const r = await tool.handlerCall(args);
       times.push(performance.now() - t0);
       if (run === 0) first = r;
-      if (tool.name === 'render' && typeof r.render_id === 'string') await env.waitRender(r.render_id);
-      const d = diffTree(before, hashTree(env.root));
-      for (const k of [...d.added, ...d.changed, ...d.removed]) touched.add(k);
-      for (const k of [...d.changed, ...d.removed]) if (/^projects\/[^/]+\.json$/.test(k)) rewritten.add(k);
     } catch (e) {
       const s = errorShape(e);
       if ('notToolError' in s) { b('valid_call', 'fail', `valid call threw a non-ToolError: ${s.notToolError}`); return out; }
@@ -337,7 +334,10 @@ async function smokeTool(tool: Wrapped, env: Env, codes: Set<string>, opts: { sk
       else if (codes.has(s.code)) b('valid_call', 'warn', `valid minimal call was refused with documented code ${s.code} (${s.hint.slice(0, 100)}); fix the smoke recipe or the tool`);
       else b('valid_call', 'fail', `valid call failed with undocumented code ${s.code}: ${s.hint.slice(0, 100)}`);
       return out;
-    }
+    } finally { if (tool.name === 'render') await env.waitRender(); }
+    const d = diffTree(before, hashTree(env.root));
+    for (const k of [...d.added, ...d.changed, ...d.removed]) touched.add(k);
+    for (const k of [...d.changed, ...d.removed]) if (/^projects\/[^/]+\.json$/.test(k)) rewritten.add(k);
   }
   const changedProjects = [...rewritten];
   if (tool.readOnly) {
@@ -371,6 +371,7 @@ async function smokeTool(tool: Wrapped, env: Env, codes: Set<string>, opts: { sk
     const pre = hashTree(env.root);
     try { await tool.handlerCall(args); b(`invalid_${label}`, 'fail', `${label}: the call was accepted but should be rejected`); }
     catch (e) { expect4xx(label, e, pathIs); }
+    if (tool.name === 'render') await env.waitRender(); // even an erroneously accepted invalid call may enqueue
     const dd = diffTree(pre, hashTree(env.root));
     const wrote = [...dd.added, ...dd.changed, ...dd.removed];
     if (wrote.length) b(`invalid_${label}_writes`, 'fail', `${label}: a rejected call still wrote ${wrote.slice(0, 3).join(', ')}`);
