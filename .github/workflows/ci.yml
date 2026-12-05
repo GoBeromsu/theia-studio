@@ -22,10 +22,18 @@ jobs:
         with:
           node-version: 24                   # verified locally on 24 and 26; one layout golden differs on 22.18 (not yet explained)
           cache: pnpm
-      - name: Install FFmpeg
-        run: brew install ffmpeg
+      - name: Install FFmpeg with the editor's text and subtitle filters
+        run: |
+          brew install ffmpeg-full
+          ffbin="$(brew --prefix ffmpeg-full)/bin"
+          echo "$ffbin" >> "$GITHUB_PATH"
+          "$ffbin/ffmpeg" -hide_banner -filters > "$RUNNER_TEMP/theia-av-filters.txt"
+          grep -E ' drawtext +V->V ' "$RUNNER_TEMP/theia-av-filters.txt"
+          grep -E ' subtitles +V->V ' "$RUNNER_TEMP/theia-av-filters.txt"
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Prepare offline public test data
+        run: pnpm test:fixtures
       - name: Contracts tests
         run: pnpm vitest run
       - name: Server typecheck
@@ -34,7 +42,9 @@ jobs:
         run: pnpm --filter @studio/web exec tsc -p tsconfig.json --noEmit
       - name: Design contract, editor CSS and shadcn component lint
         run: pnpm lint:design
+      - name: Build the production web application
+        run: pnpm --filter @studio/web exec vite build
+      - name: Web unit tests
+        run: pnpm --filter @studio/web exec vitest run --maxWorkers=2
       - name: Tool quality check (model tools skipped)
-        # make_thumbnail and thumbnail_candidates answer 500 on the hosted macOS runner (see the open issue); reported, not blocking, until fixed.
-        continue-on-error: true
         run: pnpm theia tools check --skip-models

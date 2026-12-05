@@ -8,7 +8,7 @@ Nothing runs in the cloud. Your footage, projects and exports stay in a folder o
 
 ## Run it
 
-You need macOS, Node 22.18 or newer, pnpm 10 and FFmpeg (`brew install node pnpm ffmpeg`).
+You need macOS, Node 22.18 or newer, pnpm 10, and FFmpeg with `drawtext` and `libass` for thumbnails and captions. If your existing FFmpeg passes `pnpm theia doctor`, keep it. On a new Homebrew install, use `brew install node pnpm ffmpeg-full` and put the full build first on your PATH: `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"`.
 
 ```sh
 pnpm install --frozen-lockfile

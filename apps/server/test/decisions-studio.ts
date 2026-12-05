@@ -6,7 +6,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { CardBoard, CardView, Video } from "@studio/contracts";
+import type { CardBoard, CardView, OrderCreate, Video } from "@studio/contracts";
 import { SCRIPT_ENV } from "@studio/workers-fake";
 import { buildServer } from "../src/app.ts";
 import { STUDIO_CLIENT_HEADERS } from "../src/local-guard.ts";
@@ -53,7 +53,8 @@ export async function studio(script: string): Promise<Studio> {
     return out;
   };
   await call("PUT", "/settings", { work_adapter: "fake", verify_adapter: "api-fake-verifier", draft_gate_timeout_ms: 500 });
-  const video = await call<Video>("POST", "/videos", { source_path: RECORDING, settings: { loudness_target_lufs: -14, true_peak_dbtp: -1, noise_reduction_db: 6, ducking: { enabled: true, depth_db: -12 }, bgm: null }, transcribe_language: "en" });
+  const order: OrderCreate = { source_path: RECORDING, settings: { loudness_target_lufs: -14, denoise_strength: "low", bgm: null }, transcribe_language: "en" };
+  const video = await call<Video>("POST", "/videos", order);
   return {
     rt,
     videoId: video.id,

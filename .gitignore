@@ -10,3 +10,5 @@ __pycache__/
 .venv/
 .pytest_cache/
 /artifacts/
+# Rebuilt locally by pnpm test; never add generated role outputs to the public snapshot.
+/contracts/fixtures/roles/

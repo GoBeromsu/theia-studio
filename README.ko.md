@@ -17,7 +17,7 @@
 
 ## 실행
 
-**Node ≥ 22.18, pnpm 10, FFmpeg·ffprobe**가 필요하다. FFmpeg에는 `libx264`, AAC, 한글 자막 번인용 `drawtext` 필터와 한글 폰트가 있어야 한다. 언어 모델이 없어도 가져오기, 수동 편집, 정해진 컷 명령, 무음 분석, 내보내기를 쓸 수 있다.
+**Node ≥ 22.18, pnpm 10, FFmpeg·ffprobe**가 필요하다. FFmpeg에는 `libx264`, AAC, 썸네일용 `drawtext`, 자막용 `libass` 필터와 한글 폰트가 있어야 한다. `pnpm theia doctor`가 통과하면 지금 쓰는 FFmpeg를 유지한다. Homebrew로 새로 설치할 때는 `brew install ffmpeg-full`을 실행한 뒤 `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"`로 전체 빌드를 먼저 찾게 한다. 언어 모델이 없어도 가져오기, 수동 편집, 정해진 컷 명령, 무음 분석, 내보내기를 쓸 수 있다.
 
 ```sh
 pnpm install --frozen-lockfile

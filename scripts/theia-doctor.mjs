@@ -19,13 +19,15 @@ export async function doctor() {
   const pnpm = (run('pnpm', ['--version']) ?? '').trim();
   add('pnpm', 'required', !!pnpm, pnpm ? `v${pnpm}` : 'not found', 'npm install -g pnpm@10');
   const ffmpeg = run('ffmpeg', ['-hide_banner', '-version']), ffprobe = which('ffprobe');
-  add('FFmpeg', 'required', !!ffmpeg && !!ffprobe, ffmpeg ? ffmpeg.split('\n')[0].slice(0, 60) : 'not found', 'brew install ffmpeg');
+  const ffHelp = 'brew install ffmpeg-full; export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"';
+  add('FFmpeg', 'required', !!ffmpeg && !!ffprobe, ffmpeg ? ffmpeg.split('\n')[0].slice(0, 60) : 'not found', ffHelp);
   if (ffmpeg) {
     const encoders = run('ffmpeg', ['-hide_banner', '-encoders']) ?? '', filters = run('ffmpeg', ['-hide_banner', '-filters']) ?? '';
-    add('H.264 encoder (libx264)', 'required', encoders.includes('libx264'), encoders.includes('libx264') ? 'present' : 'missing', 'Use the Homebrew FFmpeg build: brew install ffmpeg');
-    add('Caption burn-in (libass)', 'required', /\bass\b/.test(filters), /\bass\b/.test(filters) ? 'present' : 'missing', 'Use an FFmpeg build with libass: brew install ffmpeg');
+    add('H.264 encoder (libx264)', 'required', encoders.includes('libx264'), encoders.includes('libx264') ? 'present' : 'missing', ffHelp);
+    add('Thumbnail text (drawtext)', 'required', /\bdrawtext\b/.test(filters), /\bdrawtext\b/.test(filters) ? 'present' : 'missing', ffHelp);
+    add('Caption burn-in (libass)', 'required', /\bass\b/.test(filters), /\bass\b/.test(filters) ? 'present' : 'missing', ffHelp);
     add('Hardware encode (VideoToolbox)', 'optional', encoders.includes('h264_videotoolbox'), encoders.includes('h264_videotoolbox') ? 'present: faster export' : 'missing: export uses x264');
-    add('Loudness and EQ filters', 'required', filters.includes('loudnorm') && filters.includes('equalizer'), filters.includes('loudnorm') ? 'present' : 'missing', 'brew install ffmpeg');
+    add('Loudness and EQ filters', 'required', filters.includes('loudnorm') && filters.includes('equalizer'), filters.includes('loudnorm') ? 'present' : 'missing', ffHelp);
   }
   add('Face-aware layout (swiftc)', 'optional', !!which('swiftc'), which('swiftc') ? 'present: cards and thumbnails avoid faces' : 'missing: layouts fall back to safe defaults', 'xcode-select --install');
   const audio = existsSync(join(homedir(), '.local/share/uv/tools/mlx-audio/bin/python'));

@@ -1,4 +1,5 @@
 // Order, draft gate, confirmations, settings, and the shell (no login screen, no auth header).
+import { test as editorTest } from "../editor-e2e/fixtures.ts";
 import { expect, test } from "@playwright/test";
 import { emit, isApi, open, resetFake } from "./helpers.ts";
 import { confirmations, VIDEO_ID } from "./fixtures.ts";
@@ -117,9 +118,9 @@ test("no login screen and no auth header anywhere", async ({ page }) => {
   });
   for (const path of ["/", "/board", `/board/${VIDEO_ID}`, "/order", `/draft/${VIDEO_ID}`, `/approval/${VIDEO_ID}`, "/confirm", "/blockers", "/settings", "/insight"]) {
     if (path === "/") {
-      // The standalone editor is not mounted inside the operations SSE shell.
+      // This operations-only fake intentionally has no editor API. It must show an offline state, never a login form.
       await page.goto(path);
-      await expect(page.getByTestId("cutroom")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "편집 서버 연결 안 됨" })).toBeVisible();
     } else await open(page, path);
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
     await expect(page.getByText(/로그인|login|sign in/i)).toHaveCount(0);
@@ -127,4 +128,17 @@ test("no login screen and no auth header anywhere", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByText("없는 화면입니다.")).toBeVisible();
   expect(authHeaders).toEqual([]);
+});
+
+// The operations fake covers the disconnected root above. This test opens both aliases against a fresh real editor API.
+editorTest("both connected editor aliases open without login or authorization headers", async ({ page, studio }) => {
+  const authenticated: string[] = [];
+  page.on("request", request => { if (request.headers()["authorization"]) authenticated.push(new URL(request.url()).pathname); });
+  for (const route of ["/", "/editor"]) {
+    await page.goto(new URL(route, studio.webUrl).href);
+    await expect(page.getByTestId("cutroom")).toBeVisible();
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /로그인|login|sign in/i })).toHaveCount(0);
+  }
+  expect(authenticated).toEqual([]);
 });

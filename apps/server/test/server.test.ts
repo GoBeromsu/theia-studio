@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import type { CardBoard, SseEvent, Video } from "@studio/contracts";
+import type { CardBoard, OrderCreate, SseEvent, Video } from "@studio/contracts";
 import { check } from "@studio/engine";
 import { buildServer } from "../src/app.ts";
 import { STUDIO_CLIENT_HEADERS } from "../src/local-guard.ts";
@@ -53,7 +53,10 @@ async function boot(env: NodeJS.ProcessEnv): Promise<{ base: string; rt: Runtime
   return { base: address, rt };
 }
 
-const order = (source: string) => ({ source_path: source, settings: { loudness_target_lufs: -14, true_peak_dbtp: -1, noise_reduction_db: 6, ducking: { enabled: true, depth_db: -12 }, bgm: null } });
+const order = (source: string): OrderCreate => ({
+  source_path: source,
+  settings: { loudness_target_lufs: -14, denoise_strength: "low", bgm: null },
+});
 
 async function json<T>(res: Response): Promise<T> {
   const body = (await res.json()) as T;
@@ -136,7 +139,9 @@ describe("HTTP + SSE", () => {
   it("AC19 over HTTP: GETs do not reset the draft timer; the gate opens by itself; nothing uploads before", async () => {
     const f = fixture();
     const { base, rt } = await boot({ ...f.env, STUDIO_DRAFT_GATE_MS: "1500" });
-    const video = await json<Video>(await fetch(`${base}/videos`, { method: "POST", headers: { ...STUDIO_CLIENT_HEADERS, "content-type": "application/json" }, body: JSON.stringify(order(f.source)) }));
+    const created = await fetch(`${base}/videos`, { method: "POST", headers: { ...STUDIO_CLIENT_HEADERS, "content-type": "application/json" }, body: JSON.stringify(order(f.source)) });
+    expect(created.status).toBe(200);
+    const video = await json<Video>(created);
     await waitFor("counting", async () => (await json<{ state: string }>(await fetch(`${base}/videos/${video.id}/draft-gate`))).state === "counting");
     const first = await json<{ started_at: string }>(await fetch(`${base}/videos/${video.id}/draft-gate`));
     for (let i = 0; i < 5; i++) {
@@ -257,7 +262,9 @@ describe("C5 restart recovery with a killed server process", () => {
     const env = { ...f.env, STUDIO_FAKE_DELAY_MS: "300" };
     const first = start(env, port);
     await waitFor("server up", async () => (await fetch(`${base}/videos`)).ok);
-    const video = await json<Video>(await fetch(`${base}/videos`, { method: "POST", headers: { ...STUDIO_CLIENT_HEADERS, "content-type": "application/json" }, body: JSON.stringify(order(f.source)) }));
+    const created = await fetch(`${base}/videos`, { method: "POST", headers: { ...STUDIO_CLIENT_HEADERS, "content-type": "application/json" }, body: JSON.stringify(order(f.source)) });
+    expect(created.status).toBe(200);
+    const video = await json<Video>(created);
     await waitFor("cut running", async () => (await json<CardBoard>(await fetch(`${base}/videos/${video.id}/cards`))).cards.find((c) => c.card === "cut")!.state === "running");
     first.kill("SIGKILL");
     await new Promise<void>((r) => first.once("exit", () => r()));
