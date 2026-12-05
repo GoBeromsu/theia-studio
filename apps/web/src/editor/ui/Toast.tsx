@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { Toast as T } from 'radix-ui';
 import { useSyncExternalStore, type ReactNode } from 'react';
-import { cn } from './cn.ts';
+import { cn, focusRing } from './cn.ts';
 
 export interface ToastItem {
   id: number;
@@ -44,24 +44,24 @@ export function Toaster({ children }: { children?: ReactNode }) {
           duration={t.duration ?? (t.tone === 'error' ? 7000 : 4000)}
           onOpenChange={(open) => { if (!open) dismissToast(t.id); }}
           className={cn(
-            'pointer-events-auto flex min-h-8 max-w-[420px] items-center gap-2 rounded-md border border-line-2 bg-raise py-1 pr-1 pl-3 text-sm text-foreground motion-safe:animate-in',
+            'pointer-events-auto flex min-h-8 max-w-105 items-center gap-2 rounded-md border border-line-2 bg-raise py-1 pr-1 pl-3 text-sm text-foreground motion-safe:animate-in',
             t.tone === 'error' && 'text-destructive',
           )}
         >
           <T.Description data-ui="toast-text" className="min-w-0 flex-1">{t.message}</T.Description>
           {t.action ? (
             <T.Action asChild altText={t.action.label}>
-              <button data-ui="toast-action" type="button" onClick={t.action.run} className="h-6 shrink-0 cursor-pointer rounded-sm bg-raise-2 px-2 text-sm leading-none font-medium text-foreground outline-none focus-visible:outline-1 focus-visible:outline-solid focus-visible:outline-ring">
+              <button data-ui="toast-action" type="button" onClick={t.action.run} className={cn('h-6 shrink-0 cursor-pointer rounded-sm bg-raise-2 px-2 text-sm leading-none font-medium text-foreground', focusRing)}>
                 {t.action.label}
               </button>
             </T.Action>
           ) : null}
-          <T.Close data-ui="toast-close" aria-label="닫기" className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-fg-2 outline-none hover:text-foreground focus-visible:outline-1 focus-visible:outline-solid focus-visible:outline-ring [&_svg]:size-3.5 [&_svg]:stroke-[1.75]">
+          <T.Close data-ui="toast-close" aria-label="닫기" className={cn('inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-fg-2 hover:text-foreground [&_svg]:size-3.5 [&_svg]:icon-weight-control', focusRing)}>
             <X aria-hidden="true" />
           </T.Close>
         </T.Root>
       ))}
-      <T.Viewport data-ui="toasts" className="pointer-events-none fixed bottom-9 left-1/2 z-[60] m-0 flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 list-none flex-col items-center gap-1.5 p-0 outline-none" />
+      <T.Viewport data-ui="toasts" className="pointer-events-none fixed bottom-9 left-1/2 z-60 m-0 flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 list-none flex-col items-center gap-1.5 p-0 outline-none" />
     </T.Provider>
   );
 }

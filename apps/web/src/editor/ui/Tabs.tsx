@@ -1,20 +1,21 @@
 import { Tabs as T } from 'radix-ui';
 import type { ComponentProps } from 'react';
-import { cn } from './cn.ts';
+import { cn, focusRing, iconSlot } from './cn.ts';
 
-/** Panel tabs: a 30px row of text tabs, the active one marked by brighter text and a 1.5px underline. */
+/** Panel tabs: one compact rail, a neutral inset for the active view and an independent keyboard ring. */
 export const Tabs = T.Root;
 export function TabsList({ className, ...props }: ComponentProps<typeof T.List>) {
-  return <T.List data-ui="tabs" className={cn('flex h-(--h-head) shrink-0 items-stretch gap-3 border-b border-line px-2.5', className)} {...props} />;
+  return <T.List data-ui="tabs" className={cn('flex h-(--h-head) shrink-0 items-center gap-0.5 border-b border-border px-1', className)} {...props} />;
 }
 export function TabsTrigger({ className, ...props }: ComponentProps<typeof T.Trigger>) {
   return (
     <T.Trigger
       data-ui="tab"
       className={cn(
-        '-mb-px inline-flex cursor-pointer items-center gap-1.5 border-b-[1.5px] border-transparent text-sm leading-none font-medium whitespace-nowrap text-fg-2 transition-colors outline-none select-none',
-        'hover:text-foreground focus-visible:text-foreground focus-visible:border-ring data-[state=active]:border-primary data-[state=active]:text-foreground disabled:cursor-default disabled:opacity-40',
-        '[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]',
+        'inline-flex h-(--h-ctl) cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm leading-none font-medium whitespace-nowrap text-fg-2 transition-colors select-none',
+        'hover:bg-hover hover:text-foreground data-[state=active]:bg-selected data-[state=active]:font-semibold data-[state=active]:text-selected-fg forced-colors:data-[state=active]:underline disabled:cursor-default disabled:opacity-40',
+        focusRing,
+        iconSlot,
         className,
       )}
       {...props}

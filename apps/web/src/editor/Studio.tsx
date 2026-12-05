@@ -752,7 +752,7 @@ function StudioShell() {
         <IconButton label={t('설정','Settings')} action="app.settings" data-testid="settings-open" onClick={() => openSettings('agents')}><Settings /></IconButton>
         <Tip label="내보내기" action="app.export">
           <span className="inline-flex">
-            <Button variant="primary" className="ml-1.5 rounded-full px-3.5" data-testid="export-open"
+            <Button variant="primary" className="ml-1.5" data-testid="export-open"
               disabled={!project.clips.length || !!current || !!busyImport || w.saveState === 'error'} onClick={() => openModal('export')}>
               <Upload />{t('내보내기','Export')}
             </Button>

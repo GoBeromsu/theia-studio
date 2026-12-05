@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { sequenceCaptions, type EditorClip, type EditorProject } from '../../../../contracts/editor.ts';
 import { frameAt } from '../../../../contracts/editor-clock.ts';
-import { captionBaseline, captionParts, captionSpokenTiming, captionWords, speechAccent, fontRuns, layoutCaption, type CaptionLayout, type Rect } from '../../../../contracts/editor-captions.ts';
+import { CAPTION_SPEECH_INK, captionBaseline, captionParts, captionSpokenTiming, captionWords, speechAccent, fontRuns, layoutCaption, type CaptionLayout, type Rect } from '../../../../contracts/editor-captions.ts';
 import { chainMeasure, resolveFonts, type ResolvedFont } from './fonts.ts';
 
 const normalized = (s: string) => s.replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '').trim();
@@ -143,7 +143,7 @@ export function captionEvents(layout: CaptionLayout, chain: readonly ResolvedFon
     // Repaint the active glyphs above their solid badge: the heavy black line outline must not
     // consume the entire crimson area of a short Korean word. The original baseline never moves.
     if(strong)words.forEach((w,i)=>{const f=wordFrames[i];if(w.line!==layout.lines.indexOf(line)||!f||f[0]>f[1])return;
-      out.push(`Dialogue: 4,${assTime(f[0])},${assTime(f[1]+1)},T,,0,0,0,,{${place}\\clip(${w.x},${w.y},${w.x+w.width},${w.y+w.height})\\bord0\\shad0\\1c&HFFFFFF&}${text}`);});
+      out.push(`Dialogue: 4,${assTime(f[0])},${assTime(f[1]+1)},T,,0,0,0,,{${place}\\clip(${w.x},${w.y},${w.x+w.width},${w.y+w.height})\\bord0\\shad0\\1c${assColor(CAPTION_SPEECH_INK)}}${text}`);});
   }
   return out;
 }

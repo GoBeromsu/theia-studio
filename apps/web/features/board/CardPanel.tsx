@@ -19,7 +19,7 @@ type Props = {
 };
 
 export function CardPanel({ id, data, view, videoId, onClose }: Props) {
-  const info = CARD_INFO[id];
+  const info = CARD_INFO["card" in data ? data.card : data.gate];
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

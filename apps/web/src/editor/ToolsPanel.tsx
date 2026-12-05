@@ -137,7 +137,7 @@ export function MediaBin({
       <div className="ed-panel-bar">
         <div className="relative min-w-0 flex-1">
           <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-fg-3" />
-          <Input aria-label="미디어 검색" data-testid="media-search" placeholder="검색" className={index.missing ? 'pl-7' : 'pr-[104px] pl-7'} value={query} maxLength={100} onChange={(e) => setQuery(e.target.value)} />
+          <Input aria-label="미디어 검색" data-testid="media-search" placeholder="검색" className={index.missing ? 'pl-7' : 'pr-26 pl-7'} value={query} maxLength={100} onChange={(e) => setQuery(e.target.value)} />
           {!index.missing && (
             <Segmented aria-label="검색 대상" data-testid="media-search-mode" className="absolute top-0.5 right-0.5 h-5.5 bg-transparent p-0" value={mode} onValueChange={setMode}
               options={[{ value: 'name', label: '이름' }, { value: 'said', label: '말한 내용' }]} />

@@ -14,14 +14,14 @@
   scrollbar-color: var(--c-line-2) transparent;
 }
 .ed-app .cd-lines:focus-visible {
-  outline: 1px solid var(--c-accent);
+  outline: 1px solid var(--ui-focus);
   outline-offset: -1px;
 }
 .ed-app .cd-line {
   position: relative;
   display: flex;
   align-items: center;
-  padding-right: 6px;
+  padding-right: var(--ui-space-1-5);
   border-bottom: 1px solid var(--c-line);
 }
 .ed-app .cd-line:hover,
@@ -47,10 +47,10 @@
   min-width: 0;
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--ui-space-2-5);
   height: auto;
   min-height: 30px;
-  padding: 6px 4px 6px 12px;
+  padding: var(--ui-space-1-5) var(--ui-space-1) var(--ui-space-1-5) var(--ui-space-3);
   border: 0;
   border-radius: 0;
   background: none;
@@ -60,7 +60,7 @@
   cursor: pointer;
 }
 .ed-app .cd-seek:focus-visible {
-  outline: 1px solid var(--c-accent);
+  outline: 1px solid var(--ui-focus);
   outline-offset: -1px;
 }
 .ed-app .cd-seek time {

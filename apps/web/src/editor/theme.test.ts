@@ -3,14 +3,27 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_THEME, THEME_ATTR, THEME_KEY, THEMES, applyTheme, readTheme, setTheme, getTheme, subscribeTheme } from './theme.ts';
 
 const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
-/** Token values of one rule block, by the first selector text it contains. */
-function block(marker: string): Record<string, string> {
-  const at = css.indexOf(marker);
-  const body = css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at)).replace(/\/\*[\s\S]*?\*\//g, '');
+const sharedCss = readFileSync(new URL('../design-system.css', import.meta.url), 'utf8');
+/** Read the emitted palette AND the editor adapter, not a duplicate array of expected hex values. */
+function block(marker: string, source = css): Record<string, string> {
+  const at = source.indexOf(marker);
+  if (at < 0) throw new Error(`Missing selector: ${marker}`);
+  const body = source.slice(source.indexOf('{', at) + 1, source.indexOf('}', at)).replace(/\/\*[\s\S]*?\*\//g, '');
   return Object.fromEntries([...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
 }
 const dark = block('.ed-app {');
-const themes: Record<string, Record<string, string>> = { dark, grey: { ...dark, ...block(".ed-app[data-theme='grey']") } };
+const sharedDark = block(':root, .ed-app, .studio-editor-loading', sharedCss);
+const greyRoot = ".ed-app[data-theme='grey']";
+const themes = {
+  dark: { ...sharedDark, ...dark },
+  grey: { ...sharedDark, ...block(greyRoot, sharedCss), ...dark, ...block(greyRoot) },
+};
+function resolved(vars: Record<string, string>, key: string, visited = new Set<string>()): string {
+  const value = vars[key];
+  if (!value || visited.has(key)) throw new Error(`Missing/cyclic token: ${key}`);
+  const ref = /^var\((--[\w-]+)\)$/.exec(value);
+  return ref ? resolved(vars, ref[1]!, visited.add(key)) : value;
+}
 
 const lin = (c: number): number => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 function luminance(hex: string): number {
@@ -33,7 +46,7 @@ describe('theme tokens', () => {
     }
   });
   for (const [name, t] of Object.entries(themes)) {
-    const on = (fg: string, bg: string): number => contrast(t[fg]!, t[bg]!);
+    const on = (fg: string, bg: string): number => contrast(resolved(t, fg), resolved(t, bg));
     it(`${name}: 12px text is at least 4.5:1 on the surfaces it sits on`, () => {
       for (const bg of ['--c-gap', '--c-panel', '--c-head', '--c-field', '--c-raise', '--c-raise-2']) {
         expect(on('--c-text', bg), `text on ${bg}`).toBeGreaterThanOrEqual(4.5);
@@ -42,8 +55,10 @@ describe('theme tokens', () => {
       for (const bg of ['--c-gap', '--c-panel', '--c-head', '--c-field']) {
         expect(on('--c-text-3', bg), `text-3 on ${bg}`).toBeGreaterThanOrEqual(4.5);
       }
-      // Hover rows: the faintest text may dip, but stays above the 3:1 floor for the moment the pointer is on it.
-      expect(on('--c-text-3', '--c-raise')).toBeGreaterThanOrEqual(3);
+      // Metadata must remain readable after hovering or selecting the row.
+      expect(on('--c-text-3', '--c-raise')).toBeGreaterThanOrEqual(4.5);
+      expect(on('--c-text-3', '--c-raise-2')).toBeGreaterThanOrEqual(4.5);
+      expect(resolved(t, '--c-accent')).not.toBe(resolved(t, '--ui-focus'));
     });
     it(`${name}: accent, status colours and the primary button read`, () => {
       for (const fg of ['--c-accent', '--c-danger', '--c-ok', '--c-warn']) {

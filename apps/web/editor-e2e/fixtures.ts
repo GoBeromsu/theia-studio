@@ -71,7 +71,8 @@ export const test = base.extend<{ studio: Studio; networkFence: void; starter: b
         await info.attach('loopback-services.txt', { body: children.map(c => c.logs()).join('\n'), contentType: 'text/plain' });
       }
       await Promise.all(children.reverse().map(c => c.stop()));
-      await rm(temp, { recursive: true, force: true });
+      // A thumbnail encoder may still be releasing file handles after its API parent has exited.
+      await rm(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 120 });
     }
   },
   baseURL: async ({ studio }, use) => { await use(studio.webUrl); },

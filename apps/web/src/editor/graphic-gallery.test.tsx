@@ -52,7 +52,8 @@ describe('GraphicGallery', () => {
     fireEvent.change(screen.getByLabelText('설명'), { target: { value: '  ' } });
     expect(screen.getByRole('button', { name: '넣기' })).toHaveProperty('disabled', true);
   });
-  it('moves through kinds with the arrow keys and refuses invalid text', () => {
+  it('moves through card and text previews without hook-order warnings and refuses invalid text', () => {
+    using errors = vi.spyOn(console, 'error');
     const onInsert = vi.fn();
     render(<GraphicGallery onInsert={onInsert} initialKind="term"/>);
     const group = screen.getByRole('radiogroup', { name: '종류' });
@@ -66,6 +67,7 @@ describe('GraphicGallery', () => {
     expect(screen.getByRole('button', { name: '넣기' })).toHaveProperty('disabled', true);
     fireEvent.submit(input.closest('form')!);
     expect(onInsert).not.toHaveBeenCalled();
+    expect(errors.mock.calls.flat().map(String).join(' ')).not.toMatch(/static flag|order of hooks|rendered (?:more|fewer) hooks/i);
   });
   it('keeps the duration inside 0.5 s steps and the room left in the clip', () => {
     expect([clampGraphicMs(1234), clampGraphicMs(10), clampGraphicMs(99_999), clampGraphicMs(3000, 1700), clampGraphicMs(3000, 100)]).toEqual([1000, 500, 30_000, 1700, 500]);

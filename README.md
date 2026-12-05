@@ -18,6 +18,10 @@ pnpm theia start      # opens the editor at http://localhost:5173
 
 The first run opens an empty project. The built-in example is in the project menu under **Example**. Drop a video on the media panel to import it.
 
+## Interface changes
+
+[DESIGN.md](DESIGN.md) is the shared interface contract for Theia and the operations console. Change its tokens, run `pnpm design:sync`, then `pnpm lint:design`. The [UI audit](docs/design-system/audit.md) records which differences were defects and which are intentional.
+
 ## Edit
 
 - **Layout.** Left is preparation (media, captions, style, clip). The centre is the monitor. Right is results (edit, crew, shorts, thumbnails). Drag the panel edges and the top of the timeline to resize; double-click resets.
@@ -64,7 +68,7 @@ Uploading and switching a video to public are confirmed by you in the editor. Ag
 
 ## Status
 
-Theia is a source project under active development (version 0.9.0, see [CHANGELOG.md](CHANGELOG.md)). There is no packaged desktop app yet. It is built and tested on Apple silicon Macs. The older names Cutroom and YouTube Agent Studio remain in some file names.
+Theia is a source project under active development (version 0.10.0, see [CHANGELOG.md](CHANGELOG.md)). There is no packaged desktop app yet. It is built and tested on Apple silicon Macs. The older names Cutroom and YouTube Agent Studio remain in some file names.
 
 Not included: music and voice stem separation, automatic dubbing, brand logos as icons, and a hosted service.
 

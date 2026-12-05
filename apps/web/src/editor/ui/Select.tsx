@@ -56,7 +56,7 @@ export function Select<V extends string = string>({ value, onValueChange, option
                 disabled={o.disabled}
                 className={cn(
                   'relative flex h-(--h-ctl) cursor-default items-center gap-2 rounded-sm pr-7 pl-2 text-sm leading-none whitespace-nowrap text-foreground outline-none select-none',
-                  'data-[highlighted]:bg-raise-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
+                  'data-[highlighted]:bg-selected data-[highlighted]:text-selected-fg data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
                   iconSlot,
                 )}
               >

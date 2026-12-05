@@ -1,3 +1,6 @@
+/* A reference import exposes Tailwind v4 to shadcn lint without preflight, a default palette or global utilities. */
+@import "tailwindcss/utilities.css" reference;
+
 /* Tailwind v4 for the Cutroom editor, without preflight and without the default palette.
  * - Every utility is emitted under `.ed-app`, so the legacy pages (/board …) never match one.
  * - `:not(#\#)` adds id-level specificity: a utility beats the legacy element rules (button, input, label) and the
@@ -6,9 +9,15 @@
  *   nothing is written on :root, and a colour that is not a token does not exist (bg-red-500 compiles to nothing).
  * Tokens stay in tokens.css; this file names them for Tailwind. Rules: docs/cutroom-design-system.md. */
 @theme inline {
-  --spacing: 4px;
+  --spacing: var(--ui-space-1);
   --breakpoint-md: 830px;
   --breakpoint-lg: 1180px;
+
+  /* Optical weights for toolbar icons, large empty-state illustrations and tiny checkmarks. */
+  --icon-weight-control: 1.75;
+  --icon-weight-illustration: 1.5;
+  --icon-weight-check: 2.5;
+  --shadow-overlay: var(--shadow-dialog);
 
   --font-sans: var(--f-ui);
   --text-xs: var(--fs-1);
@@ -39,12 +48,16 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--ui-primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-hover: var(--ui-hover);
+  --color-selected: var(--ui-selected);
+  --color-selected-fg: var(--ui-selected-fg);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -78,6 +91,11 @@
   --color-graphic-bg: var(--c-graphic-bg);
   --color-transparent: transparent;
   --color-current: currentColor;
+}
+
+/* A separate utility namespace keeps optical weight distinct from SVG stroke colour. */
+@utility icon-weight-* {
+  stroke-width: --value(--icon-weight-*);
 }
 
 @keyframes ed-ui-in {

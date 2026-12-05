@@ -2,6 +2,10 @@
 // attach only by adding apps/web/features/<name>/index.tsx. There is no login screen (principle 5).
 // Layout follows a Linear-style shell: a fixed left sidebar with grouped nav, a slim top bar, and the page below.
 import { lazy, Suspense, useState } from "react";
+import {
+  ArrowLeft, AudioLines, Captions, ChartNoAxesCombined, CheckCheck, CircleAlert, Clapperboard,
+  ClipboardCheck, FileText, Layers, LayoutGrid, PanelLeft, Plus, Scissors, Settings2, type LucideIcon,
+} from "lucide-react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router";
 import type { VideoList } from "@studio/contracts";
 import { BlockerNotifier } from "../features/blockers/notify.tsx";
@@ -48,20 +52,24 @@ const groups = NAV_GROUPS.map((g, i) => ({
   names: [...g.names.filter((n) => available.has(n)), ...(i === NAV_GROUPS.length - 2 ? extra : [])],
 })).filter((g) => g.names.length > 0);
 
-const NAV_ICON: Record<string, string> = {
-  board: "▦",
-  order: "+",
-  draft: "◐",
-  approval: "✓",
-  confirm: "◎",
-  blockers: "!",
-  settings: "⚙",
-  insight: "◇",
-  "captions-picker": "T",
-  "motion-picker": "◆",
-  "cut-timeline": "✂",
-  audio: "♪",
+const NAV_ICON: Record<string, LucideIcon> = {
+  board: LayoutGrid,
+  order: Plus,
+  draft: FileText,
+  approval: ClipboardCheck,
+  confirm: CheckCheck,
+  blockers: CircleAlert,
+  settings: Settings2,
+  insight: ChartNoAxesCombined,
+  "captions-picker": Captions,
+  "motion-picker": Layers,
+  "cut-timeline": Scissors,
+  audio: AudioLines,
 };
+
+function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return <Icon className="nav-icon" strokeWidth={1.75} aria-hidden="true" />;
+}
 
 const VIDEO_STATUS: Record<string, string> = {
   producing: "제작 중",
@@ -127,10 +135,7 @@ function TopBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => v
         title={collapsed ? "사이드바 열기" : "사이드바 닫기"}
         data-testid="sidebar-toggle"
       >
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.3" />
-          <path d="M6 2.5v11" stroke="currentColor" strokeWidth="1.3" />
-        </svg>
+        <NavIcon icon={PanelLeft} />
       </button>
       <span className="topbar-title">{title}</span>
       {sub.map((part) => (
@@ -147,20 +152,18 @@ function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="brand">
-        <span className="brand-mark" aria-hidden="true">▶</span>
+        <span className="brand-mark"><NavIcon icon={Clapperboard} /></span>
         <span className="brand-name">Agent Studio</span>
       </div>
-      <nav>
-        <NavLink to="/" className="nav-item">← 영상 편집실</NavLink>
+      <nav aria-label="Agent Studio">
+        <NavLink to="/" className="nav-item"><NavIcon icon={ArrowLeft} />Theia 영상 편집실</NavLink>
         <VideoNav />
         {groups.map((g) => (
           <div className="nav-group" key={g.names[0]}>
             {g.title && <div className="nav-title">{g.title}</div>}
             {g.names.map((n) => (
               <NavLink key={n} to={`/${n}`} className="nav-item">
-                <span className="nav-icon" aria-hidden="true">
-                  {NAV_ICON[n] ?? "·"}
-                </span>
+                <NavIcon icon={NAV_ICON[n] ?? LayoutGrid} />
                 {NAV_LABEL[n] ?? n}
               </NavLink>
             ))}
@@ -176,10 +179,16 @@ function Sidebar() {
 
 const Cutroom = lazy(() => import("./editor/Studio.tsx"));
 
-export function App(){
-  const {pathname}=useLocation();
-  if (pathname === "/" || /^\/editor\/?$/.test(pathname)) return <Suspense fallback={<div style={{background:'#131519',color:'#ced4d6',padding:24,minHeight:'100vh'}}>편집기를 여는 중…</div>}><Cutroom /></Suspense>;
-  return <OperationsShell/>;
+export function App() {
+  const { pathname } = useLocation();
+  if (pathname === "/" || /^\/editor\/?$/.test(pathname)) {
+    return (
+      <Suspense fallback={<div className="studio-editor-loading" role="status">편집기를 여는 중…</div>}>
+        <Cutroom />
+      </Suspense>
+    );
+  }
+  return <OperationsShell />;
 }
 
 function OperationsShell() {

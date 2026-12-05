@@ -1,17 +1,17 @@
 /* Graphic template gallery (GraphicGallery.tsx) and the pickers reused by the graphic edit dialog. Tokens only. */
 .gg {
   display: grid;
-  gap: 10px;
+  gap: var(--ui-space-2-5);
   width: min(420px, calc(100vw - 32px));
   margin: 0;
-  padding: 10px;
+  padding: var(--ui-space-2-5);
   color: var(--c-text);
   font: 400 var(--fs-2)/1.4 var(--f-ui);
 }
 .gg-kinds,
 .gg-styles {
   display: grid;
-  gap: 6px;
+  gap: var(--ui-space-1-5);
 }
 .gg-kinds {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -21,11 +21,11 @@
 }
 :is(.gg-kinds, .gg-styles) .gg-option {
   display: grid;
-  gap: 4px;
+  gap: var(--ui-space-1);
   min-width: 0;
   height: auto;
   margin: 0;
-  padding: 3px 3px 4px;
+  padding: var(--ui-space-1);
   border: 1px solid var(--c-line-2);
   border-radius: var(--r-2);
   background: var(--c-field);
@@ -47,7 +47,7 @@
 .gg-step:focus-visible,
 .gg-insert:focus-visible,
 .gg-text:focus-visible {
-  outline: 2px solid var(--c-accent);
+  outline: 2px solid var(--ui-focus);
   outline-offset: 1px;
 }
 .gg-option .ed-motion-preview {
@@ -71,7 +71,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: var(--ui-space-2);
 }
 .gg-field label,
 .gg-label,
@@ -84,7 +84,7 @@
   width: 100%;
   min-width: 0;
   height: var(--h-ctl);
-  padding: 0 8px;
+  padding: 0 var(--ui-space-2);
   border: 1px solid var(--c-line-2);
   border-radius: var(--r-2);
   background: var(--c-field);
@@ -98,12 +98,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--ui-space-2);
 }
 .gg-stepper {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ui-space-1);
 }
 .gg-label {
   margin-right: 4px;
@@ -138,20 +138,20 @@
   text-align: center;
 }
 .gg-insert {
-  padding: 0 14px;
+  padding: 0 var(--ui-space-3-5);
   border-color: var(--c-text);
   background: var(--c-text);
   color: var(--c-gap);
   font-weight: 600;
 }
 
-.gg-explainer { display: grid; gap: 8px; }
-.gg-icons { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
-.gg-places { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
-:is(.gg-icons, .gg-places) .gg-option { display: grid; justify-items: center; gap: 2px; min-width: 0; height: auto; margin: 0; padding: 3px; border: 1px solid var(--c-line-2); border-radius: var(--r-2); background: var(--c-field); color: var(--c-text-2); font: inherit; cursor: pointer; }
+.gg-explainer { display: grid; gap: var(--ui-space-2); }
+.gg-icons { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--ui-space-1); }
+.gg-places { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--ui-space-1); }
+:is(.gg-icons, .gg-places) .gg-option { display: grid; justify-items: center; gap: var(--ui-space-half); min-width: 0; height: auto; margin: 0; padding: var(--ui-space-half); border: 1px solid var(--c-line-2); border-radius: var(--r-2); background: var(--c-field); color: var(--c-text-2); font: inherit; cursor: pointer; }
 :is(.gg-icons, .gg-places) .gg-option:hover { background: var(--c-raise); color: var(--c-text); }
-:is(.gg-icons, .gg-places) .gg-option[aria-checked='true'] { border-color: var(--c-accent); color: var(--c-text); }
-:is(.gg-icons, .gg-places) .gg-name { font-size: 10px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+:is(.gg-icons, .gg-places) .gg-option[aria-checked='true'] { border-color: var(--ui-border-strong); background: var(--ui-selected); color: var(--ui-selected-fg); }
+:is(.gg-icons, .gg-places) .gg-name { font-size: var(--ui-text-meta); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .gg-glyph { width: 100%; max-width: 28px; aspect-ratio: 1; display: block; }
 .gg-place { position: relative; display: block; width: 100%; max-width: 32px; aspect-ratio: 16 / 9; border: 1px solid var(--c-line-2); border-radius: 2px; }
 .gg-place i { position: absolute; width: 34%; height: 40%; background: var(--c-accent); border-radius: 1px; }

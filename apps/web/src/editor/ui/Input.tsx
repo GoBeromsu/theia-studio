@@ -9,7 +9,7 @@ export function Input({ className, type = 'text', ...props }: ComponentProps<'in
 }
 /** Multi-line field. `rows` sets the height; it does not grow by itself. */
 export function Textarea({ className, rows = 3, ...props }: ComponentProps<'textarea'>) {
-  return <textarea data-ui="textarea" rows={rows} className={cn(field, 'block resize-none py-1.5 leading-[1.4]', className)} {...props} />;
+  return <textarea data-ui="textarea" rows={rows} className={cn(field, 'block resize-none py-1.5', className)} {...props} />;
 }
 /** Label above a control: 11px, secondary text, 4px gap. `hint` is a trailing value or unit on the label line (e.g. "−6.5 dB"), not help text. */
 export function Field({ label, hint, className, children, ...props }: Omit<ComponentProps<'label'>, 'children'> & { label: string; hint?: ReactNode; children: ReactNode }) {

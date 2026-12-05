@@ -84,6 +84,8 @@ export const CAPTION_SECOND_SCALE = 0.75;
 export const CAPTION_NEW_PROJECT_PRESET = 'word-pop';
 /** Crimson of the owner's reference video: the current-word box. */
 export const CAPTION_HIGHLIGHT = '#b3243f';
+/** Repainted glyphs on a timed speech badge, in both the monitor and the rendered file. Not UI ink. */
+export const CAPTION_SPEECH_INK = '#ffffff';
 /** Solid, high-contrast speech badge. Respect a custom accent; old estimate-only look is unchanged. */
 export const speechAccent = (accent:string) => accent===CAPTION_HIGHLIGHT ? '#cd2045' : accent;
 

@@ -28,10 +28,10 @@
 
 ## 화면 마감 기준
 
-화면은 내가 스타해 둔 [Editroom의 편집 화면](https://github.com/robbietilton/Editroom/blob/3b14dc09c050adb32c2b918a88e7b650e65525c6/docs/screenshot.webp)을 기준으로 삼는다. 색, 모서리, 글꼴 크기는 `apps/web/src/editor/tokens.css` 한 곳에서만 정한다.
+화면은 내가 스타해 둔 [Editroom의 편집 화면](https://github.com/robbietilton/Editroom/blob/3b14dc09c050adb32c2b918a88e7b650e65525c6/docs/screenshot.webp)을 기준으로 삼는다. 공통 색, 모서리, 글꼴 크기는 [DESIGN.md](../DESIGN.md)에서 정한다. `apps/web/src/editor/tokens.css`에는 편집기용 별칭과 트랙·계기 색이 있다.
 
 - 바탕은 중성 검정 계열이고 패널은 1px 선으로만 나눈다. 카드, 그림자, 그라디언트를 쓰지 않는다.
-- 선택은 흰 외곽선, 주 동작은 흰 버튼이다. 파란색은 재생 헤드와 In/Out 구간, 포커스에만 쓴다.
+- 선택한 클립에는 밝은 외곽선, 선택한 탭에는 중립색 바탕이 남는다. 재생 헤드와 In/Out은 크림슨, 키보드 포커스는 별도의 고리로 구분한다.
 - 본문 12px, 라벨 11px, 제목 13px, 컨트롤 높이 26px. 고정폭 글꼴과 대문자 영문 라벨은 쓰지 않는다.
 - 버튼 아래 설명문은 두지 않는다. 동의가 필요한 사실과, 버튼이 꺼진 이유만 한 줄로 보여 준다.
 - 클립은 섬네일과 파형을 그대로 보여 주고, 자막과 그래픽 레인은 왼쪽 2px 색 띠로만 구분한다.

@@ -52,7 +52,10 @@ function FxGraphic({ f }: { f: FxFrame }) {
   </div>;
 }
 function Graphic({ f }: { f: GraphicFrame }) {
-  if (f.layout.card) return <CardGraphic f={f}/>;
+  return f.layout.card ? <CardGraphic f={f}/> : <TextGraphic f={f}/>;
+}
+/** Card and text previews keep independent font-hook lifecycles when the same tile changes kind. */
+function TextGraphic({ f }: { f: GraphicFrame }) {
   const { layout: l, state, offset, rule } = f, W = l.width;
   // A graphic that names a library font is drawn with that file (weight 700, like the export); others keep the system stack of motion.css.
   const book = useCaptionFonts(!!f.graphic.font), family = f.graphic.font ? fontFamilyFor(book, f.graphic.font, 700) : undefined;

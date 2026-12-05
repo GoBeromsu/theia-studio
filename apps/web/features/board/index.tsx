@@ -55,7 +55,7 @@ function VideoBoard() {
   const toggle = useCallback((id: string) => setSelected((s) => (s === id ? null : id)), []);
   const close = useCallback(() => setSelected(null), []);
   // A card stopped for the owner with no question to answer opens the choice popup instead of the side panel.
-  const [choice, setChoice] = useState<string | null>(null);
+  const [choice, setChoice] = useState<CardName | null>(null);
   const closeChoice = useCallback(() => setChoice(null), []);
   const [cardLive, setCardLive] = useState<Partial<Record<CardName, CardLive>>>({});
   const [gateLive, setGateLive] = useState<Partial<Record<GateName, string>>>({});
@@ -99,7 +99,7 @@ function VideoBoard() {
   const open = (id: string) => {
     const d = nodeData.get(id);
     if (d && "card" in d && d.state === "needs_owner" && d.blockers.length === 0) {
-      setChoice(id);
+      setChoice(d.card);
       void board.reload();
     } else toggle(id);
   };

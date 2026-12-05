@@ -29,6 +29,11 @@ describe('check-editor-css', () => {
     expect(rules('/* #fff rgb(0,0,0) */ .a{content:"#fff";color:var(--c-text)}')).toEqual([]);
     expect(rules('@media (max-width:830px){.a{color:var(--c-text)}.b{color:#fff}}')).toEqual(['raw-color']);
   });
+  it('does not let keyboard focus reuse time or playhead colours', () => {
+    expect(rules('.tab:focus-visible{outline:2px solid var(--c-accent)}')).toEqual(['focus-is-not-time']);
+    expect(rules('.bank:focus-within{border-color:var(--ui-time-hi)}')).toEqual(['focus-is-not-time']);
+    expect(rules('.tab:focus-visible{outline:2px solid var(--ui-focus)}.head{background:var(--ui-time)}')).toEqual([]);
+  });
   it('allows only the UI font', () => {
     expect(rules('.a{font-family:ui-monospace,monospace}')).toEqual(['font-family']);
     expect(rules('.a{font:500 12px/1 Menlo}')).toEqual(['font-family']);

@@ -28,7 +28,8 @@ const NAMED = /(?:^|[\s,(])(white|black|red|green|blue|yellow|orange|purple|pink
 const COLOR_PROPS = /^(?:color|background(?:-color|-image)?|border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?(?:-color)?|outline(?:-color)?|fill|stroke|caret-color|accent-color|text-decoration(?:-color)?|column-rule(?:-color)?|box-shadow|text-shadow|filter|scrollbar-color|--[\w-]+)$/i;
 
 const FIX = {
-  'raw-color': 'Use a colour token from tokens.css (var(--c-…)). For a tint write color-mix(in srgb, var(--c-…) N%, transparent). A new colour is a new token in tokens.css, in both themes.',
+  'focus-is-not-time': 'Use var(--ui-focus) for keyboard focus, not the timeline or playhead ink.',
+  'raw-color': 'Use a shared role from DESIGN.md (or its editor alias, var(--c-…)). For a tint, use color-mix on the role. Only media and instrument colours belong in editor/tokens.css.',
   'font-family': 'Use var(--f-ui) (or inherit). No monospace: numbers get font-variant-numeric: tabular-nums, which .ed-app already sets.',
   uppercase: 'Remove it. Cutroom has no uppercase kickers; write the label in sentence case in the markup.',
   'box-shadow': 'Remove it (or box-shadow: none). Separate surfaces with a 1px var(--c-line) border; mark a state with background or outline. Only a dialog may use box-shadow: var(--shadow-dialog).',
@@ -87,7 +88,8 @@ export function declarations(text) {
     if (c === '(') depth++;
     else if (c === ')') depth = Math.max(0, depth - 1);
     if (depth === 0 && c === '{') {
-      stack.push(buf.replace(/\s+/g, ' ').trim());
+      // Parse with masked text but report the real selector, including quoted data/ARIA state.
+      stack.push(text.slice(start, i).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\s+/g, ' ').trim());
       buf = '';
     } else if (depth === 0 && c === '}') {
       flush();
@@ -113,6 +115,7 @@ function violationsOf(d) {
   }
   if (prop === 'font-family' && !/^(?:var\(--f-ui\)|inherit)$/.test(v)) found.push({ rule: 'font-family', what: `font-family "${v}"` });
   if (prop === 'font' && !/^(?:inherit|initial|unset)$/.test(v) && !/var\(--f-ui\)\s*$/.test(v)) found.push({ rule: 'font-family', what: `font shorthand with its own family "${v}"` });
+  if (/:focus(?:-visible|-within)?\b/.test(d.selector) && /var\(\s*--(?:c-accent|ui-time)(?:-(?:hi|wash))?\s*\)/.test(v)) found.push({ rule: 'focus-is-not-time', what: 'focus is coupled to playhead colour' });
   if (prop === 'text-transform' && /\buppercase\b/i.test(v)) found.push({ rule: 'uppercase', what: 'text-transform: uppercase' });
   if (prop === 'box-shadow' && !/^(?:none|var\(--shadow-dialog\))$/.test(v) && v !== DIALOG_SHADOW) found.push({ rule: 'box-shadow', what: `box-shadow "${v}"` });
   return found;
@@ -125,7 +128,7 @@ export function checkCss(file, text, exceptions = EXCEPTIONS) {
   for (const d of declarations(text)) {
     for (const f of violationsOf(d)) {
       const allowed = exceptions.some((e) => e.file === name && e.rule === f.rule && (e.selector === '*' || e.selector === d.selector));
-      if (!allowed) errors.push({ file, line: d.line, selector: d.selector, rule: f.rule, message: `${f.what} in \`${d.selector} { ${d.original} }\``, fix: FIX[f.rule] });
+      if (!allowed) errors.push({ file, line: d.line, selector: d.selector, prop: d.prop, value: d.value, rule: f.rule, message: `${f.what} in \`${d.selector} { ${d.original} }\``, fix: FIX[f.rule] });
     }
   }
   return errors;

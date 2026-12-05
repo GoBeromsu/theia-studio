@@ -32,7 +32,7 @@ function TeachInner({ name, tip, side = 'top', children }: TeachProps) {
     <T.Trigger asChild data-tip={tip}>{children}</T.Trigger>
     <T.Portal container={container}>
       <T.Content data-ui="teach" side={side} sideOffset={6} collisionPadding={8}
-        className="pointer-events-none z-50 flex max-w-60 flex-col gap-1 rounded-md border border-line-2 bg-raise px-2 py-1.5 text-xs leading-[1.45] text-fg-2 select-none">
+        className="pointer-events-none z-50 flex max-w-60 flex-col gap-1 rounded-md border border-line-2 bg-raise px-2 py-1.5 text-xs text-fg-2 select-none">
         {name ? <span className="font-medium text-fg">{name}</span> : null}
         <span>{tip}</span>
       </T.Content>

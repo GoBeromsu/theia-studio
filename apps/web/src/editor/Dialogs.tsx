@@ -292,7 +292,7 @@ function KeysTab({ overrides, onChange, capture, setCapture }: {
                     {[...keys, ...(keys.length < 2 ? [''] : [])].map((combo, slot) => {
                       const on = capture?.id === act.id && capture.slot === slot;
                       return (
-                        <Button key={slot} variant={combo || on ? 'secondary' : 'ghost'} className={cn('h-5.5 min-w-9 px-1.5 text-xs', on && 'text-time')}
+                        <Button key={slot} variant={combo || on ? 'secondary' : 'ghost'} className={cn('h-5.5 min-w-9 px-1.5 text-xs', on && 'bg-selected text-selected-fg')}
                           data-testid={`key-chip-${act.id}-${slot}`} aria-pressed={on}
                           aria-label={tr(`${act.title} 키 ${combo ? displayCombo(combo, mac) : '추가'}`, `${act.title} key ${combo ? displayCombo(combo, mac) : tr('추가', 'Add')}`)}
                           onClick={() => { setError(''); setCapture(on ? null : { id: act.id, slot }); }}>
@@ -323,7 +323,7 @@ export function SettingsDialog({ tab, onTab, overrides, onChange, onClose }: {
   const tl = (k: keyof typeof L) => t(L[k][0], L[k][1]);
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent title={tl('settings')} size="lg" className="h-[560px]" data-testid="settings-dialog"
+      <DialogContent title={tl('settings')} size="lg" className="h-140" data-testid="settings-dialog"
         onEscapeKeyDown={(e) => { if (live.current) { e.preventDefault(); setCapture(null); } }}>
         <Tabs value={tab} onValueChange={(v) => { setCapture(null); onTab(v as SettingsTab); }} className="flex min-h-0 flex-1 flex-col">
           <TabsList className="px-3.5">

@@ -10,7 +10,7 @@ const executablePath = process.env.STUDIO_E2E_CHROMIUM || [
 
 export default defineConfig({
   testDir: './editor-e2e', testMatch: '**/*.spec.ts',
-  outputDir: process.env.STUDIO_E2E_OUTPUT_DIR || './dist/editor-e2e-results',
+  outputDir: process.env.STUDIO_E2E_OUTPUT_DIR || './test-results/editor',
   workers: 2, fullyParallel: true, retries: 0, forbidOnly: !!process.env.CI,
   reporter: 'list', timeout: 90_000, expect: { timeout: 10_000 },
   use: {

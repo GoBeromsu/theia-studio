@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change project or command formats; the notes say so when it does.
 
+## 0.10.0 - 2026-12-05
+
+### Added
+- One shared interface contract in [DESIGN.md](DESIGN.md): 20 color roles per theme and scales for text, spacing, corners and control heights. Run `pnpm design:sync` to generate CSS, `pnpm lint:design` to verify it, and `pnpm design:audit --all` to see the remaining intentional pixel values.
+- A build and CI gate for token drift, contrast, CSS usage and official shadcn lint rules. Reviewed instrument and media pixels are scoped to their selectors rather than exempting whole UI directories.
+
+### Changed
+- Selected panels use a neutral surface; keyboard focus has an independent outline; the playhead keeps its time color. Dark and Grey remain editor choices even on a light desktop. The operations console follows the operating system.
+- Opaque navigation replaces the decorative backdrop in the operations console. Regular buttons and single-line controls share a height; the order form fits narrow screens. Video, caption and timeline coordinate formats are unchanged.
+
+### Fixed
+- Insight charts and long text inputs fit a 320px viewport without changing the charts' data coordinates.
+- Switching between graphic types no longer changes React hook order. The complete editor and operations application now passes one TypeScript check in CI.
+
 ## 0.9.0 - 2026-12-03
 
 ### Added

@@ -1,13 +1,13 @@
-# Cutroom 디자인 시스템
+# Theia 편집기 디자인 시스템
 
-Cutroom 편집기(`apps/web/src/editor`) 화면을 만들 때 따르는 규칙이다. 값은 `tokens.css` 한 곳에만 있고, `scripts/check-editor-css.mjs`가 나머지 스타일시트를 검사한다. 컴포넌트는 `apps/web/src/editor/ui`의 키트를 쓴다. 아래 `컴포넌트` 표의 클래스는 키트로 옮기기 전 화면의 것이다.
+Theia 편집기(`apps/web/src/editor`)의 사용 지침이다. 공통 토큰의 원본은 루트 `DESIGN.md`이며, `tokens.css`는 편집기 별칭과 레인·계기 전용 색을 담는다. 컴포넌트는 `apps/web/src/editor/ui`의 키트를 쓴다. 아래 `컴포넌트` 표의 클래스는 키트로 옮기기 전 화면의 것이다.
 
 ## 원칙
 
 1. 화면의 주인공은 영상이다. 크롬은 무채색이고, 색은 클립과 시간 표시에만 쓴다.
-2. 색, 반경, 글꼴, 그림자는 토큰으로만 쓴다. 새 값이 필요하면 `tokens.css`에 두 테마 모두 추가한다.
+2. 색, 반경, 글꼴, 그림자는 토큰으로만 쓴다. 공통 값은 `DESIGN.md`에서 바꾸고, 영상·계기 전용 값만 `tokens.css`에 둔다.
 3. 패널은 서로 붙어 있고 1px 선으로 나눈다. 카드 안에 카드를 넣지 않는다.
-4. 선택은 흰색 테두리, 시간은 파란색이다. 파란색을 다른 뜻으로 쓰지 않는다.
+4. 조작부의 선택은 중립색 바탕, 클립의 선택은 밝은 윤곽선, 현재 시간은 크림슨으로 표시한다. 키보드 포커스는 별도의 고리로 보인다.
 5. 글자는 12px, 컨트롤은 26px이다. 크게 만들어 강조하지 않는다.
 6. 라벨은 짧은 명사나 동사로 쓴다. 설명문은 동의가 필요한 사실이나 비활성 이유를 알릴 때만 한 줄로 쓴다.
 7. 번인 자막과 모션 그래픽은 FFmpeg 출력과 같아야 하므로 테마의 영향을 받지 않는다.
@@ -16,70 +16,24 @@ Cutroom 편집기(`apps/web/src/editor`) 화면을 만들 때 따르는 규칙�
 
 테마는 `dark`(기본)와 `grey` 두 가지다. 선택은 `localStorage`의 `studio.editor.theme`에 저장한다. `theme.ts`가 `<html data-ed-theme="grey">`를 붙이고, `tokens.css`가 그 아래의 `.ed-app` 토큰을 바꾼다. 기본 테마일 때는 속성도 저장 키도 남기지 않는다. 한 루트만 고정하려면 `.ed-app[data-theme="dark|grey"]`를 쓴다.
 
-`grey` 값은 Editroom `Theme.swift`의 `Palette.grey`에서 가져왔다. `dark`는 Cutroom이 쓰던 값을 그대로 둔 것이고, Editroom `Palette.dark`와 같은 계열이다.
+기존 Editroom 계열 계기 색은 유지한다. 다크·그레이의 일반 UI 색은 공통 `DESIGN.md`에서 따로 정의한다.
 
-### 색 토큰
+### 공통 색과 편집 전용 색
 
-| 토큰 | 쓰임 | dark | grey | grey 값의 출처 (Editroom) |
-| --- | --- | --- | --- | --- |
-| `--c-gap` | 패널 사이, 모니터 바탕 | `#080808` | `#1c1c1c` | `grey.bg` |
-| `--c-panel` | 패널 본문 | `#141414` | `#232323` | `grey.panel` |
-| `--c-head` | 패널 머리, 툴바 | `#141414` | `#232323` | `grey.panel` |
-| `--c-field` | 입력, 우물 | `#0c0c0c` | `#1f1f1f` | `grey.lane` (아래 설명) |
-| `--c-raise` | 버튼, 호버 | `#1f1f1f` | `#2d2d2d` | `grey.raised` |
-| `--c-raise-2` | 눌림, 켜진 토글 | `#2b2b2b` | `#383838` | `grey.well` |
-| `--c-line` | 패널 안 구분선 | `#232323` | `#313131` | `Hairline.solidColor` 계산값 |
-| `--c-line-2` | 컨트롤 테두리 | `#343434` | `#444444` | `grey.outline`, `grey.clipStroke` |
-| `--c-text` | 본문, 선택 테두리, 주 버튼 바탕 | `#e6e6e6` | `#f2f2f0` | `grey.text` |
-| `--c-text-2` | 라벨, 보조 글자 | `#9b9b9b` | `#a6a6a2` | `grey.textDim` |
-| `--c-text-3` | 가장 흐린 글자 | `#808080` | `#8c8c89` | `grey.textFaint`를 밝힘 (아래 설명) |
-| `--c-accent` | 플레이헤드, In/Out, 포커스 링 | `#4c8dff` | `#5b9bf0` | 파란 마커 색 |
-| `--c-accent-hi` | 강조된 시간 표시 | `#74a7ff` | `#8ab8f5` | `--c-accent`에서 유도 |
-| `--c-accent-wash` | In/Out 구간 띠 | `#4c8dff24` | `#5b9bf02e` | `--c-accent`에서 유도 |
-| `--c-danger` | 오류, 삭제 확인 | `#e5645a` | `#f0776c` | Cutroom 값을 밝힘 |
-| `--c-ok` | 성공 | `#58b37a` | `#6cc08b` | 초록 마커 색 |
-| `--c-warn` | 경고 | `#e0a64a` | `#f2b33d` | 노란 마커 색 |
+실제 팔레트는 [루트 DESIGN.md](../DESIGN.md)에 있다. 값을 여기에 다시 적지 않는다. 편집기와 운영 콘솔은 같은 표면·글자·선·간격을 쓰지만, 편집기에는 별도의 Grey가 있고 운영 콘솔은 OS의 밝은 모드를 따른다. `pnpm design:sync`가 문서를 CSS로 만들고 `pnpm lint:design`이 두 파일이 어긋났는지 검사한다.
 
-레인 색은 두 테마가 같다. Editroom도 클립은 모든 테마에서 같은 색으로 둔다. 클립 위의 이름과 파형이 어느 테마에서나 똑같이 읽히기 때문이다.
-
-| 레인 | 선 | 바탕 |
+| 역할 | 편집기에서 쓰는 이름 | 기준 |
 | --- | --- | --- |
-| 영상 `--c-video` | `#5b63c9` | `#2b2e5c` |
-| 오디오 `--c-audio` | `#2f9e73` | `#17382c` |
-| 자막 `--c-caption` | `#c98a3a` | `#4a3520` |
-| 그래픽 `--c-graphic` | `#c05a93` | `#4a2439` |
+| 패널·입력·머리 | `--c-panel`, `--c-field`, `--c-head` | `--ui-panel`, `--ui-field`, `--ui-sidebar` |
+| 본문·보조·메타 글자 | `--c-text`, `--c-text-2`, `--c-text-3` | `--ui-fg`, `--ui-muted`, `--ui-subtle` |
+| 키보드 포커스 | `--ring` | `--ui-focus`: 선택된 탭에도 윤곽선이 보인다 |
+| 선택된 조작부 | `--ui-selected`, `--ui-selected-fg` | 포인터가 떠나도 남는 중립색 바탕과 글자 |
+| 현재 시간, In/Out | `--c-accent`, `--c-accent-hi`, `--c-accent-wash` | 크림슨. 키보드 포커스와 다른 역할이다 |
+| 실패·완료·경고 | `--c-danger`, `--c-ok`, `--c-warn` | `--ui-danger`, `--ui-success`, `--ui-warning` |
 
-파형 색은 테마마다 따로 둔다. 형광 초록은 어디에도 쓰지 않는다. 대사 파형은 무채색에 가까운 청회색이고 음악 파형은 채도를 낮춘 보랏빛 회색이다. 각 파형은 자기 레인 바탕 위에서 3:1 이상이다.
+영상·오디오·자막·그래픽은 원래의 레인 색을 유지한다. 대사·음악 파형과 콘솔 LED도 재생 정보를 나타내므로 `src/editor/tokens.css`의 전용 팔레트를 따른다. 웹의 선택 색을 영상에 굽지 않는다.
 
-| 토큰 | 쓰임 | dark | grey |
-| --- | --- | --- | --- |
-| `--c-wave`, `--c-wave-bg` | A1 대사 파형과 그 바탕 | `#8ea0b6`, `#1c222b` | `#9aabbf`, `#262c35` |
-| `--c-music`, `--c-music-bg` | A2 음악 파형과 그 바탕 | `#a498bd`, `#25212f` | `#b0a5c7`, `#2f2a39` |
-
-Editroom과 다르게 정한 곳은 세 가지다.
-
-- 강조색. Editroom은 주황(`#FF4A1C`)이고 Cutroom은 파랑이다. 파랑을 시간 표시에만 쓰는 규칙을 유지했다.
-- 입력 바탕. Editroom의 `field`는 패널보다 밝다. Cutroom의 입력은 패널보다 어두운 우물이라서 `grey.lane`을 썼다.
-- 흐린 글자. `grey.textFaint`(`#6f6f6c`)는 패널 위에서 3.12:1이다. 12px 글자에 쓰기 때문에 4.5:1이 되도록 밝혔다. 같은 이유로 dark의 `--c-text-3`도 `#636363`(3.07:1)에서 `#808080`으로 올렸다.
-
-### 대비
-
-WCAG 2.1 계산식으로 구한 값이다. `theme.test.ts`가 같은 계산으로 기준을 지킨다.
-
-| 글자 | 테마 | gap | panel | field | raise | raise-2 |
-| --- | --- | --- | --- | --- | --- | --- |
-| `--c-text` | dark | 16.05 | 14.76 | 15.67 | 13.21 | 11.34 |
-| `--c-text` | grey | 15.20 | 14.02 | 14.70 | 12.29 | 10.46 |
-| `--c-text-2` | dark | 7.21 | 6.63 | 7.04 | 5.93 | 5.09 |
-| `--c-text-2` | grey | 6.98 | 6.43 | 6.75 | 5.64 | 4.80 |
-| `--c-text-3` | dark | 5.07 | 4.66 | 4.95 | 4.17 | 3.59 |
-| `--c-text-3` | grey | 5.05 | 4.66 | 4.89 | 4.08 | 3.48 |
-| `--c-accent` | dark | 6.26 | 5.76 | 6.11 | 5.15 | 4.42 |
-| `--c-accent` | grey | 6.00 | 5.53 | 5.80 | 4.85 | 4.13 |
-| `--c-danger` | dark | 6.01 | 5.53 | 5.87 | 4.95 | 4.25 |
-| `--c-danger` | grey | 6.14 | 5.66 | 5.93 | 4.96 | 4.22 |
-
-`--c-text-3`은 `--c-raise` 위에서 4.5:1에 못 미친다. 호버된 행이나 버튼 안의 글자에는 `--c-text-2` 이상을 쓴다. 비활성 컨트롤은 일부러 흐리게 두며 기준 대상이 아니다.
+세 모드에서 작은 글자는 실제 배경과 4.5:1 이상, 포커스 표시는 인접 배경과 3:1 이상이어야 한다. 이 조합은 빌드에서 다시 계산한다. 전체 화면의 접근성 판정을 뜻하지 않는다.
 
 ### 크기 토큰
 
@@ -102,7 +56,7 @@ WCAG 2.1 계산식으로 구한 값이다. `theme.test.ts`가 같은 계산으�
 | `--fs-2` | 12px | 400, 500 | 본문, 버튼, 입력 |
 | `--fs-3` | 13px | 600 | 패널 제목, 대화상자 제목, 앱 이름 |
 
-줄 높이는 본문 1.4, 한 줄짜리 컨트롤 1이다. 자간은 0이다. 대문자 변환은 쓰지 않는다. 타임라인의 9px, 10px 배지 두 곳은 토큰 밖의 크기이며 늘리지 않는다.
+줄 높이는 본문 1.4, 한 줄짜리 컨트롤 1이다. 자간은 0이다. 대문자 변환은 쓰지 않는다. 레인 안의 시간·계기 눈금은 [픽셀 예외 목록](design-system/pixel-exceptions.json)에 근거를 남긴다. 일반 텍스트 배지와 구분한다.
 
 ### 번인 자막과 글꼴
 
@@ -115,7 +69,7 @@ UI 글꼴 규칙은 번인 자막과 모션 그래픽에 적용하지 않는다.
 
 ## 간격
 
-4px 단위로 쓴다.
+4px를 기본 단위로 쓰고, 촘촘한 도구에는 명세에 있는 중간 단계(2·6·10·14px)를 쓴다.
 
 | 값 | 쓰임 |
 | --- | --- |
@@ -125,7 +79,7 @@ UI 글꼴 규칙은 번인 자막과 모션 그래픽에 적용하지 않는다.
 | 12px, 14px | 대화상자 구역의 위아래, 좌우 여백 |
 | 1px | 패널과 구역 사이의 선. 틈은 두지 않는다 |
 
-배치는 상단 바 40px, 왼쪽 패널 260px, 오른쪽 패널 300px, 타임라인 300px, 하단 상태 줄 22px이다.
+패널과 타임라인은 드래그로 크기를 조절한다. 실제 범위는 `panelLayout.ts`와 `studio-layout.css`에서 관리하며 공통 간격 토큰과 구분한다.
 
 ## 컴포넌트
 
@@ -134,9 +88,9 @@ UI 글꼴 규칙은 번인 자막과 모션 그래픽에 적용하지 않는다.
 | 주 버튼 | `.ed-primary`, `.xd-btn.primary`, `.dk-btn.primary` | 바탕 `--c-text`, 글자 `--c-gap`, 600. 한 화면에 하나 |
 | 보조 버튼 | `.ed-secondary`, `.xd-btn`, `.dk-btn` | 바탕 `--c-raise`, 테두리 없음 |
 | 아이콘 버튼 | `.ed-mini`, `.ed-mon-btn`, `.ed-tl-tool` | 26px 정사각, 바탕 없음, `title`로 이름 표시. 새로 만들 때는 키트의 `IconButton` |
-| 내보내기 | `.ed-export` | 흰 알약. 알약 모양은 이 버튼 하나뿐 |
+| 내보내기 | `Button variant="primary"` | 다른 버튼과 같은 반경. 고대비 바탕으로 주 동작임을 알린다 |
 | 필드 | `.ed-fields`, `.ed-field-pair`, `.xd-f`, `.dk-field` | 라벨 11px `--c-text-2`가 위, 입력은 `--c-field` 바탕에 1px `--c-line` |
-| 탭 | `.ed-tabs` | 30px 글자 탭. 켜진 탭은 `--c-text`와 1.5px 밑줄 |
+| 탭 | `.ed-tabs` | 30px 탭 줄. 열린 탭은 `--ui-selected` 바탕·`--ui-selected-fg` 글자와 굵기로 표시 |
 | 패널 머리 | `.ed-panel-bar`, `.dk-title`, `.ed-frame-head` | 30px, 제목 12px/600, 아이콘 없음 |
 | 목록 행 | `.cd-line`, `.ed-cue`, `.ed-project-list` 행 | 1px 선으로 구분, 호버 `--c-raise`, 선택 1.5px 흰 테두리 |
 | 미디어 항목 | `.ed-asset`, `.ed-thumb` | 16:9 썸네일, 길이는 썸네일 오른쪽 아래, 이름 11px 한 줄 |
@@ -195,7 +149,7 @@ import { Button, IconButton, Tip, Dialog, DialogContent } from './ui/index.ts';
 
 ### shadcn 변수와 Tailwind 매핑
 
-shadcn 변수는 `tokens.css` 끝의 `.ed-app` 블록에 토큰의 별칭으로만 둔다. 값이 없으므로 두 테마를 그대로 따른다.
+shadcn 변수는 `tokens.css` 끝의 `.ed-app`에서 시스템·도메인 토큰을 가리킨다.
 
 | shadcn 변수 | 토큰 | Tailwind 색 이름 |
 | --- | --- | --- |
@@ -204,15 +158,15 @@ shadcn 변수는 `tokens.css` 끝의 `.ed-app` 블록에 토큰의 별칭으로�
 | `--popover`, `--secondary`, `--muted` | `--c-raise` | `popover`, `secondary`, `muted` |
 | `--accent` | `--c-raise-2` | `accent` |
 | `--muted-foreground` | `--c-text-2` | `muted-foreground` |
-| `--primary` | `--c-text` | `primary` |
-| `--primary-foreground` | `--c-gap` | `primary-foreground` |
+| `--primary` | `--ui-primary` | `primary` |
+| `--primary-foreground` | `--ui-primary-fg` | `primary-foreground` |
 | `--destructive` | `--c-danger` | `destructive` |
 | `--border` | `--c-line` | `border` |
 | `--input` | `--c-line-2` | `input` |
-| `--ring` | `--c-accent` | `ring` |
+| `--ring` | `--ui-focus` | `ring` |
 | `--radius` | `--r-2` | `rounded-md` |
 
-shadcn의 `--accent`는 호버 바탕이라는 뜻이고 Cutroom의 `--c-accent`(시간의 파랑)와 다르다. 파랑은 Tailwind에서 `time`이라는 이름으로 쓴다 (`bg-time`, `text-time`, `bg-time-wash`).
+shadcn의 `--accent`는 호버 바탕이라는 뜻이고 Cutroom의 `--c-accent`(시간의 크림슨)와 다르다. 시간 색은 Tailwind에서 `time`이라는 이름으로 쓴다 (`bg-time`, `text-time`, `bg-time-wash`).
 
 `tailwind.css`의 `@theme inline`이 토큰에 Tailwind 이름을 붙인다. 기본 팔레트와 preflight는 넣지 않았으므로 토큰에 없는 색(`bg-red-500`)은 만들어지지 않는다.
 
@@ -227,8 +181,8 @@ shadcn의 `--accent`는 호버 바탕이라는 뜻이고 Cutroom의 `--c-accent`
 | `text-xs`, `text-sm`, `text-base` | `--fs-1` 11px, `--fs-2` 12px, `--fs-3` 13px |
 | `rounded-sm`, `rounded-md`, `rounded-lg` | `--r-1`, `--r-2`, `--r-3` |
 | `h-(--h-ctl)`, `h-(--h-head)` | 26px, 30px |
-| `shadow-[var(--shadow-dialog)]` | 대화상자 그림자. 다른 그림자 유틸리티는 쓰지 않는다 |
-| 간격 `p-1`, `gap-2`, `px-2.5` | 4px 단위 (`--spacing: 4px`) |
+| `shadow-overlay` | 대화상자 그림자. 다른 그림자 유틸리티는 쓰지 않는다 |
+| 간격 `p-1`, `gap-2`, `px-2.5` | 4px 단위 (`--spacing: var(--ui-space-1)`) |
 | `md:`, `lg:` | 830px, 1180px |
 
 ### 기존 페이지와 섞이지 않게 한 방법
@@ -237,7 +191,7 @@ shadcn의 `--accent`는 호버 바탕이라는 뜻이고 Cutroom의 `--c-accent`
 - `:not(#\#)`은 우선순위를 올리는 용도다. 유틸리티가 기존 `styles.css`의 `button`, `input`, `label` 규칙과 편집기의 클래스 규칙을 이긴다. 인라인 스타일에는 진다.
 - 키트 요소에는 `data-ui`가 붙고, 이 속성에 건 리셋이 기존 요소 스타일을 지운다.
 - Radix 포털은 `<body>`가 아니라 `.ed-app` 안의 `.ed-portal` 층에 그린다 (`ui/portal.ts`). 토큰이 `.ed-app`에 정의되어 있어서, 대화상자, 팝오버, 메뉴, 선택 목록, 툴팁이 현재 테마를 그대로 받는다.
-- `.ed-app` 안에서는 shadcn 별칭이 기존 페이지의 같은 이름 변수(`--border`, `--accent`, `--radius`)를 덮는다. 편집기에서 기존 `var(--radius)`를 받던 요소의 반경이 6px에서 5px(`--r-2`)로 바뀌었다.
+- `.ed-app` 안에서는 shadcn 별칭이 기존 페이지의 같은 이름 변수(`--border`, `--accent`, `--radius`)를 덮는다. 두 화면의 기본 컨트롤은 같은 `--ui-radius-md`를 쓴다.
 - Tailwind는 `src/editor`의 `ts`, `tsx`를 읽는다. `hidden`, `grid`, `block`, `table`처럼 유틸리티와 이름이 같은 단어를 직접 만든 클래스 이름으로 쓰지 않는다.
 
 ## 상태
@@ -248,7 +202,7 @@ shadcn의 `--accent`는 호버 바탕이라는 뜻이고 Cutroom의 `--c-accent`
 | 호버 | `--c-raise` (이미 `--c-raise`이면 `--c-raise-2`) |
 | 눌림, 켜진 토글 | `--c-raise-2` 바탕에 `--c-text` |
 | 선택 | 1.5px `--c-text` 테두리 (클립, 미디어, 자막 행) |
-| 포커스 | 1px `--c-accent` 테두리 |
+| 포커스 | `--ui-focus` 윤곽선. 선택 바탕과 함께 보인다 |
 | 비활성 | 불투명도를 낮춘다. 이유가 분명하지 않으면 `title`이나 한 줄 글로 알린다 |
 | 진행 | 2px 막대. 채운 쪽 `--c-text`, 남은 쪽 `--c-raise-2` |
 | 오류 | `--c-danger` 글자. 바탕과 아이콘은 넣지 않는다 |
@@ -275,7 +229,8 @@ shadcn의 `--accent`는 호버 바탕이라는 뜻이고 Cutroom의 `--c-accent`
 ## 검사
 
 ```sh
-pnpm lint:cutroom-css
+pnpm lint:design         # 문서, 생성 CSS, 대비, 스타일·컴포넌트 검사
+pnpm lint:cutroom-css    # 편집기 스타일시트만 검사
 ```
 
 `scripts/check-editor-css.mjs`는 `apps/web/src/editor`의 모든 CSS를 읽고 다음을 오류로 낸다. 오류마다 고치는 방법이 함께 나온다.
@@ -286,13 +241,14 @@ pnpm lint:cutroom-css
 | `font-family` | `var(--f-ui)`가 아닌 글꼴 | `var(--f-ui)` 또는 `inherit` |
 | `uppercase` | `text-transform: uppercase` | 지운다 |
 | `box-shadow` | 대화상자 그림자가 아닌 그림자 | 지우거나 `var(--shadow-dialog)` |
+| `focus-is-not-time` | 포커스 스타일에서 시간·플레이헤드 색을 사용 | `--ui-focus`로 분리 |
 | `stale-exception` | 더는 맞는 곳이 없는 예외 | 예외 목록에서 지운다 |
 
 예외는 스크립트의 `EXCEPTIONS`에 파일, 선택자, 규칙, 이유를 적은 것만 인정한다.
 
 | 파일 | 선택자 | 규칙 | 이유 |
 | --- | --- | --- | --- |
-| `tokens.css` | 전체 | `raw-color` | 색을 정의하는 곳 |
+| `tokens.css` | 전체 | `raw-color` | 레인·계기 등 편집 전용 색 |
 | `motion.css` | `.ed-motion-text` | `font-family` | 번인 그래픽은 내보내기와 같은 글꼴을 쓴다 |
 | `monitor.css` | `.ed-mon-output` | `raw-color` | 화면의 검정. 테마와 무관하다 |
 | `monitor.css` | `.ed-mon .ed-mon-video` | `raw-color` | 레터박스의 검정 |
@@ -303,7 +259,7 @@ pnpm lint:cutroom-css
 
 | 규칙 | 출처 |
 | --- | --- |
-| 무채색 단계, grey 테마 값, 흰 선택 테두리, 흰 알약 내보내기, 테마와 무관한 클립 색 | Editroom `Editroom/UI/Theme.swift` |
+| 초기 grey 팔레트, 밝은 클립 테두리, 테마와 무관한 클립 색 | Editroom `Editroom/UI/Theme.swift` |
 | 1px 실선 구분선 (투명도 대신 섞은 색) | Editroom `Hairline.solidColor` |
 | 120ms 호버 전환, 호버 때만 드러나는 아이콘 버튼 바탕 | Editroom `IconButton` |
 | 레인별 색 (영상 파랑, 오디오 초록) | Premiere 관례, Editroom `clipType` |
@@ -320,7 +276,7 @@ Recordly(AGPL-3.0)는 코드를 가져오지 않았다.
 
 ## 크레딧
 
-grey 테마의 색 값은 Editroom(`robbietilton/Editroom`)의 `Editroom/UI/Theme.swift`에서 가져왔다. Editroom은 MIT 라이선스이며 고지문은 다음과 같다.
+초기 grey 팔레트는 Editroom(`robbietilton/Editroom`)의 `Editroom/UI/Theme.swift`에서 가져왔다. Editroom은 MIT 라이선스이며 고지문은 다음과 같다.
 
 ```text
 MIT License

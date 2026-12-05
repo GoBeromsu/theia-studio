@@ -21,7 +21,7 @@ export interface DialogContentProps extends Omit<ComponentProps<typeof D.Content
   /** Tooltip / name of the close button. */
   closeLabel?: string;
 }
-const WIDTH = { sm: 'w-[360px]', md: 'w-[480px]', lg: 'w-[720px]' } as const;
+const WIDTH = { sm: 'w-90', md: 'w-120', lg: 'w-180' } as const;
 /** First focus goes to `[data-autofocus]`, else the first control below the header, else the dialog itself: never to the close button. */
 function focusFirst(root: HTMLElement): void {
   const pick = root.querySelector<HTMLElement>('[data-autofocus]')
@@ -45,7 +45,7 @@ export function DialogContent({ title, headerActions, size = 'md', closeLabel = 
           focusFirst(e.currentTarget as HTMLElement);
         }}
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-32px)] max-w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-line-2 bg-panel text-sm text-foreground shadow-[var(--shadow-dialog)] outline-none motion-safe:animate-in',
+          'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-32px)] max-w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-line-2 bg-panel text-sm text-foreground shadow-overlay outline-none motion-safe:animate-in',
           WIDTH[size],
           className,
         )}

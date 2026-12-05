@@ -2,7 +2,7 @@
 // It is read-only like the graph (no drag, no create); clicking an issue card opens its detail panel.
 import type { KeyboardEvent } from "react";
 import { Link } from "react-router";
-import type { CardState } from "@studio/contracts";
+import type { CardName, CardState, GateName } from "@studio/contracts";
 import { CARD_INFO, ago, attemptText } from "./cardInfo.ts";
 import { LockIcon, STATE_LABEL, type CardNodeData, type GateNodeData } from "./nodes.tsx";
 
@@ -43,21 +43,20 @@ type Props = {
 };
 
 /** A closed gate whose input is ready: it now waits for the owner, so it is in progress, not backlog. */
-const GATE_WAITS_FOR: Record<string, { after: string; label: string }> = {
+const GATE_WAITS_FOR: Record<GateName, { after: CardName; label: string }> = {
   draft: { after: "review", label: "초안 확정 기다림" },
   approval: { after: "upload", label: "공개 승인 기다림" },
 };
 
-function gateWaiting(id: string, d: GateNodeData, data: Props["data"]): boolean {
-  const w = GATE_WAITS_FOR[id];
-  const before = w && data.get(w.after);
+function gateWaiting(d: GateNodeData, data: Props["data"]): boolean {
+  const before = data.get(GATE_WAITS_FOR[d.gate].after);
   return !!before && "card" in before && before.state === "done" && !gateOpen(d.state);
 }
 
 export function Kanban({ order, data, updated, videoId, selected, onSelect }: Props) {
   const items = order.map((id) => {
     const d = data.get(id)!;
-    const waiting = "gate" in d && gateWaiting(id, d, data);
+    const waiting = "gate" in d && gateWaiting(d, data);
     const column = "gate" in d ? (gateOpen(d.state) ? "done" : waiting ? "doing" : "backlog") : cardColumn(d.state);
     return { id, d, column, waiting };
   });
@@ -80,7 +79,7 @@ export function Kanban({ order, data, updated, videoId, selected, onSelect }: Pr
             </div>
             <div className="kanban-col-body">
               {inCol.map(({ id, d, waiting }) => {
-                const info = CARD_INFO[id];
+                const info = CARD_INFO["card" in d ? d.card : d.gate];
                 const open = "gate" in d ? 0 : d.blockers.length;
                 const active = "card" in d && isActive(d.state);
                 const owner = waiting || ("card" in d && (needsOwner(d.state) || open > 0));
@@ -109,7 +108,7 @@ export function Kanban({ order, data, updated, videoId, selected, onSelect }: Pr
                       {"gate" in d ? (
                         waiting ? (
                           <span className="pill pill-warn" data-testid="gate-waiting">
-                            {GATE_WAITS_FOR[id].label}
+                            {GATE_WAITS_FOR[d.gate].label}
                           </span>
                         ) : (
                           <span className="muted">{col.key === "done" ? "열림" : "잠김"}</span>

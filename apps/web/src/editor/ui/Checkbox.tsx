@@ -16,7 +16,7 @@ export function Checkbox({ className, ...props }: ComponentProps<typeof C.Root>)
       )}
       {...props}
     >
-      <C.Indicator className="flex items-center justify-center [&_svg]:size-3 [&_svg]:stroke-[2.5]">
+      <C.Indicator className="flex items-center justify-center [&_svg]:size-3 [&_svg]:icon-weight-check">
         {props.checked === 'indeterminate' ? <Minus aria-hidden="true" /> : <Check aria-hidden="true" />}
       </C.Indicator>
     </C.Root>

@@ -41,7 +41,7 @@ function Content({ target, api }: { target: ItemTarget; api: () => ItemApi }) {
   const a = api(), c = itemCommands(target, a);
   const kind = t(...KIND_LABEL[target.kind]);
   return <ContextMenuContent data-testid={`tl-${target.kind}-menu`} onPointerDown={stop} onPointerMove={stop} onPointerUp={stop} onClick={stop}>
-    <ContextMenuLabel className="max-w-[220px] truncate">{kind} · {target.label}</ContextMenuLabel>
+    <ContextMenuLabel className="max-w-55 truncate">{kind} · {target.label}</ContextMenuLabel>
     <ContextMenuItem icon={<MousePointer2 />} onSelect={() => a.select(target)}>{t('선택', 'Select')}</ContextMenuItem>
     {target.kind === 'graphic' && a.editGraphic && <ContextMenuItem icon={<Pencil />} disabled={!a.canCommand} onSelect={() => a.editGraphic!(target.id)}>{t('그래픽 편집', 'Edit graphic')}</ContextMenuItem>}
     {target.kind === 'clip' && <ContextMenuItem icon={<Scissors />} disabled={!c.split} onSelect={() => c.split && a.run([c.split])}>{t('재생 헤드에서 분할', 'Split at playhead')}</ContextMenuItem>}

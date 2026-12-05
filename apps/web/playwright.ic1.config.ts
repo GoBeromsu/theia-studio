@@ -8,7 +8,7 @@ if (!apiUrl || !videoId) throw new Error("IC1 e2e requires STUDIO_IC1_API_URL an
 export default defineConfig({
   testDir: "e2e",
   testMatch: "ic1.spec.ts",
-  outputDir: "dist/ic1-results",
+  outputDir: "test-results/ic1",
   workers: 1,
   reporter: "list",
   use: { baseURL: `http://127.0.0.1:${WEB_PORT}`, trace: "retain-on-failure" },

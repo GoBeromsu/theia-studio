@@ -136,7 +136,7 @@ type RunItem = { start: number; end: number; label: string };
 function ZoomMenu({ title, onZoom, onOpen, children }: { title: string; onZoom: () => void; onOpen?: () => void; children: ReactNode }) {
   return <ContextMenu onOpenChange={o => { if (o) onOpen?.(); }}><ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
     <ContextMenuContent data-testid="tl-run-menu" onPointerDown={stop} onPointerMove={stop} onPointerUp={stop} onClick={stop}>
-      <ContextMenuLabel className="max-w-[220px] truncate">{title}</ContextMenuLabel>
+      <ContextMenuLabel className="max-w-55 truncate">{title}</ContextMenuLabel>
       <ContextMenuItem icon={<ZoomIn/>} data-testid="tl-run-zoom" onSelect={onZoom}>{tr('여기로 확대', 'Zoom here')}</ContextMenuItem>
     </ContextMenuContent></ContextMenu>;
 }

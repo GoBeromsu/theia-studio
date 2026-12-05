@@ -10,7 +10,7 @@ import { usePortalContainer } from './portal.ts';
 const list = cn(popSurface, 'max-h-(--radix-popper-available-height) min-w-40 overflow-y-auto p-1');
 const row = cn(
   'relative flex h-(--h-ctl) cursor-default items-center gap-2 rounded-sm px-2 text-sm leading-none whitespace-nowrap text-foreground outline-none select-none',
-  'data-[highlighted]:bg-raise-2 data-[state=open]:bg-raise-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
+  'data-[highlighted]:bg-selected data-[state=open]:bg-selected data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
   iconSlot,
 );
 const danger = 'text-destructive';

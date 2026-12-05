@@ -116,7 +116,11 @@ test("no login screen and no auth header anywhere", async ({ page }) => {
     if (auth) authHeaders.push(auth);
   });
   for (const path of ["/", "/board", `/board/${VIDEO_ID}`, "/order", `/draft/${VIDEO_ID}`, `/approval/${VIDEO_ID}`, "/confirm", "/blockers", "/settings", "/insight"]) {
-    await open(page, path);
+    if (path === "/") {
+      // The standalone editor is not mounted inside the operations SSE shell.
+      await page.goto(path);
+      await expect(page.getByTestId("cutroom")).toBeVisible();
+    } else await open(page, path);
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
     await expect(page.getByText(/로그인|login|sign in/i)).toHaveCount(0);
   }

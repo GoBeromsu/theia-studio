@@ -1,0 +1,103 @@
+/* Generated from /DESIGN.md by pnpm design:sync. Do not edit. */
+
+:root {
+  --ui-space-half: 2px;
+  --ui-space-1: 4px;
+  --ui-space-1-5: 6px;
+  --ui-space-2: 8px;
+  --ui-space-2-5: 10px;
+  --ui-space-3: 12px;
+  --ui-space-3-5: 14px;
+  --ui-space-4: 16px;
+  --ui-space-5: 20px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+  --ui-control: 26px;
+  --ui-head: 30px;
+  --ui-row: 32px;
+  --ui-radius-sm: 3px;
+  --ui-radius-md: 5px;
+  --ui-radius-lg: 8px;
+  --ui-text-meta: 11px;
+  --ui-text-body: 12px;
+  --ui-text-title: 13px;
+  --ui-text-heading: 14px;
+  --ui-text-page: 18px;
+  --ui-font: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Apple SD Gothic Neo', 'Segoe UI', sans-serif;
+}
+
+:root, .ed-app, .studio-editor-loading {
+  --ui-canvas: #111214;
+  --ui-sidebar: #101113;
+  --ui-panel: #191a1c;
+  --ui-field: #141517;
+  --ui-raised: #222326;
+  --ui-hover: #28292c;
+  --ui-selected: #323338;
+  --ui-border: #2d2e31;
+  --ui-border-strong: #45464b;
+  --ui-fg: #eeeeef;
+  --ui-muted: #b2b2b8;
+  --ui-subtle: #9c9ca2;
+  --ui-focus: #aaa9f6;
+  --ui-link: #b0b0ef;
+  --ui-primary-hover: #d3d3d7;
+  --ui-success: #78c697;
+  --ui-warning: #dfa16e;
+  --ui-danger: #ed8b82;
+  --ui-time: #ec4a5c;
+  --ui-time-hi: #f47684;
+  --ui-primary: var(--ui-fg);
+  --ui-primary-fg: var(--ui-canvas);
+  --ui-selected-fg: var(--ui-fg);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --ui-canvas: #fafafa;
+    --ui-sidebar: #f4f4f5;
+    --ui-panel: #ffffff;
+    --ui-field: #fcfcfc;
+    --ui-raised: #f3f3f5;
+    --ui-hover: #ededf0;
+    --ui-selected: #e4e4e9;
+    --ui-border: #dedee2;
+    --ui-border-strong: #b8b8c0;
+    --ui-fg: #242428;
+    --ui-muted: #52525a;
+    --ui-subtle: #626269;
+    --ui-focus: #5656a8;
+    --ui-link: #4d4b96;
+    --ui-primary-hover: #44444b;
+    --ui-success: #266842;
+    --ui-warning: #855122;
+    --ui-danger: #a63936;
+    --ui-time: #b22d43;
+    --ui-time-hi: #a12439;
+  }
+}
+
+.ed-app[data-theme='grey'],
+:root[data-ed-theme='grey'] .ed-app:not([data-theme='dark']),
+:root[data-ed-theme='grey'] .studio-editor-loading {
+  --ui-canvas: #1c1c1c;
+  --ui-sidebar: #202021;
+  --ui-panel: #252527;
+  --ui-field: #202022;
+  --ui-raised: #2d2d30;
+  --ui-hover: #323235;
+  --ui-selected: #3b3b40;
+  --ui-border: #37373b;
+  --ui-border-strong: #515157;
+  --ui-fg: #f2f2f0;
+  --ui-muted: #bcbcbc;
+  --ui-subtle: #a6a6a8;
+  --ui-focus: #b9b8ff;
+  --ui-link: #c2c1f8;
+  --ui-primary-hover: #d9d9d8;
+  --ui-success: #8bcfa4;
+  --ui-warning: #e7aa7e;
+  --ui-danger: #f3948d;
+  --ui-time: #f26a77;
+  --ui-time-hi: #f8949d;
+}

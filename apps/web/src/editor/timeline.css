@@ -45,8 +45,8 @@
 }
 .ed-timeline button:focus-visible,
 .ed-timeline input:focus-visible {
-  outline: 1.5px solid var(--c-accent);
-  outline-offset: -1.5px;
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
 }
 .ed-tl-lane,
 .ed-tl-ruler {
@@ -58,9 +58,9 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ui-space-2);
   flex: 0 0 var(--h-head);
-  padding: 0 8px;
+  padding: 0 var(--ui-space-2);
   border-bottom: 1px solid var(--c-line);
   background: var(--c-head);
   white-space: nowrap;
@@ -74,7 +74,7 @@
 /* The tool run scrolls sideways when the timeline is narrow (phones). */
 .ed-tl-tools {
   flex: 1 1 auto;
-  gap: 2px;
+  gap: var(--ui-space-half);
   min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
@@ -87,12 +87,12 @@
 }
 .ed-tl-group {
   flex: none;
-  gap: 2px;
+  gap: var(--ui-space-half);
   scroll-snap-align: start;
 }
 .ed-tl-zoom {
   flex: none;
-  gap: 2px;
+  gap: var(--ui-space-half);
 }
 .ed-timeline .ed-tl-divider {
   flex: none;
@@ -168,7 +168,7 @@
   align-items: center;
   height: calc(var(--tl-ruler-h) + var(--tl-overview-h));
   background: var(--c-panel);
-  padding: 0 10px;
+  padding: 0 var(--ui-space-2-5);
   border-bottom: 1px solid var(--c-line);
   color: var(--c-accent);
   font-size: var(--fs-1);
@@ -180,7 +180,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 0 4px 0 8px;
+  padding: 0 var(--ui-space-1) 0 var(--ui-space-2);
   border-bottom: 1px solid var(--c-line);
   white-space: nowrap;
 }
@@ -824,7 +824,7 @@
   color: var(--c-text);
 }
 .ed-timeline .ed-tl-marker:focus-visible {
-  outline: 1px solid var(--c-accent);
+  outline: 2px solid var(--ui-focus);
   outline-offset: -1px;
 }
 
@@ -850,7 +850,7 @@
   right: 8px;
   bottom: 6px;
   z-index: 7;
-  padding: 3px 8px;
+  padding: var(--ui-space-half) var(--ui-space-2);
   border-radius: var(--r-1);
   background: var(--c-raise-2);
   color: var(--c-text);
@@ -874,10 +874,10 @@
   align-items: center;
   flex: none;
   flex-wrap: wrap;
-  gap: 2px 12px;
+  gap: var(--ui-space-half) var(--ui-space-3);
   min-width: 0;
   min-height: 22px;
-  padding: 2px 10px;
+  padding: var(--ui-space-half) var(--ui-space-2-5);
   border-top: 1px solid var(--c-line);
   background: var(--c-panel);
   color: var(--c-text-2);
@@ -936,11 +936,11 @@
 .ed-timeline .ed-tl-review-legend > span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ui-space-1);
 }
 .ed-timeline .ed-tl-review-legend {
   flex-wrap: wrap;
-  gap: 2px 10px;
+  gap: var(--ui-space-half) var(--ui-space-2-5);
 }
 .ed-timeline .ed-tl-review-legend strong {
   color: var(--c-text);
@@ -982,8 +982,8 @@
 .ed-graphic-inspector footer {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
+  gap: var(--ui-space-1-5);
+  padding: var(--ui-space-2) var(--ui-space-3);
 }
 .ed-graphic-inspector header {
   justify-content: space-between;
@@ -998,12 +998,12 @@
 }
 .ed-graphic-fields {
   display: grid;
-  gap: 10px;
-  padding: 12px;
+  gap: var(--ui-space-2-5);
+  padding: var(--ui-space-3);
 }
 .ed-graphic-fields label {
   display: grid;
-  gap: 4px;
+  gap: var(--ui-space-1);
   color: var(--c-text-2);
   font-size: var(--fs-1);
 }
@@ -1011,7 +1011,7 @@
 .ed-graphic-fields select {
   width: 100%;
   height: var(--h-ctl);
-  padding: 0 8px;
+  padding: 0 var(--ui-space-2);
   border: 1px solid var(--c-line);
   border-radius: var(--r-2);
   background: var(--c-field);
@@ -1023,7 +1023,7 @@
 }
 .ed-graphic-fields input:focus-visible,
 .ed-graphic-fields select:focus-visible {
-  border-color: var(--c-accent);
+  border-color: var(--ui-focus);
   outline: 0;
 }
 .ed-graphic-fields small,
@@ -1044,7 +1044,7 @@
 }
 .ed-graphic-inspector button {
   height: var(--h-ctl);
-  padding: 0 10px;
+  padding: 0 var(--ui-space-2-5);
   border: 0;
   border-radius: var(--r-2);
   background: var(--c-raise);
@@ -1056,7 +1056,7 @@
   background: var(--c-raise-2);
 }
 .ed-graphic-inspector button:focus-visible {
-  outline: 1.5px solid var(--c-accent);
+  outline: 2px solid var(--ui-focus);
   outline-offset: 1px;
 }
 .ed-graphic-inspector button:disabled {
@@ -1079,14 +1079,14 @@
   padding: 0;
   background: none;
   color: var(--c-text-2);
-  font-size: 16px;
+  font-size: var(--ui-text-body);
 }
 
 /* ---------- Responsive ---------- */
 @container ed-timeline (max-width: 660px) {
   .ed-tl-toolbar {
-    gap: 4px;
-    padding-inline: 6px;
+    gap: var(--ui-space-1);
+    padding-inline: var(--ui-space-1-5);
   }
   .ed-timeline .ed-tl-zoom-slider {
     width: 40px;
@@ -1104,10 +1104,10 @@
     display: none;
   }
   .ed-tl-gutter-top {
-    padding-inline: 6px;
+    padding-inline: var(--ui-space-1-5);
   }
   .ed-tl-gutter-row {
-    padding-left: 6px;
+    padding-left: var(--ui-space-1-5);
   }
   /* Narrow: the level readout and the track icon give way; eye, lock, M and S stay. */
   .ed-tl-level,
@@ -1273,8 +1273,8 @@
   position: absolute;
   top: 19px;
   left: 14px;
-  padding: 3px 7px;
-  border-radius: 5px;
+  padding: var(--ui-space-half) var(--ui-space-1-5);
+  border-radius: var(--ui-radius-md);
   font: 600 11.5px/1.2 var(--f-ui);
   white-space: nowrap;
 }
@@ -1446,7 +1446,7 @@
 /* Static observation pins never intercept timeline gestures or move the viewport. */
 .ed-receipt-pin{position:absolute;z-index:6;top:1px;display:inline-flex;align-items:center;gap:4px;max-width:190px;height:17px;padding:0 6px 0 4px;border-left:2px solid var(--pin);border-radius:0 3px 3px 0;background:var(--pin);color:var(--pin-ink);font:600 10px/1.3 var(--f-ui);white-space:nowrap;overflow:hidden;pointer-events:none;user-select:none}.ed-receipt-pin i{width:4px;height:4px;border-radius:50%;background:currentColor}.ed-receipt-pin[data-mode=history]{background:var(--c-panel);color:var(--pin);outline:1px solid var(--pin)}
 .ed-app [data-agent-receipt]{outline:2px solid var(--c-accent)!important;outline-offset:2px}.ed-tl-wave-missing{position:absolute;inset:3px auto auto 6px;font:10px var(--f-ui);color:var(--c-text-3)}.ed-tl-audio{border-top:1px solid color-mix(in srgb,currentColor 26%,transparent)}.ed-tl-audio:before{content:'';position:absolute;inset:50% 0 auto;border-top:1px solid currentColor;opacity:.16;pointer-events:none}
-.ed-receipt-log{border-top:1px solid var(--c-line);font-size:11px}.ed-receipt-log summary{display:flex;align-items:center;gap:6px;padding:7px 2px;cursor:pointer;font-weight:600}.ed-receipt-log summary:before{content:'▸'}.ed-receipt-log[open] summary:before{content:'▾'}.ed-receipt-log summary b,.ed-receipt-log time,.ed-receipt-log small{color:var(--c-text-3);font:10px var(--f-ui)}.ed-receipt-log summary span{margin-left:auto;color:var(--c-text-2)}.ed-receipt-log ol{margin:0;padding:0;list-style:none;max-height:150px;overflow:auto}.ed-receipt-log button{display:flex;align-items:baseline;gap:6px;width:100%;padding:4px;text-align:left;color:var(--c-text-2);border:0;border-radius:3px;background:transparent}.ed-receipt-log button span{flex:1;min-width:0}.ed-receipt-log button[aria-pressed=true]{color:var(--c-accent);background:var(--c-raise-2)}.ed-receipt-log button:enabled:hover{background:var(--c-raise-2)}
+.ed-receipt-log{border-top:1px solid var(--c-line);font-size:var(--ui-text-meta)}.ed-receipt-log summary{display:flex;align-items:center;gap:var(--ui-space-1-5);padding:var(--ui-space-2) var(--ui-space-half);cursor:pointer;font-weight:600}.ed-receipt-log summary:before{content:'▸'}.ed-receipt-log[open] summary:before{content:'▾'}.ed-receipt-log summary b,.ed-receipt-log time,.ed-receipt-log small{color:var(--c-text-3);font:10px var(--f-ui)}.ed-receipt-log summary span{margin-left:auto;color:var(--c-text-2)}.ed-receipt-log ol{margin:0;padding:0;list-style:none;max-height:150px;overflow:auto}.ed-receipt-log button{display:flex;align-items:baseline;gap:var(--ui-space-1-5);width:100%;padding:var(--ui-space-1);text-align:left;color:var(--c-text-2);border:0;border-radius:var(--ui-radius-sm);background:transparent}.ed-receipt-log button span{flex:1;min-width:0}.ed-receipt-log button[aria-pressed=true]{color:var(--ui-selected-fg);background:var(--ui-selected)}.ed-receipt-log button:enabled:hover{background:var(--c-raise-2)}
 
 /* ---------- Lane colours: calm and distinct. Video indigo, audio teal-grey, captions slate-blue, graphics muted rose. ---------- */
 .ed-timeline {
@@ -1536,8 +1536,8 @@
   contain: strict;
 }
 .ed-timeline .ed-tl-run:focus-visible {
-  outline: 1.5px solid var(--c-accent);
-  outline-offset: -1.5px;
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
 }
 .ed-timeline .ed-tl-run-caption {
   --tl-run-bg: color-mix(in srgb, var(--tl-caption-bg) 76%, var(--c-panel));
@@ -1590,7 +1590,7 @@
   position: fixed;
   z-index: 60;
   max-width: 320px;
-  padding: 3px 7px;
+  padding: var(--ui-space-half) var(--ui-space-1-5);
   overflow: hidden;
   transform: translate(-50%, calc(-100% - 6px));
   border: 1px solid var(--c-line);

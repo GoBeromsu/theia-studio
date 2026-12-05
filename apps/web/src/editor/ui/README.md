@@ -49,7 +49,7 @@ inside `Button`, `IconButton`, menu items and segments the size and stroke are a
 4. Tooltip copy: a short noun or verb phrase (`분할`, `리플 삭제`), no full stop, no "…합니다". At most about 24 characters. The label says what the control does, not how.
 5. Icons: `lucide-react` only, one per control, the same icon for the same action everywhere.
 6. Density is fixed: controls 26px (`h-(--h-ctl)`), text 12px (`text-sm`), labels 11px (`text-xs`), titles 13px (`text-base`). Do not add sizes.
-7. Colours are tokens: `bg-panel bg-field bg-raise bg-raise-2 border-line border-line-2 text-fg text-fg-2 text-fg-3 text-time text-danger text-ok text-warn`, lane colours `bg-video-bg …`, and the shadcn names (`bg-background text-foreground bg-primary text-muted-foreground border-border ring-ring …`). `bg-red-500`, hex and `shadow-*` do not exist here.
+7. Interaction states are roles: `bg-hover` for pointer hover, `bg-selected text-selected-fg` for the current choice, and `outline-ring` for keyboard focus. `text-time` is the timeline position, not a selection colour. Colours are tokens: `bg-panel bg-field bg-raise bg-raise-2 border-line border-line-2 text-fg text-fg-2 text-fg-3 text-time text-danger text-ok text-warn`, lane colours `bg-video-bg …`, and the shadcn names (`bg-background text-foreground bg-primary text-muted-foreground border-border ring-ring …`). `bg-red-500`, hex and `shadow-*` do not exist here.
 8. Keep `data-testid` and accessible names that the e2e specs use when you swap markup. Kit controls forward every prop (`data-testid`, `aria-*`, `ref`).
 
 ## Do / don't

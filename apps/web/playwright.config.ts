@@ -17,7 +17,7 @@ const FEATURE_WEB_PORT = Number(process.env.STUDIO_FEATURE_WEB_PORT ??= String(a
 export default defineConfig({
   testDir: ".",
   testIgnore: "**/ic1.spec.ts",
-  outputDir: "dist/e2e-results",
+  outputDir: process.env.STUDIO_LEGACY_E2E_OUTPUT_DIR || "test-results/operations",
   fullyParallel: false,
   workers: 1,
   reporter: "list",

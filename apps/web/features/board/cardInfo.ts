@@ -1,8 +1,10 @@
 // Plain Korean names and one-line descriptions of the 16 cards and 2 gates, shared by the kanban and the detail panel.
 
+import type { DagNode } from "@studio/contracts";
+
 export type CardInfo = { name: string; what: string; stage: string; screen?: string };
 
-export const CARD_INFO: Record<string, CardInfo> = {
+export const CARD_INFO: Record<DagNode, CardInfo> = {
   preflight: { name: "원본 확인", stage: "준비", what: "원본 영상이 열리는지, 길이·해상도·소리가 정상인지 확인합니다." },
   cut: { name: "컷 편집", stage: "준비", what: "말이 없거나 틀린 구간을 잘라 편집 타임라인을 만듭니다.", screen: "cut-timeline" },
   audio: { name: "오디오", stage: "준비", what: "음량을 맞추고 잡음을 줄이고, 배경 음악을 깝니다.", screen: "audio" },

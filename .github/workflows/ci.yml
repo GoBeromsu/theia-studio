@@ -1,4 +1,4 @@
-# CI for the future public repository. UNVERIFIED on GitHub: written locally, never run there.
+# The public source snapshot runs these checks on GitHub-hosted macOS.
 # macOS because the editor uses Apple frameworks (Vision face check, VideoToolbox) and the tests render with FFmpeg.
 # Model-dependent tools (speech model, DeepFilterNet, auto-editor) are not installed on the runner; the tool check
 # is told to skip them explicitly so the result does not depend on the runner image.
@@ -30,10 +30,10 @@ jobs:
         run: pnpm vitest run
       - name: Server typecheck
         run: pnpm --filter @studio/server exec tsc -p tsconfig.json --noEmit
-      - name: Cutroom (web) typecheck
-        run: pnpm --filter @studio/web exec tsc -p tsconfig.cutroom.json --noEmit
-      - name: CSS lint
-        run: pnpm lint:cutroom-css
+      - name: Application typecheck (editor and operations)
+        run: pnpm --filter @studio/web exec tsc -p tsconfig.json --noEmit
+      - name: Design contract, editor CSS and shadcn component lint
+        run: pnpm lint:design
       - name: Tool quality check (model tools skipped)
         # make_thumbnail and thumbnail_candidates answer 500 on the hosted macOS runner (see the open issue); reported, not blocking, until fixed.
         continue-on-error: true

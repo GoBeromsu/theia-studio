@@ -13,7 +13,7 @@ export function Command({ className, ...props }: ComponentProps<typeof K>) {
 }
 export function CommandInput({ className, ...props }: ComponentProps<typeof K.Input>) {
   return (
-    <div data-ui="command-search" className="flex h-9 shrink-0 items-center gap-2 border-b border-line px-3 text-fg-2 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]">
+    <div data-ui="command-search" className="flex h-9 shrink-0 items-center gap-2 border-b border-line px-3 text-fg-2 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:icon-weight-control">
       <Search aria-hidden="true" />
       <K.Input data-ui="command-input" className={cn('h-full min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-fg-3', className)} {...props} />
     </div>
@@ -38,7 +38,7 @@ export function CommandItem({ className, icon, action, keys, children, ...props 
       data-ui="command-item"
       className={cn(
         'flex h-(--h-ctl) cursor-default items-center gap-2 rounded-sm px-2 text-sm leading-none whitespace-nowrap text-foreground outline-none select-none',
-        'data-[selected=true]:bg-raise data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-40',
+        'data-[selected=true]:bg-selected data-[selected=true]:text-selected-fg data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-40',
         iconSlot,
         className,
       )}
@@ -61,7 +61,7 @@ export function CommandDialog({ open, onOpenChange, label, className, children, 
           data-ui="command-dialog"
           aria-modal="true"
           aria-describedby={undefined}
-          className={cn('fixed top-[18vh] left-1/2 z-50 flex max-h-[60vh] w-[520px] max-w-[calc(100vw-24px)] -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-line-2 bg-panel shadow-[var(--shadow-dialog)] outline-none motion-safe:animate-in', className)}
+          className={cn('fixed top-[18vh] left-1/2 z-50 flex max-h-[60vh] w-130 max-w-[calc(100vw-24px)] -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-line-2 bg-panel shadow-overlay outline-none motion-safe:animate-in', className)}
         >
           <D.Title className="sr-only">{label}</D.Title>
           <Command label={label} {...props}>{children}</Command>

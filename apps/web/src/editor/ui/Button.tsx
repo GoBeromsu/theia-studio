@@ -15,10 +15,10 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         /** One per view: the action the screen exists for. */
-        primary: 'bg-primary font-semibold text-primary-foreground hover:bg-fg-2 disabled:hover:bg-primary',
-        secondary: 'bg-secondary text-foreground hover:bg-raise-2 disabled:hover:bg-secondary aria-pressed:bg-raise-2 data-[state=open]:bg-raise-2',
-        ghost: 'bg-transparent text-fg-2 hover:bg-raise hover:text-foreground disabled:hover:bg-transparent disabled:hover:text-fg-2 aria-pressed:bg-raise-2 aria-pressed:text-foreground data-[state=on]:bg-raise-2 data-[state=on]:text-foreground data-[state=open]:bg-raise data-[state=open]:text-foreground',
-        danger: 'bg-secondary text-destructive hover:bg-raise-2 disabled:hover:bg-secondary',
+        primary: 'bg-primary font-semibold text-primary-foreground hover:bg-primary-hover disabled:hover:bg-primary',
+        secondary: 'bg-secondary text-foreground hover:bg-hover disabled:hover:bg-secondary aria-pressed:bg-selected aria-pressed:text-selected-fg data-[state=open]:bg-selected data-[state=open]:text-selected-fg',
+        ghost: 'bg-transparent text-fg-2 hover:bg-hover hover:text-foreground disabled:hover:bg-transparent disabled:hover:text-fg-2 aria-pressed:bg-selected aria-pressed:text-selected-fg data-[state=on]:bg-selected data-[state=on]:text-selected-fg data-[state=open]:bg-selected data-[state=open]:text-selected-fg',
+        danger: 'bg-secondary text-destructive hover:bg-hover disabled:hover:bg-secondary',
       },
       size: {
         sm: 'h-(--h-ctl) gap-1.5 px-2.5',

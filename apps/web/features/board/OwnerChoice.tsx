@@ -1,7 +1,7 @@
 // Popup of a card that waits for the owner with no question to answer (change 022): what failed on its last attempt
 // and the choices left, "한 번 더 시도" (POST /cards/:id/retry), "자세히 보기" (the side panel) and "닫기".
 import { useEffect, useState } from "react";
-import type { CardView } from "@studio/contracts";
+import type { CardName, CardView } from "@studio/contracts";
 import { api, errorText } from "../../src/lib/api.ts";
 import { CARD_INFO, attemptText } from "./cardInfo.ts";
 
@@ -14,7 +14,7 @@ const CHECK_TEXT: Record<string, string> = {
 
 const SEVERITY: Record<string, string> = { blocker: "막힘", major: "중요", minor: "가벼움" };
 
-type Props = { id: string; view: CardView | undefined; onRetried: () => void; onDetails: () => void; onClose: () => void };
+type Props = { id: CardName; view: CardView | undefined; onRetried: () => void; onDetails: () => void; onClose: () => void };
 
 export function OwnerChoice({ id, view, onRetried, onDetails, onClose }: Props) {
   const [busy, setBusy] = useState(false);

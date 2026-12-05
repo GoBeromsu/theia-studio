@@ -1,7 +1,7 @@
 /* 32 bands in two rows of 16 (16 Hz–500 Hz, 630 Hz–20 kHz) so every fader stays reachable in a narrow inspector; a wide panel shows one row. */
-.geq { display: grid; gap: 8px; container-type: inline-size; min-width: 0; }
-.geq-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
-.geq-head select, .geq-head button { font-size: 12px; }
+.geq { display: grid; gap: var(--ui-space-2); container-type: inline-size; min-width: 0; }
+.geq-head { display: flex; gap: var(--ui-space-2); align-items: center; flex-wrap: wrap; font-size: var(--ui-text-body); }
+.geq-head select, .geq-head button { font-size: var(--ui-text-body); }
 .geq-bank { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); row-gap: 10px; column-gap: 1px; min-width: 0; }
 @container (min-width: 620px) { .geq-bank { grid-template-columns: repeat(32, minmax(0, 1fr)); } }
 .geq-bank.is-bypassed { opacity: .45; }
@@ -10,4 +10,4 @@
 .geq-db { opacity: .7; writing-mode: vertical-rl; height: 20px; text-align: end; }
 .geq-hz { opacity: .85; writing-mode: vertical-rl; height: 22px; }
 .geq-band input[type=range] { writing-mode: vertical-lr; direction: rtl; height: 84px; width: 12px; margin: 2px 0; accent-color: var(--c-accent); }
-.geq-band input[type=range]:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+.geq-band input[type=range]:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 1px; }

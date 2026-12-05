@@ -117,7 +117,7 @@ export function MyChannel() {
     <div data-testid="my-channel">
       <h2>내 채널</h2>
       {list.length === 0 && <p className="muted">공개된 영상이 없습니다.</p>}
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(560px, 1fr))", marginBottom: 12 }}>
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 560px), 1fr))", marginBottom: "var(--ui-space-3)" }}>
         <PercentBarChart
           title="클릭률"
           testId="ctr-chart"
@@ -131,7 +131,7 @@ export function MyChannel() {
           data={list.flatMap((v) => (v.retention_30s === null ? [] : [{ key: v.youtube_video_id, label: v.title, value: v.retention_30s }]))}
         />
       </div>
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }} data-testid="my-video-grid">
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))" }} data-testid="my-video-grid">
         {list.map((v) => (
           <div key={v.youtube_video_id} className="panel" data-testid="my-video" data-youtube-id={v.youtube_video_id}>
             <h3 style={{ marginTop: 0 }}>{v.title}</h3>

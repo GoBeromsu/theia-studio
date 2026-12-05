@@ -1,6 +1,6 @@
 import { RadioGroup as R } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
-import { cn, iconSlot } from './cn.ts';
+import { cn, focusRing, iconSlot } from './cn.ts';
 import { Tip } from './Tooltip.tsx';
 
 export interface SegmentedOption<V extends string = string> {
@@ -42,8 +42,9 @@ export function Segmented<V extends string = string>({ value, onValueChange, opt
             disabled={o.disabled}
             aria-label={o.label ? undefined : o.name}
             className={cn(
-              'inline-flex min-w-6 cursor-pointer items-center justify-center gap-1.5 rounded-sm px-2 text-sm leading-none font-medium whitespace-nowrap text-fg-2 transition-colors outline-none select-none',
-              'hover:text-foreground focus-visible:outline-1 focus-visible:outline-solid focus-visible:outline-ring data-[state=checked]:bg-raise-2 data-[state=checked]:text-foreground disabled:cursor-default disabled:opacity-40',
+              'inline-flex min-w-6 cursor-pointer items-center justify-center gap-1.5 rounded-sm px-2 text-sm leading-none font-medium whitespace-nowrap text-fg-2 transition-colors select-none',
+              'hover:bg-hover hover:text-foreground data-[state=checked]:bg-selected data-[state=checked]:text-selected-fg disabled:cursor-default disabled:opacity-40',
+              focusRing,
               iconSlot,
               fill && 'flex-1',
               !o.label && 'px-1',

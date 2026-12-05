@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { sequenceCaptions } from '../../../../contracts/editor.ts';
-import { speechAccent, wordTimingLabels, type CaptionFontMetrics } from '../../../../contracts/editor-captions.ts';
+import { CAPTION_SPEECH_INK, speechAccent, wordTimingLabels, type CaptionFontMetrics } from '../../../../contracts/editor-captions.ts';
 import { CAPTION_FRAMES, EMPTY_BOOK, captionDrawAt, cssFamily, styleFont, styleMeasure, type CaptionFrame, type CaptionProject, type FontBook, type WebFont } from './captionStyle.ts';
 import './caption-layer.css';
 
@@ -105,6 +105,6 @@ export function CaptionLayer({ project, lang, timeMs, frame, book }: CaptionLaye
       letterSpacing={s.tracking ? Number((s.tracking * l.fontPx).toFixed(2)) : undefined} fill={s.color} stroke={layout.strokePx ? s.strokeColor : undefined} strokeWidth={layout.strokePx ? layout.strokePx * 2 : undefined}>{l.text}</text>)}
     {strong && word && <><defs><clipPath id={`cap-ink-${clipId}`}><rect x={word.x} y={word.y} width={word.width} height={word.height}/></clipPath></defs>
       <rect data-part="word" data-word={activeWord} x={word.x} y={word.y} width={word.width} height={word.height} rx={word.radius} fill={speechAccent(s.accent)}/>
-      <text clipPath={`url(#cap-ink-${clipId})`} x={strong.x} y={Number(draw.baselines[word.line]!.toFixed(2))} fontSize={strong.fontPx} fontFamily={family} fontWeight={m.chain.length?'normal':s.weight} letterSpacing={s.tracking*strong.fontPx} fill="#fff">{strong.text}</text></>}
+      <text clipPath={`url(#cap-ink-${clipId})`} x={strong.x} y={Number(draw.baselines[word.line]!.toFixed(2))} fontSize={strong.fontPx} fontFamily={family} fontWeight={m.chain.length?'normal':s.weight} letterSpacing={s.tracking*strong.fontPx} fill={CAPTION_SPEECH_INK}>{strong.text}</text></>}
   </svg>{draw.timing && <span className="ed-cap-timing" data-timing={draw.timing} title="원본 음성 인식 시점과 추정 시점을 구분합니다.">{wordTimingLabels[draw.timing]}</span>}</>;
 }
