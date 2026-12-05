@@ -1,4 +1,4 @@
-// POST /editor/publish/thumbnail over the repository's FakeYouTube only: no Keychain, no Google API, no FFmpeg.
+// POST /editor/publish/thumbnail over the repository's FakeYouTube only: no Keychain, Google API, or FFmpeg calls in the routes.
 // The upload that the thumbnail targets is made through the real /editor/publish route into the editor's own ledger.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -11,7 +11,8 @@ import { spawn } from 'node:child_process';
 import { FakeYouTube } from '@studio/youtube/fake';
 import { HttpError } from '@studio/engine';
 import type { EditorProject } from '../../../contracts/editor.ts';
-import { createRuntime, REPO_ROOT, type Runtime } from '../src/runtime.ts';
+import { recordingFixture } from './recording-fixture.ts';
+import { createRuntime, type Runtime } from '../src/runtime.ts';
 import { registerEditorPublish } from '../src/editor/publish.ts';
 import { registerThumbnailPublish } from '../src/editor/thumbnail-publish.ts';
 import { resolveThumbnail } from '../src/editor/thumbnail.ts';
@@ -21,6 +22,7 @@ vi.mock('node:child_process', async (loadOriginal) => ({
   spawn: vi.fn(() => { throw new Error('Unexpected subprocess in isolated publishing test'); }),
 }));
 
+const recording = recordingFixture("upload");
 const ownerId = 'UCw0bOwner00000000000000'; // checked-in replayer fixture only
 const otherId = 'UC' + 'b'.repeat(22);
 const sim = { 'x-editor-publish-mode': 'simulation' };
@@ -53,7 +55,7 @@ const actions = () => { const db = new DatabaseSync(join(root, 'publishing/ledge
 beforeEach(async () => {
   root = mkdtempSync(join(tmpdir(), 'editor-thumb-publish-')); const dir = join(root, 'renders', renderId); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'job.json'), JSON.stringify({ id: renderId, status: 'ready', progress: 100 })); writeFileSync(join(dir, 'project.json'), JSON.stringify(project));
-  writeFileSync(join(dir, 'captions.srt'), ''); copyFileSync(join(REPO_ROOT, 'contracts/fixtures/recording/ic1-60s.mp4'), join(dir, 'video.mp4'));
+  writeFileSync(join(dir, 'captions.srt'), ''); copyFileSync(recording(), join(dir, 'video.mp4'));
   thumbnail(thumbId, 'one'); thumbnail(secondThumb, 'two');
   channel = new FakeYouTube(); await start();
 });

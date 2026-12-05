@@ -1,10 +1,17 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { EdlBase, OwnerEdit } from "@studio/contracts";
 import { latestEdits, timelineItems } from "./model.ts";
 
-const edl = JSON.parse(readFileSync(join(import.meta.dirname, "../../../../contracts/fixtures/roles/cards/cut/edl-base.json"), "utf8")) as EdlBase;
+// A synthetic 5-second timeline: alternating removed and kept ranges, independent of the pipeline.
+const edl: EdlBase = {
+  schema: "edl-base/1", source: { sha256: "a".repeat(64), duration_ms: 5000 },
+  removed: [
+    { id: "rm_1", src_in_ms: 0, src_out_ms: 1200, kind: "silence", reason: "pause of 1200 ms" },
+    { id: "rm_2", src_in_ms: 2500, src_out_ms: 2800, kind: "filler", reason: 'filler word "um"' },
+  ],
+  segments: [{ id: "seg_1", src_in_ms: 1200, src_out_ms: 2500 }, { id: "seg_2", src_in_ms: 2800, src_out_ms: 5000 }],
+  covers: [], cold_open: null, shorts: [],
+};
 
 describe("timelineItems", () => {
   it("puts kept and removed ranges on one axis in source order, removed ones with their reason", () => {
@@ -12,13 +19,13 @@ describe("timelineItems", () => {
     expect(items).toHaveLength(edl.segments.length + edl.removed.length);
     expect(items.map((i) => i.startMs)).toEqual([...items.map((i) => i.startMs)].sort((a, b) => a - b));
     expect(items[0]).toMatchObject({ kind: "removed", id: "rm_1", reason: "pause of 1200 ms", leftPct: 0 });
-    const rm3 = items.find((i) => i.id === "rm_3");
-    expect(rm3).toMatchObject({ kind: "removed", removedKind: "filler", reason: 'filler word "um"' });
+    const filler = items.find((i) => i.id === "rm_2");
+    expect(filler).toMatchObject({ kind: "removed", removedKind: "filler", reason: 'filler word "um"' });
   });
 
   it("scales positions to the source duration", () => {
     const last = timelineItems(edl).at(-1)!;
-    expect(last.id).toBe("seg_8");
+    expect(last.id).toBe("seg_2");
     expect(last.leftPct + last.widthPct).toBeCloseTo(100, 6);
   });
 

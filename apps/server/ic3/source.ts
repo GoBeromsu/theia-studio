@@ -470,7 +470,10 @@ export function compositeArgs(o: { screen: string; camera: string; screenWidth: 
     "-filter_complex", filter,
     "-map", "[v]", "-map", "[a]",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-    "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+    "-c:a", "aac",
+    // FFmpeg 9.1's default AAC coder can stall on the leading silence of a late camera voice.
+    ...(o.voiceInput === 1 && o.cameraOffsetMs > 0 ? ["-aac_coder", "fast"] : []),
+    "-b:a", "192k", "-ar", "48000",
     "-shortest", "-movflags", "+faststart", "-map_metadata", "-1",
     o.out,
   ];

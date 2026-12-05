@@ -14,7 +14,9 @@ Versions follow [Semantic Versioning](https://semver.org). Until 1.0, a minor ve
 
 ### Fixed
 - Insight charts and long text inputs fit a 320px viewport without changing the charts' data coordinates.
+- On FFmpeg 9.1, a CleanShot composite no longer stalls when a late camera supplies the microphone. The workaround only changes that AAC encoder path; track timing, bitrate and the other offset cases are unchanged.
 - Switching between graphic types no longer changes React hook order. The complete editor and operations application now passes one TypeScript check in CI.
+- A fresh public clone can exercise the operations console and preview files using synthetic fixtures. `pnpm test` prepares missing mock role data without replacing an existing set. The release CI checks the required FFmpeg filters and treats failures of the offline tool scorecard as blocking.
 
 ## 0.9.0 - 2026-12-03
 

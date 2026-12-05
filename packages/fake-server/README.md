@@ -1,8 +1,10 @@
 # @studio/fake-server (W0b)
 
 This is the C7 fake server for the web app e2e tests (WS6a, WS6b). It answers every route in `contracts/routes.json`
-and the SSE stream `GET /events`, using only `contracts/fixtures/server/` (`world.json` and `sse/*.json`),
-`contracts/schemas`, `contracts/routes.json` and `contracts/cards.json`. It makes no YouTube call of any kind.
+and the SSE stream `GET /events` from the public contract fixtures. Output files and candidate previews are
+generated once per process by the stub pipeline, using fixed tool results, worker replies and a fake YouTube
+state. It does not read a recording, access an account or require a separate fixture-generation step.
+Its generated files and worker scratch directories live in a fresh temporary directory, removed before serving.
 
 ```sh
 pnpm --filter @studio/fake-server start             # prints a free-port URL (override with PORT / HOST / --port)

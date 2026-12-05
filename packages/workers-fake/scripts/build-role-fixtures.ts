@@ -3,8 +3,9 @@
 // Copies every file the stubs wrote under cards/ (role files and the side files they reference: previews,
 // compositions, caption files, tool placeholders) except per-attempt bookkeeping (checks.json, tool-checks.json,
 // .done markers), and writes roles/index.json (role -> path, sha256).
-import { cpSync, existsSync, lstatSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { tmpdir } from "node:os";
 import type { Role } from "@studio/contracts";
 import { canonicalJson } from "@studio/contracts/canonical";
 import { ROLES_DIR, type RoleIndex } from "../src/harness.ts";
@@ -20,9 +21,11 @@ if (onlyMissing && existsSync(ROLES_DIR)) {
   process.exit(0);
 }
 const dataDir = FIXTURE_DATA_DIR;
-mkdirSync(dataDir);
+mkdirSync(dataDir); // exclusive: never reuse another generator's data root
+let workerRoot: string | undefined;
 try {
-  const { outputs } = await runPipeline(dataDir);
+  workerRoot = mkdtempSync(join(tmpdir(), "studio-role-workers-"));
+  const { outputs } = await runPipeline(dataDir, onlyMissing ? "default" : undefined, workerRoot);
   const roles: RoleIndex["roles"] = {};
   for (const out of Object.values(outputs)) for (const o of out!.outputs) roles[o.role as Role] = { path: o.path, sha256: o.sha256 };
   // Exclusive mkdir also protects a tree created by another process while the mock pipeline ran.
@@ -37,5 +40,6 @@ try {
   writeFileSync(join(ROLES_DIR, "index.json"), canonicalJson(index));
   console.log(`wrote ${Object.keys(roles).length} roles to ${ROLES_DIR}`);
 } finally {
+  if (workerRoot) rmSync(workerRoot, { recursive: true, force: true });
   rmSync(dataDir, { recursive: true, force: true });
 }

@@ -41,7 +41,7 @@ import type {
   YtListingFile,
 } from "@studio/contracts";
 import { bundleDigest, canonicalJson, hardBlockerId } from "@studio/contracts/canonical";
-import { FIXTURE_DATA_DIR, runPipeline } from "@studio/workers-fake/pipeline";
+import { withPublicPipeline } from "../src/ui-files.ts";
 import type { FakeYouTubeState } from "@studio/youtube/fake";
 import { SERVER_FIXTURES, openBlocker, type FakeServerWorld, type SseScript, type SseScriptStep } from "../src/world.ts";
 
@@ -56,19 +56,14 @@ const V3 = vid(2); // awaiting approval, locked by a machine_check blocker
 
 /** Builds world.json and the SSE scripts from a fresh stub pipeline run (deterministic). */
 export async function buildWorldFixtures(): Promise<{ world: FakeServerWorld; scripts: Record<string, SseScript> }> {
-  const dataDir = FIXTURE_DATA_DIR;
-  try { mkdirSync(dataDir); }
-  catch (error) { throw new Error(`Cannot exclusively create fixture root ${dataDir}; another fixture generator may be running`, { cause: error }); }
-  let world: FakeServerWorld;
-  const scripts: Record<string, SseScript> = {};
-  try {
-    const { outputs, checks } = await runPipeline(dataDir);
+  return withPublicPipeline(({ dataDir, outputs, checks }, generatedFiles) => {
+    const scripts: Record<string, SseScript> = {};
     const out = (card: CardName) => outputs[card]!;
     const roleRef = (role: Role) => {
       for (const o of Object.values(outputs)) for (const f of o!.outputs) if (f.role === role) return { ...f };
       throw new Error(`no role ${role}`);
     };
-    const roleJson = <T>(role: Role): T => JSON.parse(readFileSync(join(dataDir, roleRef(role).path), "utf8")) as T;
+    const roleJson = <T>(role: Role): T => JSON.parse(generatedFiles.get(roleRef(role).path)!.toString("utf8")) as T;
 
     const settings: Settings = {
       draft_gate_timeout_ms: 7_200_000,
@@ -322,7 +317,7 @@ export async function buildWorldFixtures(): Promise<{ world: FakeServerWorld; sc
     channelSuggestions.forEach((s, i) => (s.rank_score = Math.round((1 - i * 0.15) * 1000) / 1000));
     const folders: Folder[] = [{ id: eid("fold", 1), name: "Hooks I like", items: [{ kind: "ref_video", ref_id: alphaRefs[0]!.id }, { kind: "my_video", ref_id: "mineVid0003" }], created_at: SNAP }];
 
-    world = {
+    const world: FakeServerWorld = {
       schema: "fake-server-world/1",
       description: "Initial state of packages/fake-server (packages/fake-server/scripts/build-world.ts). V1 waits for approval with two owner-decision blockers (privacy, credential); V2 waits at the draft gate (counting); V3 waits for approval, locked by a machine_check blocker. Insight: Alpha and Beta registered, three discovery suggestions.",
       now: at(90),
@@ -415,10 +410,8 @@ export async function buildWorldFixtures(): Promise<{ world: FakeServerWorld; sc
     for (const s of Object.values(scripts)) for (const st of s.steps) if (!seen.has(st.event.type)) (seen.add(st.event.type), all.push({ ...st, delay_ms: 0 }));
     all.push(step(0, { type: "blocker.decided", ...h(V1, 95), blocker_id: blockers[0]!.view.blocker.id, scope: "privacy", target: blockers[0]!.view.blocker.target, decision: "yes", note: "The bystander agreed to appear." }));
     scripts["all-events"] = { schema: "fake-sse-script/1", description: "One event of each of the 12 C7 SSE types, no delays.", steps: all };
-  } finally {
-    rmSync(dataDir, { recursive: true, force: true });
-}
-return { world: world!, scripts };
+    return { world, scripts };
+  });
 }
 
 if (import.meta.main) {

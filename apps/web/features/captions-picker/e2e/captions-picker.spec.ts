@@ -1,17 +1,15 @@
 // AC22 screen part: >= 3 caption-style previews over the owner's video; one click sends exactly one selections
 // write and the board shows assemble re-running while captions does not run again.
 import { expect, test } from "@playwright/test";
-import { rerunSet } from "@studio/contracts";
-import { VIDEO_ID, bySlot, guardLocalOnly, open, resetFake, selections, writeRequests } from "../../evidence/e2e/support.ts";
-import candidates from "../../../../../contracts/fixtures/roles/cards/captions/captions-candidates.json" with { type: "json" };
-
-// Preview paths come from the regenerated fixture, so a new frame name does not break the test.
-const previewPath = new Map(candidates.slots.flatMap((s) => s.candidates.map((c) => [c.candidate_id, c.preview.path] as const)));
+import { rerunSet, type CandidatesFile } from "@studio/contracts";
+import { VIDEO_ID, bySlot, guardLocalOnly, open, readRoleJson, resetFake, selections, writeRequests } from "../../evidence/e2e/support.ts";
 
 test.beforeEach(resetFake);
 
 test("shows >= 3 caption-style previews rendered over the owner's video", async ({ page }) => {
   const outside = guardLocalOnly(page);
+  const candidates = await readRoleJson<CandidatesFile>("cards/captions/captions-candidates.json");
+  const previewPath = new Map(candidates.slots.flatMap((s) => s.candidates.map((c) => [c.candidate_id, c.preview.path] as const)));
   const served = new Map<string, string>();
   page.on("response", async (response) => {
     const match = /\/files\/(cards\/captions\/previews\/[^?]+)$/.exec(response.url());

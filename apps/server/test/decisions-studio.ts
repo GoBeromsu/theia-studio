@@ -10,9 +10,10 @@ import type { CardBoard, CardView, OrderCreate, Video } from "@studio/contracts"
 import { SCRIPT_ENV } from "@studio/workers-fake";
 import { buildServer } from "../src/app.ts";
 import { STUDIO_CLIENT_HEADERS } from "../src/local-guard.ts";
-import { REPO_ROOT, createRuntime, type Runtime } from "../src/runtime.ts";
+import { recordingFixture } from "./recording-fixture.ts";
+import { createRuntime, type Runtime } from "../src/runtime.ts";
 
-const RECORDING = join(REPO_ROOT, "contracts", "fixtures", "recording", "ic1-60s.mp4");
+const narratedRecording = recordingFixture("narration");
 
 export interface Studio {
   rt: Runtime;
@@ -35,6 +36,7 @@ export async function until(what: string, fn: () => Promise<boolean>, timeoutMs 
 }
 
 export async function studio(script: string): Promise<Studio> {
+  const RECORDING = narratedRecording();
   const root = mkdtempSync(join(tmpdir(), "studio-decisions-"));
   const saved = process.env[SCRIPT_ENV];
   process.env[SCRIPT_ENV] = script;

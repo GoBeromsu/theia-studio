@@ -17,7 +17,9 @@ import type { CardBoard } from "@studio/contracts";
 import { STUDIO_CLIENT_HEADERS } from "../src/local-guard.ts";
 import { REPO_ROOT } from "../src/runtime.ts";
 import type { Ic3Summary } from "../ic3/report.ts";
+import { recordingFixture } from "./recording-fixture.ts";
 
+const narratedRecording = recordingFixture("narration");
 const SERVER_DIR = join(REPO_ROOT, "apps", "server");
 const root = mkdtempSync(join(tmpdir(), "studio-ic3-resume-"));
 const WORK = join(root, "work");
@@ -39,6 +41,7 @@ interface Run {
 function ic3(args: string[]): Run {
   const env: NodeJS.ProcessEnv = { ...process.env, IC3_ARTIFACTS: ARTIFACTS };
   for (const k of ["STUDIO_RUNTIME", "STUDIO_YOUTUBE", "STUDIO_YOUTUBE_LOG", "STUDIO_YOUTUBE_STATE", "STUDIO_FAKE_WORKER_SCRIPT", "STUDIO_IC3", "IC3_RECORDING"]) delete env[k];
+  if (args.includes("--fake") && !args.includes("--resume")) env.IC3_RECORDING = narratedRecording();
   const child = spawn(process.execPath, ["ic3/run.ts", ...args], { cwd: SERVER_DIR, env, stdio: ["ignore", "pipe", "pipe"] });
   children.push(child);
   let out = "";

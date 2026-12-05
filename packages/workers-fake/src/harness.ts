@@ -75,6 +75,8 @@ export function stageInputs(roles: readonly Role[], dataDir: string): Partial<Re
 }
 
 export interface CardContextOptions {
+  /** A generator can own an isolated write root independent from its reproducible, logical data path. */
+  workerRoot?: string;
   settings?: CardContext["settings"];
   confirmation?: CardContext["confirmation"];
   card: CardName;
@@ -148,7 +150,7 @@ export async function createCardContext(opts: CardContextOptions): Promise<CardH
   const signal = opts.signal ?? new AbortController().signal;
   const logs: LogLine[] = [];
   // Outside the data dir, which is the read root (the worker adapters refuse overlapping read and write roots).
-  const cwd = join(`${dataDir}.workers`, "cards", opts.card, "work");
+  const cwd = join(opts.workerRoot ?? `${dataDir}.workers`, "cards", opts.card, "work");
   await mkdir(cwd, { recursive: true });
   const ctx: CardContext = {
     videoId: opts.videoId ?? FIXTURE_VIDEO_ID,

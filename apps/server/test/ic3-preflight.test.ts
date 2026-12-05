@@ -3,7 +3,8 @@
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+import { recordingFixture } from "./recording-fixture.ts";
 import { describe, expect, it } from "vitest";
 import type { FetchLike } from "@studio/youtube/google/client";
 import {
@@ -25,7 +26,7 @@ import {
 } from "../ic3/preflight.ts";
 import { probeRecording } from "../ic3/source.ts";
 
-const FIXTURE = fileURLToPath(new URL("../../../contracts/fixtures/recording/ic1-60s.mp4", import.meta.url));
+const recording = recordingFixture();
 const SECRET = JSON.stringify({ client_id: "cid-123", client_secret: "csecret-456", refresh_token: "rtoken-789" });
 const ITEM = { service: "youtube-agent-studio", account: "youtube-oauth" };
 
@@ -186,10 +187,11 @@ describe("token scopes: in-memory refresh, then tokeninfo; scope names only", ()
 
 describe("recording and the whole preflight", () => {
   it("prints the recording's sha256 and duration", () => {
-    const line = checkRecording({ probeRecording }, FIXTURE);
+    const file = recording(), digest = createHash("sha256").update(readFileSync(file)).digest("hex");
+    const line = checkRecording({ probeRecording }, file);
     expect(line.status).toBe("PASS");
-    expect(line.detail).toMatch(/^video file ~?\/.*ic1-60s\.mp4: sha256 [0-9a-f]{64}, 60\.0 s$/);
-    expect(checkRecording({ probeRecording }, FIXTURE, "fixture.mp4").detail).toMatch(/^video file fixture\.mp4: sha256/);
+    expect(line.detail).toBe(`video file ${displayPath(file)}: sha256 ${digest}, 60.0 s`);
+    expect(checkRecording({ probeRecording }, file, "fixture.mp4").detail).toMatch(/^video file fixture\.mp4: sha256/);
   });
 
   it("fails on a missing recording", () => {
@@ -197,7 +199,7 @@ describe("recording and the whole preflight", () => {
   });
 
   it("the --fake stubs pass and every stubbed line says so", async () => {
-    const lines = await runPreflight(stubPreflightDeps(), FIXTURE);
+    const lines = await runPreflight(stubPreflightDeps(), recording());
     expect(lines.map((l) => `${l.check} ${l.status}`)).toEqual(["bstack PASS", "keychain PASS", "scopes PASS", "scopes PASS", "tools PASS", "recording PASS"]);
     expect(lines.filter((l) => l.check !== "recording" && l.check !== "tools").every((l) => l.detail.startsWith("(stub) "))).toBe(true);
     expect(lines.find((l) => l.check === "tools")!.detail).toMatch(/^ffmpeg version .+; ffprobe version .+$/);
@@ -222,7 +224,7 @@ describe("recording and the whole preflight", () => {
   it("skips the scope check when the keychain item is missing", async () => {
     let read = 0;
     const deps: PreflightDeps = { ...stubPreflightDeps(), stub: false, keychainItemExists: async () => false, readSecret: async () => (read++, SECRET) };
-    const lines = await runPreflight(deps, FIXTURE);
+    const lines = await runPreflight(deps, recording());
     expect(lines.find((l) => l.check === "scopes")).toMatchObject({ status: "FAIL", detail: "not checked: the keychain item is missing" });
     expect(read).toBe(0);
   });

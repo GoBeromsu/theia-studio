@@ -5,7 +5,7 @@
 // memory; /__fake/* control routes reset the world, emit events and replay scripted SSE sequences.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import { join } from "node:path";
@@ -33,6 +33,8 @@ import type {
 } from "@studio/contracts";
 import { PLACEHOLDER_MARKER, validatorFor, validatorForRef } from "@studio/workers-fake";
 import { REPO_ROOT, loadScript, loadWorld, openBlocker, scriptNames, type FakeServerWorld, type ScriptEvent, type SseScriptStep } from "./world.ts";
+
+import { publicUiFiles } from "./ui-files.ts";
 
 type Route = RouteSpec;
 
@@ -114,6 +116,7 @@ export function placeholderPng(raw: Buffer): Buffer {
 
 export async function startFakeServer(opts: FakeServerOptions = {}): Promise<FakeServer> {
   const initialWorld = opts.world ?? loadWorld();
+  const files = await publicUiFiles();
   let w: FakeServerWorld = structuredClone(initialWorld);
   let clock = Date.parse(w.now);
   let counter = 0;
@@ -655,17 +658,15 @@ export async function startFakeServer(opts: FakeServerOptions = {}): Promise<Fak
         const known = [bundle?.final_video.path, ...(bundle?.thumbnails.map((t) => t.path) ?? []), ...w.boards[params.id!]!.cards.flatMap((c) => c.outputs.map((o) => o.path)), ...w.candidates.filter((c) => c.video_id === params.id).map((c) => c.preview_path)];
         if (!known.includes(file)) throw notFound(`file ${file}`);
         const image = /\.(png|jpe?g|webp|svg)$/.test(file);
-        const roleFile = join(REPO_ROOT, "contracts/fixtures/roles", file);
-        const hasRoleFile = existsSync(roleFile) && statSync(roleFile).isFile();
-        const fixture = hasRoleFile ? roleFile : join(REPO_ROOT, "packages/fake-server/fixtures", image ? "thumbnail.png" : "video.mp4");
+        const generated = files.get(file);
         const types: Record<string, string> = { json: "application/json", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml", mp4: "video/mp4", wav: "audio/wav", srt: "application/x-subrip", vtt: "text/vtt", txt: "text/plain" };
         // Role fixtures made with STUDIO_TOOLS=fixture hold a JSON placeholder under the media name; an image is
         // served as a small PNG coloured by the placeholder, so each one decodes and differs from the others.
-        const raw = readFileSync(fixture);
-        const placeholder = hasRoleFile && image && isPlaceholder(raw);
+        const raw = generated ?? readFileSync(join(REPO_ROOT, "packages/fake-server/fixtures", image ? "thumbnail.png" : "video.mp4"));
+        const placeholder = generated !== undefined && image && isPlaceholder(raw);
         const body = placeholder ? placeholderPng(raw) : raw;
         const size = body.length;
-        const headers = { "content-type": placeholder ? "image/png" : hasRoleFile ? (types[file.split(".").pop()!] ?? "application/octet-stream") : image ? "image/png" : "video/mp4", "accept-ranges": "bytes" };
+        const headers = { "content-type": placeholder ? "image/png" : generated !== undefined ? (types[file.split(".").pop()!] ?? "application/octet-stream") : image ? "image/png" : "video/mp4", "accept-ranges": "bytes" };
         if (req.headers.range) {
           const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
           const start = range?.[1] ? Number(range[1]) : Math.max(0, size - Number(range?.[2]));

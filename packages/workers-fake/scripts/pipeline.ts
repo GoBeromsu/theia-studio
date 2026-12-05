@@ -29,10 +29,10 @@ export async function loadRunner(card: CardName): Promise<CardRunner> {
   return mod.default;
 }
 
-export async function runPipeline(dataDir: string): Promise<PipelineResult> {
+export async function runPipeline(dataDir: string, script?: string, workerRoot?: string): Promise<PipelineResult> {
   const youtube = new FakeYouTube({ logFile: join(dataDir, "youtube-requests.jsonl"), state: join(fixturesDir, "youtube", "state.json") });
   const publishing = fakePublishingPort(youtube);
-  const adapter = new FakeWorkerAdapter();
+  const adapter = new FakeWorkerAdapter({ script });
   const tools = fixtureMediaTools();
   const produced: Partial<Record<Role, RoleInput>> = { "source.recording": sourceRecordingInput(dataDir) };
   const outputs: PipelineResult["outputs"] = {};
@@ -42,7 +42,7 @@ export async function runPipeline(dataDir: string): Promise<PipelineResult> {
     const inputs = Object.fromEntries(spec.inputs.roles.map((r) => [r, produced[r]])) as Partial<Record<Role, RoleInput>>;
     for (const r of spec.inputs.roles) if (!inputs[r]) throw new Error(`${card}: input ${r} was not produced`);
     if (card === "publish") publishing.approve(true);
-    const { ctx } = await createCardContext({ card, dataDir, inputs, adapter, tools, ...(PUBLISHING_CARDS.includes(card) ? { publishing } : {}) });
+    const { ctx } = await createCardContext({ card, dataDir, inputs, adapter, tools, ...(workerRoot ? { workerRoot } : {}), ...(PUBLISHING_CARDS.includes(card) ? { publishing } : {}) });
     const runner = await loadRunner(card);
     const out = await runner.run(ctx);
     const rows = await runner.machineChecks(ctx, out);

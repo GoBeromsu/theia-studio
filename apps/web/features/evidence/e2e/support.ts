@@ -1,7 +1,5 @@
 // Helpers for the WS6b screen e2e specs: fake-server control, the write-request log, the role-file media route
 // and a guard that the app reaches nothing but the local web and fake servers.
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import type { CardBoard, CardName, SelectionList, VideoId } from "@studio/contracts";
 import { FAKE_API_PORT } from "../../../e2e/ports.ts";
@@ -9,7 +7,6 @@ import { FAKE_API_PORT } from "../../../e2e/ports.ts";
 export const FAKE = `http://127.0.0.1:${process.env.STUDIO_FEATURE_FAKE_PORT ?? FAKE_API_PORT}`;
 /** World video V0: every production card done, captions/motion candidates, cut edit targets rm_1..9 and seg_1..8. */
 export const VIDEO_ID = "vid_01JW0B00000000000000000000" as VideoId;
-const ROLES_DIR = join(import.meta.dirname, "../../../../../contracts/fixtures/roles");
 
 export async function resetFake(): Promise<void> {
   const res = await fetch(`${FAKE}/__fake/reset`, { method: "POST" });
@@ -42,7 +39,7 @@ export async function cardId(card: CardName, videoId: string = VIDEO_ID): Promis
 }
 
 export async function readRoleJson<T>(rel: string): Promise<T> {
-  return JSON.parse(await readFile(join(ROLES_DIR, rel), "utf8")) as T;
+  return fakeGet<T>(`/videos/${VIDEO_ID}/files/${rel}`);
 }
 
 /** Fails the test if the page requests anything outside the local web server (no YouTube, no Google, no CDN). */

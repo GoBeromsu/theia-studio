@@ -237,6 +237,16 @@ describe("composite encode settings", () => {
     expect(compositeArgs({ screen: "s", camera: "c", screenWidth: 1921, fps: 30, voiceInput: 0, voiceIndex: 1, cameraOffsetMs: 0, out: "o" })[9]).toContain("[0:v]scale=1920:-2");
   });
 
+  it.each([
+    [1, 700, true], [1, 0, false], [1, -700, false],
+    [0, 700, false], [0, 0, false], [0, -700, false],
+  ] as const)("keeps the existing AAC options except for a late camera voice (input %i, offset %i ms)", (voiceInput, cameraOffsetMs, useFast) => {
+    const args = compositeArgs({ screen: "s", camera: "c", screenWidth: 320, fps: 25, voiceInput, voiceIndex: 1, cameraOffsetMs, out: "o" });
+    const prefix = ["-c:a", "aac"];
+    const suffix = ["-b:a", "192k", "-ar", "48000"];
+    expect(args.slice(args.indexOf("-c:a"), args.indexOf("-shortest"))).toEqual(useFast ? [...prefix, "-aac_coder", "fast", ...suffix] : [...prefix, ...suffix]);
+  });
+
   it("delays a later camera with -itsoffset and trims an earlier one with -ss", () => {
     const later = compositeArgs({ screen: "s", camera: "c", screenWidth: 640, fps: 30, voiceInput: 1, voiceIndex: 1, cameraOffsetMs: 700, out: "o" });
     expect(later.slice(6, 10)).toEqual(["-itsoffset", "0.700", "-i", "c"]);
