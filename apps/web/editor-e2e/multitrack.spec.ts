@@ -25,6 +25,14 @@ function makeClips(dir: string) {
   };
   return [make('mt-red.mp4', RED, 300, 8), make('mt-green.mp4', GREEN, 1000, 3), make('mt-blue.mp4', BLUE, 2000, 3)];
 }
+/** Asset creation finishes before the browser autosaves the imported clips. Wait for both sides of
+ * that edit before the test writes its own setup revision, so neither writer leaves a dirty draft. */
+async function savedImports(page: Page, request: APIRequestContext, id: (name: string) => string) {
+  const imported = ['red', 'green', 'blue'].map(id);
+  await persisted(request, 'coastline', p => imported.every(asset => p.clips.some(c => c.assetId === asset)));
+  await expect(page.getByTestId('save-indicator')).toContainText('저장됨');
+  return saved(request);
+}
 /** The colour at the centre of the program monitor, from a real screenshot (what the user sees). */
 async function monitorPixel(page: Page, dir: string): Promise<RGB> {
   const out = page.locator('.ed-mon-output'), png = join(dir, `mon-${Date.now()}.png`);
@@ -79,9 +87,9 @@ test('multi-track: three clips staggered on V1/V2/V3, monitor shows the upper tr
     .then(async () => ((await (await request.get('/api/editor/assets')).json()) as { assets: EditorAsset[] }).assets);
   const id = (n: string) => assets.find(a => a.name === `mt-${n}.mp4`)!.id;
   // V1 = the red clip only (the main storyline); the import appended them to V1, so start from a clean V1.
-  const file = await saved(request);
+  const file = await savedImports(page, request, id);
   const base: EditorProject = { ...file.project, clips: [{ id: 'red', assetId: id('red'), inMs: 0, outMs: 8000 }], captions: [], graphics: undefined, markers: undefined, music: undefined, overlays: undefined };
-  const put = await request.put(`/api/editor/projects/${file.id}`, { headers, data: { revision: (await saved(request)).revision, project: JSON.parse(JSON.stringify(base)) } });
+  const put = await request.put(`/api/editor/projects/${file.id}`, { headers, data: { revision: file.revision, project: JSON.parse(JSON.stringify(base)) } });
   expect(put.ok(), await put.text()).toBe(true);
   await page.reload(); await expect(page.locator('[data-clip-id="red"]')).toBeVisible();
   for (const t of ['V4', 'V3', 'V2', 'V1', 'A1', 'A2', 'A3']) await expect(page.getByTestId(`tl-track-head-${t}`)).toBeVisible();
@@ -164,10 +172,10 @@ test('playback with three stacked 1080p tracks: dropped frames per picture', asy
   await page.getByTestId('media-files').setInputFiles(files);
   await expect.poll(async () => ((await (await request.get('/api/editor/assets')).json()) as { assets: EditorAsset[] }).assets.filter(a => a.name.startsWith('mt-')).length).toBe(3);
   const assets = ((await (await request.get('/api/editor/assets')).json()) as { assets: EditorAsset[] }).assets, id = (n: string) => assets.find(a => a.name === `mt-${n}.mp4`)!.id;
-  const file = await saved(request);
+  const file = await savedImports(page, request, id);
   const project: EditorProject = { ...file.project, clips: [{ id: 'red', assetId: id('red'), inMs: 0, outMs: 8000 }], captions: [], graphics: undefined, markers: undefined, music: undefined,
     overlays: [{ id: 'g', assetId: id('green'), lane: 2, startMs: 0, inMs: 0, outMs: 3000, x: .5, y: .5, scale: 1, fit: 'contain' }, { id: 'b', assetId: id('blue'), lane: 3, startMs: 0, inMs: 0, outMs: 3000, x: .5, y: .5, scale: .5 }, { id: 'g4', assetId: id('green'), lane: 4, startMs: 0, inMs: 0, outMs: 3000, x: .8, y: .8, scale: .3 }] };
-  const put = await request.put(`/api/editor/projects/${file.id}`, { headers, data: { revision: (await saved(request)).revision, project: JSON.parse(JSON.stringify(project)) as ProjectFile['project'] } });
+  const put = await request.put(`/api/editor/projects/${file.id}`, { headers, data: { revision: file.revision, project: JSON.parse(JSON.stringify(project)) as ProjectFile['project'] } });
   expect(put.ok(), await put.text()).toBe(true);
   await page.reload(); await expect(page.locator('[data-clip-id="red"]')).toBeVisible();
   await settle(page, 0);
@@ -193,8 +201,8 @@ test('media bin, default tracks: ⌘-click two library items and drag them onto 
   await page.getByTestId('media-files').setInputFiles(makeClips(studio.temp));
   await expect.poll(async () => ((await (await request.get('/api/editor/assets')).json()) as { assets: EditorAsset[] }).assets.filter(a => a.name.startsWith('mt-')).length).toBe(3);
   const assets = ((await (await request.get('/api/editor/assets')).json()) as { assets: EditorAsset[] }).assets, id = (n: string) => assets.find(a => a.name === `mt-${n}.mp4`)!.id;
-  const file = await saved(request);
-  const put = await request.put(`/api/editor/projects/${file.id}`, { headers, data: { revision: (await saved(request)).revision, project: JSON.parse(JSON.stringify({ ...file.project, clips: [{ id: 'red', assetId: id('red'), inMs: 0, outMs: 8000 }], captions: [], graphics: undefined, markers: undefined })) } });
+  const file = await savedImports(page, request, id);
+  const put = await request.put(`/api/editor/projects/${file.id}`, { headers, data: { revision: file.revision, project: JSON.parse(JSON.stringify({ ...file.project, clips: [{ id: 'red', assetId: id('red'), inMs: 0, outMs: 8000 }], captions: [], graphics: undefined, markers: undefined })) } });
   expect(put.ok(), await put.text()).toBe(true);
   await page.reload(); await expect(page.locator('[data-clip-id="red"]')).toBeVisible();
   const item = (n: string) => page.locator(`[data-testid="media-item"][data-asset-id="${id(n)}"]`);
