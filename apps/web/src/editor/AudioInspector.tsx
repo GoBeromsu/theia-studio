@@ -1,7 +1,7 @@
 import { MasterGeqBank } from './MasterGeqBank.tsx';
 import { tr } from './theiaLocale.ts';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Save, VolumeX } from 'lucide-react';
+import { ChevronRight, Save, VolumeX } from 'lucide-react';
 import type { EditorClip, EditorProject } from '../../../../contracts/editor.ts';
 import {
   AUDIO_FX_PRESETS, AUDIO_MAX_DB, AUDIO_MAX_FADE_MS, AUDIO_MIN_DB, AUDIO_STEP_DB, CLEAN_FX, COMP_DEFAULT, COMP_RANGE, FX_RANGE, LOUDNESS_TARGETS, MASTER_RANGE,
@@ -127,17 +127,35 @@ export function AudioInspector({ clip, hasAudio, onChange, disabled = false }: {
   </section>;
 }
 
-interface StageProps { name: string; id: string; on: boolean; disabled: boolean; exportOnly?: boolean; onToggle: (on: boolean) => void; children: ReactNode }
-function Stage({ name, id, on, disabled, exportOnly, onToggle, children }: StageProps) {
-  return <div className="ed-strip-stage" data-on={on} data-testid={`stage-${id}`}>
+/** Disclosure for controls most edits never need. It opens by itself while one of them is `active` (set away from its
+ * default); the owner's own click wins after that. The body stays mounted (hidden), so values and tests keep their nodes. */
+export function More({ label, tip, testId, active, children }: { label: string; tip: string; testId: string; active: boolean; children: ReactNode }) {
+  const [picked, setPicked] = useState<boolean | null>(null), body = useId(), open = picked ?? active;
+  return <>
+    <Teach name={label} tip={tip} side="right">
+      <Button variant="ghost" size="sm" className="-ml-1 justify-start gap-1 self-start px-1 font-normal text-fg-2" aria-expanded={open} aria-controls={body} data-testid={testId} data-active={active || undefined} onClick={() => setPicked(!open)}>
+        <ChevronRight className={open ? 'rotate-90 transition-transform' : 'transition-transform'}/>{label}{active && !open ? <span className="size-1 rounded-full bg-fg-2" aria-hidden="true"/> : null}
+      </Button>
+    </Teach>
+    <div id={body} hidden={!open} className={open ? 'flex min-w-0 flex-col gap-1' : undefined}>{children}</div>
+  </>;
+}
+
+interface StageProps { name: string; id: string; on: boolean; disabled: boolean; exportOnly?: boolean; /** Rarely needed stage: its controls fold away while it is off. */ advanced?: boolean; onToggle: (on: boolean) => void; children: ReactNode }
+function Stage({ name, id, on, disabled, exportOnly, advanced, onToggle, children }: StageProps) {
+  const [picked, setPicked] = useState<boolean | null>(null), body = useId(), open = !advanced || (picked ?? on);
+  return <div className="ed-strip-stage" data-on={on} data-testid={`stage-${id}`} data-open={open}>
     <div className="ed-strip-head">
       <Teach name={tr(`${name} 켜기`, `${name} on`)} tip={tr(`${name} 단계만 끄고 켜서 이 단계가 만든 차이를 듣습니다.`, `Toggle ${name} alone to hear what it changes.`)} side="right">
-        <span className="inline-flex"><Switch aria-label={tr(`${name} 켜기`, `${name} on`)} data-testid={`fx-${id}-on`} checked={on} disabled={disabled} onCheckedChange={onToggle}/></span>
+        <span className="inline-flex"><Switch aria-label={tr(`${name} 켜기`, `${name} on`)} data-testid={`fx-${id}-on`} checked={on} disabled={disabled} onCheckedChange={(v) => { if (v) setPicked(null); onToggle(v); }}/></span>
       </Teach>
       <span>{name}</span>
       {exportOnly ? <Teach tip={tr('이 단계는 미리보기에서 들리지 않고 내보낸 파일에만 적용됩니다.', 'Not heard in preview; applied only to the export.')} side="right"><span className="ed-strip-note">{tr('내보내기', 'Export')}</span></Teach> : null}
+      {advanced ? <Teach name={tr(`${name} 세부`, `${name} details`)} tip={tr('이 단계의 세부 값을 펼치거나 접습니다.', 'Shows or hides this stage\'s controls.')} side="right">
+        <Button variant="ghost" size="icon" className="ml-auto" aria-label={tr(`${name} 세부`, `${name} details`)} aria-expanded={open} aria-controls={body} data-testid={`stage-${id}-more`} onClick={() => setPicked(!open)}><ChevronRight className={open ? 'rotate-90 transition-transform' : 'transition-transform'}/></Button>
+      </Teach> : null}
     </div>
-    {children}
+    {advanced ? <div id={body} hidden={!open} className={open ? 'flex min-w-0 flex-col gap-1' : undefined}>{children}</div> : children}
   </div>;
 }
 
@@ -211,16 +229,16 @@ export function AudioStrip({ clip, hasAudio, run, preview, tap, presets, disable
     {legacy ? <Teach name={tr('채널 스트립으로', 'To channel strip')} tip={tr('예전 음성 다듬기 설정을 같은 값의 채널 스트립으로 옮겨 직접 조절합니다.', 'Moves legacy voice cleanup into an editable channel strip.')} side="right">
       <Button data-testid="fx-from-clean" disabled={off} onClick={() => run([fxCommand(clip.id, { ...CLEAN_FX[legacy], ...fx }), { op: 'set_audio', clip_id: clip.id, clean: 'off' }])}>{tr('채널 스트립으로', 'To channel strip')}</Button>
     </Teach> : null}
-    <Stage name={tr('게이트', 'Gate')} id="gate" on={fx.gateDb !== undefined} disabled={off} exportOnly onToggle={toggle('gateDb', 'gate_db')}>
+    <Stage name={tr('게이트', 'Gate')} id="gate" on={fx.gateDb !== undefined} disabled={off} exportOnly advanced onToggle={toggle('gateDb', 'gate_db')}>
       {num('gateDb', 'gate_db', tr('임계값', 'Threshold'), tr('이 레벨보다 작은 소리를 줄여 말 사이의 숨소리와 배경 잡음을 가립니다.', 'Lowers sound below this level to hide breaths and noise.'), { step: 1, reset: DEFAULT_ON.gateDb, unit: 'dB', shown: memory.current.gateDb ?? DEFAULT_ON.gateDb })}
     </Stage>
     <Stage name={tr('하이패스', 'High-pass')} id="hpf" on={fx.hpfHz !== undefined} disabled={off} onToggle={toggle('hpfHz', 'hpf_hz')}>
       {num('hpfHz', 'hpf_hz', tr('컷오프', 'Cutoff'), tr('이 주파수 아래를 잘라 바람과 차량의 웅웅거림을 걷어 내고 목소리를 맑게 합니다.', 'Cuts below this frequency to remove wind and rumble.'), { step: 1, reset: DEFAULT_ON.hpfHz, unit: 'Hz', log: true, shown: memory.current.hpfHz ?? DEFAULT_ON.hpfHz })}
     </Stage>
-    <Stage name={tr('노이즈 제거', 'Noise reduction')} id="denoise" on={!!fx.denoise} disabled={off} exportOnly onToggle={toggle('denoise', 'denoise')}>
+    <Stage name={tr('노이즈 제거', 'Noise reduction')} id="denoise" on={!!fx.denoise} disabled={off} exportOnly advanced onToggle={toggle('denoise', 'denoise')}>
       {num('denoise', 'denoise', tr('강도', 'Amount'), tr('일정하게 깔린 배경 잡음을 줄이며 과하면 물속 같은 소리가 나니 조금만 씁니다.', 'Reduces steady background noise; too much sounds watery.'), { step: 0.05, reset: 0 })}
     </Stage>
-    <Stage name={tr('디에서', 'De-esser')} id="deess" on={!!fx.deEss} disabled={off} onToggle={toggle('deEss', 'de_ess')}>
+    <Stage name={tr('디에서', 'De-esser')} id="deess" on={!!fx.deEss} disabled={off} advanced onToggle={toggle('deEss', 'de_ess')}>
       {num('deEss', 'de_ess', tr('강도', 'Amount'), tr('쉭쉭거리는 치찰음을 눌러 날카로운 ㅅ·ㅊ 소리가 귀에 거슬릴 때 씁니다.', 'Tames harsh sibilance on S and SH sounds.'), { step: 0.05, reset: 0 })}
     </Stage>
     <Stage name="EQ" id="eq" on={eqOn} disabled={off || (!eqOn && !eqMem)} onToggle={(on) => {
@@ -240,9 +258,12 @@ export function AudioStrip({ clip, hasAudio, run, preview, tap, presets, disable
     }}>
       {compParam('thresholdDb', 'comp_threshold_db', tr('임계값', 'Threshold'), tr('이 레벨을 넘는 소리부터 누르며 리덕션이 3~6 dB가 되도록 맞춥니다.', 'Compresses above this level; aim for 3–6 dB reduction.'), { step: 0.5, unit: 'dB' })}
       {compParam('ratio', 'comp_ratio', tr('비율', 'Ratio'), tr('임계값을 넘은 소리를 얼마나 세게 누를지 정하며 대사는 3:1에서 시작합니다.', 'How hard to compress; start at 3:1 for speech.'), { step: 0.1, unit: ':1' })}
-      {compParam('attackMs', 'comp_attack_ms', tr('어택', 'Attack'), tr('누르기 시작하는 속도이며 빠르면 답답해지고 느리면 말의 첫소리가 살아납니다.', 'How fast it clamps; slower keeps the start of words.'), { step: 0.1, unit: 'ms', log: true })}
-      {compParam('releaseMs', 'comp_release_ms', tr('릴리즈', 'Release'), tr('누르던 것을 푸는 속도이며 음량이 숨 쉬듯 출렁이면 더 길게 둡니다.', 'How fast it lets go; lengthen it if the level pumps.'), { step: 1, unit: 'ms', log: true })}
-      {compParam('makeupDb', 'comp_makeup_db', tr('메이크업', 'Make-up'), tr('눌러서 작아진 음량을 다시 올려 끄고 켠 소리가 같은 크기가 되게 맞춥니다.', 'Restores level lost to compression so A/B matches.'), { step: 0.5, unit: 'dB' })}
+      <More label={tr('타이밍 · 메이크업', 'Timing · make-up')} tip={tr('어택과 릴리즈, 메이크업처럼 가끔 만지는 값을 펼칩니다.', 'Shows attack, release and make-up.')} testId="fx-comp-more"
+        active={!!fx.comp && (fx.comp.attackMs !== COMP_DEFAULT.attackMs || fx.comp.releaseMs !== COMP_DEFAULT.releaseMs || fx.comp.makeupDb !== COMP_DEFAULT.makeupDb)}>
+        {compParam('attackMs', 'comp_attack_ms', tr('어택', 'Attack'), tr('누르기 시작하는 속도이며 빠르면 답답해지고 느리면 말의 첫소리가 살아납니다.', 'How fast it clamps; slower keeps the start of words.'), { step: 0.1, unit: 'ms', log: true })}
+        {compParam('releaseMs', 'comp_release_ms', tr('릴리즈', 'Release'), tr('누르던 것을 푸는 속도이며 음량이 숨 쉬듯 출렁이면 더 길게 둡니다.', 'How fast it lets go; lengthen it if the level pumps.'), { step: 1, unit: 'ms', log: true })}
+        {compParam('makeupDb', 'comp_makeup_db', tr('메이크업', 'Make-up'), tr('눌러서 작아진 음량을 다시 올려 끄고 켠 소리가 같은 크기가 되게 맞춥니다.', 'Restores level lost to compression so A/B matches.'), { step: 0.5, unit: 'dB' })}
+      </More>
       <ReductionMeter tap={tap}/>
     </Stage>
 

@@ -1,6 +1,6 @@
 import { memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type PointerEvent as PE, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, BookOpen, Captions, Magnet, MousePointer2, MoveHorizontal, Pencil, Plus, Redo2, Repeat1, Scissors, SquareSplitHorizontal, Trash2, Undo2, Volume2, VolumeX, X, ZoomIn, ZoomOut, ListX, Blend, Bookmark, Languages, Layers, MessageSquare, MousePointerClick, PanelBottom, Quote, Type, Zap, ArrowUpDown, AudioLines, Film, Music, Shapes, Eye, EyeOff, Lock, LockOpen, Copy, PictureInPicture2, Maximize } from 'lucide-react';
+import { ArrowDown, BookOpen, Captions, Magnet, MousePointer2, MoveHorizontal, Pencil, Plus, Redo2, Repeat1, Scissors, SquareSplitHorizontal, Trash2, Undo2, Volume2, VolumeX, X, ZoomIn, ZoomOut, ListX, Blend, Bookmark, Languages, Layers, MessageSquare, MousePointerClick, PanelBottom, Quote, Type, Zap, ArrowUpDown, AudioLines, Film, Music, Shapes, Eye, EyeOff, Lock, LockOpen, Copy, PictureInPicture2, Maximize, Rows3 } from 'lucide-react';
 import { frameShownAt } from '../../../../contracts/editor-motion.ts';
 import { CAPTION_LANGS, sequenceCaptions, sequenceMarkers, sequenceMusic, sequenceOverlays, trackState, type CaptionLang, type EditorAsset, type EditorClip, type EditorMusicClip, type EditorOverlay, type EditorProject, type TrackId } from '../../../../contracts/editor.ts';
 import type { EditorGraphicKind } from '../../../../contracts/editor-motion.ts';
@@ -53,6 +53,8 @@ export type TimelineProps = {
   showAgentsAtWork?: boolean;
   /** Known silence per clip (sequence ms): with it the preview ducks music, without it ducking is export-only. */
   silence?: SilenceData;
+  /** Show every track, empty ones too. Undefined = the owner's own choice (the header toggle, kept in localStorage). */
+  allTracks?: boolean;
   /** Quiet marker bands (sequence ms), e.g. recommended shorts segments; `active` draws one a little stronger. */
   bands?: readonly TimelineBand[];
 };
@@ -75,6 +77,12 @@ type MusicGesture = { pid: number; kind: 'music' | 'overlay'; mode: 'move' | 'in
 /** Upper video tracks top to bottom, and the free audio tracks. */
 const UPPER = [4, 3, 2] as const, AUDIO_LANES = [2, 3] as const;
 const musicLane = (m: { lane?: number }) => (m.lane === 3 ? 3 : 2);
+/** 'on' = the owner asked to see every track, empty ones too. Absent = only tracks in use (plus V1 and A1). */
+export const ALL_TRACKS_KEY = 'theia:timeline:all-tracks';
+const readAllTracks = () => { try { return localStorage.getItem(ALL_TRACKS_KEY) === 'on'; } catch { return false; } };
+/** Which optional tracks are drawn. A track is never hidden while it holds a clip or a switch (hidden, lock, M, S) is on:
+ * what changes the picture or the sound stays in sight. Empty tracks come with `all` (the toggle) or `drag` (media is being dragged in). */
+export function trackShown(o: { used: boolean; touched: boolean; all: boolean; drag: boolean }) { return o.used || o.touched || o.all || o.drag; }
 /** Track header switches: eye and lock for video tracks, M, S and lock for audio tracks. Every switch is one set_track. */
 function TrackSwitches({ track, project, run, level }: { track: TrackId; project: EditorProject; run?: (c: EditorCommand[]) => void; level?: string }) {
   const s = trackState(project, track), video = track[0] === 'V', off = !run;
@@ -85,7 +93,7 @@ function TrackSwitches({ track, project, run, level }: { track: TrackId; project
     {!video && btn('muted', s.muted ? tr('음소거 해제', 'Unmute') : tr('음소거 (미리보기·내보내기)', 'Mute (preview and export)'), 'M')}
     {!video && btn('solo', s.solo ? tr('솔로 해제', 'Unsolo') : tr('솔로 · 미리보기 전용, 내보내기에는 적용되지 않음', 'Solo · preview only, not applied to the export'), 'S')}
     {btn('locked', s.locked ? tr('잠금 해제', 'Unlock') : tr('잠그기 (편집·놓기 막음)', 'Lock (no edits or drops)'), s.locked ? <Lock aria-hidden="true"/> : <LockOpen aria-hidden="true"/>)}
-    {level !== undefined && <small className="ed-tl-level" data-testid={`tl-track-level-${track}`} title={tr('재생 헤드 아래 클립의 음량', 'Level of the clip under the playhead')}>{level}</small>}
+    {level !== undefined && <small className="ed-tl-level" data-testid={`tl-track-level-${track}`} title={tr('재생 헤드 아래 클립의 음량', 'Level of the clip under the playhead')}>{level === '—' ? '' : level}</small>}
   </span>;
 }
 type GraphicGesture = { pid: number; id: string; mode: 'move' | 'in' | 'out'; x: number; moved: boolean; touch: boolean; start: number; end: number; lo: number; hi: number; el: HTMLElement; dStart: number; dEnd: number };
@@ -178,10 +186,10 @@ function RunStrip({ spans, start, end, width }: { spans: readonly Span[]; start:
 const KIND_ICON: Record<EditorGraphicKind, typeof Type> = { title: Type, 'lower-third': PanelBottom, callout: MessageSquare, hook: Zap, quote: Quote, chapter: Bookmark, cta: MousePointerClick, term: BookOpen };
 const LANG_NAMES: Record<CaptionLang, string> = { en: 'English', ko: '한국어', ja: '日本語', zh: '中文', es: 'Español', de: 'Deutsch', fr: 'Français', vi: 'Tiếng Việt', id: 'Indonesia', pt: 'Português' };
 /** G1 "+": the template gallery in a popover; inserting closes it. */
-function GraphicAdd({ aspect, room, onInsert }: { aspect: EditorProject['aspect']; room: number; onInsert: (g: GraphicInsert) => void }) {
+function GraphicAdd({ aspect, room, onInsert, icon }: { aspect: EditorProject['aspect']; room: number; onInsert: (g: GraphicInsert) => void; icon?: ReactNode }) {
   const [open, setOpen] = useState(false);
   return <Popover open={open} onOpenChange={setOpen}>
-    <Tip label={tr('그래픽 추가', 'Add graphic')} disabled={open}><span data-ui="tip-anchor" className="inline-flex"><PopoverTrigger asChild><Button variant="ghost" size="icon" aria-label={tr('그래픽 추가', 'Add graphic')} data-testid="tl-graphic-add" disabled={room < 500}><Plus/></Button></PopoverTrigger></span></Tip>
+    <Tip label={tr('그래픽 추가', 'Add graphic')} disabled={open}><span data-ui="tip-anchor" className="inline-flex"><PopoverTrigger asChild><Button variant="ghost" size="icon" aria-label={tr('그래픽 추가', 'Add graphic')} data-testid="tl-graphic-add" disabled={room < 500}>{icon ?? <Plus/>}</Button></PopoverTrigger></span></Tip>
     <PopoverContent side="top" align="start" className="w-auto max-w-[calc(100vw-16px)] overflow-auto p-2.5" onPointerDown={stop} data-testid="tl-graphic-popover"><GraphicGallery aspect={aspect} maxMs={room} onInsert={g => { setOpen(false); onInsert(g); }}/></PopoverContent>
   </Popover>;
 }
@@ -326,11 +334,19 @@ export function Timeline(p: TimelineProps) {
     const packed = packRows(clusterChips(items, dScale), (CHIP_W + 2) / dScale);
     return { items, drawn: packed.items, rows: packed.rows };
   }, [lane, chipMs, dScale]);
-  // Every track has a header; an empty one is a thin row that grows when a clip lands on it.
+  // Progressive disclosure: V1 and A1 are always there; V2..V4 and A2/A3 appear once they are in use, while media is dragged in, or with the header toggle.
   const overlayDrop = assetDrag === 'video' && canCommand && total > 0, musicDrop = !!assetDrag && canCommand && total > 0;
   const laneUsed = (n: number) => overlays.some(o => o.lane === n) || musicDraft !== null && musicGesture.current?.kind === 'overlay' && musicGesture.current.lane === n;
   const musicUsed = (n: number) => music.some(m => musicLane(m) === n) || musicDraft !== null && musicGesture.current?.kind === 'music' && musicGesture.current.lane === n;
   const usedUpper = UPPER.filter(laneUsed).length, usedAudio = AUDIO_LANES.filter(musicUsed).length;
+  const [allLocal, setAllLocal] = useState(readAllTracks), allTracks = p.allTracks ?? allLocal;
+  const toggleAllTracks = () => { const next = !allLocal; setAllLocal(next); try { if (next) localStorage.setItem(ALL_TRACKS_KEY, 'on'); else localStorage.removeItem(ALL_TRACKS_KEY); } catch { /* this tab only */ } };
+  // Tracks open one tick after the drag starts, never inside dragstart: a layout change there can cancel the drag.
+  const dragging = (!!assetDrag || dragIn) && canCommand && total > 0, [dragOpen, setDragOpen] = useState(false);
+  useEffect(() => { if (!dragging) { setDragOpen(false); return; } const t = setTimeout(() => setDragOpen(true), 0); return () => clearTimeout(t); }, [dragging]);
+  const touched = (t: TrackId) => Object.values(trackState(project, t)).some(v => v === true);
+  const shownUpper = UPPER.filter(n => trackShown({ used: laneUsed(n), touched: touched(`V${n}` as TrackId), all: allTracks, drag: dragOpen && assetDrag !== 'audio' }));
+  const shownAudio = AUDIO_LANES.filter(n => trackShown({ used: musicUsed(n), touched: touched(`A${n}` as TrackId), all: allTracks, drag: dragOpen }));
   const sw = (t: TrackId) => trackState(project, t), runTrack = canCommand && p.onCommands ? (c: EditorCommand[]) => { p.onCommands?.(c); } : undefined;
   /** Gain of the clip under the playhead on a track, for the header's level readout. */
   const levelOf = (t: 'A1' | 'A2' | 'A3') => {
@@ -341,7 +357,7 @@ export function Timeline(p: TimelineProps) {
   };
   const langs = CAPTION_LANGS.filter(l => l === project.captionLang || Object.keys(project.translations?.[l] ?? {}).length > 0);
   const setLang = (lang: CaptionLang | 'original') => { if (p.onCommands) p.onCommands([{ op: 'set_caption_lang', lang }]); else studio.setCaptionLang(lang === 'original' ? null : lang); };
-  const canAddGraphic = canCommand && editable && total > 0, graphicRows = Math.max(graphics.rows, canAddGraphic ? 1 : 0), graphicRoom = active ? Math.max(0, active.end - now) : 0;
+  const canAddGraphic = canCommand && editable && total > 0, graphicRows = Math.max(graphics.rows, allTracks && canAddGraphic ? 1 : 0), showCaptions = captions.length > 0 || langs.length > 0 || allTracks, graphicRoom = active ? Math.max(0, active.end - now) : 0;
   const frame=frameShownAt(now), currentGraphics=graphics.items.filter(g=>g.startFrame<=frame && frame<g.endFrame);
   const gutterGraphic=currentGraphics.find(g=>g.id===lastGraphic) ?? currentGraphics[0] ?? graphics.items.find(g=>g.id===lastGraphic) ?? graphics.items[0];
   // Recent graphic: a click or a fresh insert selects it, scrolls it into view and flashes it here and on the monitor.
@@ -407,22 +423,28 @@ export function Timeline(p: TimelineProps) {
     startTransition(() => { setZoom(liveZoom.current); sync.current(); });
   }
   const flush = useRef(flushZoom); flush.current = flushZoom;
+  /** The browser keeps scrollLeft on whole pixels. A zoom gesture reads the offset back on every step, and each step multiplies the
+   * rounding of the one before: six wheel steps moved the anchor by 3 px. The exact offset the last step asked for is kept here and
+   * used for as long as the scroller still sits where that step put it (a pan, a drag or a clamp at the end makes it stale). */
+  const exactLeft = useRef<{ want: number; got: number } | null>(null);
+  const leftOf = (el: HTMLElement) => { const x = exactLeft.current; return x && el.scrollLeft === x.got && Math.abs(x.want - x.got) < 1 ? x.want : el.scrollLeft; };
+  const scrollTo = (el: HTMLElement, left: number) => { el.scrollLeft = left; exactLeft.current = { want: left, got: el.scrollLeft }; };
   /** A zoom step is a compositor transform of the plane (no layout); the real layout follows when the gesture rests
    * or has stretched the picture by more than about half an octave. */
   function applyZoom(next: { zoom: number; scrollLeft: number }, now = false) {
     const el = viewport.current, pl = plane.current;
     liveZoom.current = next.zoom;
     const k = next.zoom / laidZoom.current;
-    if (now || !pl || k > 1.45 || k < 0.69) { flush.current(); if (el) el.scrollLeft = next.scrollLeft; sync.current(); return; }
+    if (now || !pl || k > 1.45 || k < 0.69) { flush.current(); if (el) scrollTo(el, next.scrollLeft); sync.current(); return; }
     pl.style.willChange = 'transform'; pl.style.transform = k === 1 ? '' : `scaleX(${k})`;
-    if (el) el.scrollLeft = next.scrollLeft;
+    if (el) scrollTo(el, next.scrollLeft);
     clearTimeout(zoomCommit.current); zoomCommit.current = setTimeout(() => flush.current(), 110);
   }
   useEffect(() => () => clearTimeout(zoomCommit.current), []);
   const zoomApply = useRef(applyZoom); zoomApply.current = applyZoom;
   /** Zoom to `next` around `anchorPx` (px from the viewport's left edge); default: the playhead when visible, else the centre. */
   function zoomTo(next: number, anchorPx?: number) {
-    const el = viewport.current, v = view.current, left = el?.scrollLeft ?? 0, head = v.now * v.fitScale * liveZoom.current - left;
+    const el = viewport.current, v = view.current, left = el ? leftOf(el) : 0, head = v.now * v.fitScale * liveZoom.current - left;
     const a = anchorPx ?? (head >= 0 && head <= v.available ? head : v.available / 2);
     zoomApply.current(zoomAround({ zoom: liveZoom.current, scrollLeft: left, fitScale: v.fitScale }, clamp(next, 1, v.zMax) / liveZoom.current, a, v.zMax), true);
   }
@@ -442,7 +464,7 @@ export function Timeline(p: TimelineProps) {
       e.preventDefault();
       if (intent.type === 'pan') { scroller!.scrollLeft += intent.dx; return; }
       const r = scroller!.getBoundingClientRect(), v = view.current;
-      zoomApply.current(zoomAround({ zoom: liveZoom.current, scrollLeft: scroller!.scrollLeft, fitScale: v.fitScale }, intent.factor, clamp(e.clientX - r.left, 0, r.width), v.zMax));
+      zoomApply.current(zoomAround({ zoom: liveZoom.current, scrollLeft: leftOf(scroller!), fitScale: v.fitScale }, intent.factor, clamp(e.clientX - r.left, 0, r.width), v.zMax));
     }
     function scrolled() { if (frameReq.current) return; frameReq.current = requestAnimationFrame(() => { frameReq.current = 0; sync.current(); }); }
     // The ruler stays under the toolbar while the lanes scroll vertically.
@@ -867,7 +889,7 @@ export function Timeline(p: TimelineProps) {
     const lanes = parseFloat(getComputedStyle(gutter).minHeight) || 0;
     const chrome = (sec as HTMLElement).offsetHeight - w.clientHeight;
     slot.style.setProperty('--tl-need', `${Math.ceil(chrome + lanes + 1)}px`);
-  }, [graphicRows, usedUpper, hasWave, usedAudio]);
+  }, [graphicRows, usedUpper, hasWave, usedAudio, shownUpper.length, shownAudio.length, showCaptions]);
   return <section className="ed-timeline" aria-label="타임라인" data-zoom={Math.round(zoom*1000)/1000} data-tool={tool} data-snap={snap ? 'on' : 'off'} data-locked={locked || undefined}>
     <header className="ed-tl-toolbar"><h2 className="ed-tl-sr">타임라인</h2>
       <div className="ed-tl-tools">
@@ -875,7 +897,7 @@ export function Timeline(p: TimelineProps) {
         {wb && <><span className="ed-tl-divider"/><div className="ed-tl-group ed-tl-group-tools" role="group" aria-label={tr('편집 도구', 'Edit tools')}>
           <ToolModes tool={tool} disabled={!wb.editable || !total} onTool={m=>{setTool(m);setPreview(null);}}/></div></>}
         <span className="ed-tl-divider"/>
-        <div className="ed-tl-group" role="group" aria-label={tr('클립 편집', 'Clip edit')}><IconButton label={tr('클립 분할', 'Split clip')} action="edit.split" disabled={!canSplit} onClick={splitHere}><SquareSplitHorizontal/></IconButton><IconButton label={tr('선택 항목 삭제', 'Delete selection')} action="edit.delete" disabled={!selectedId || locked} onClick={p.onDelete}><Trash2/></IconButton><IconButton label={tr('자막 추가', 'Add caption')} action="caption.add" disabled={!total || locked} onClick={p.onAddCaption}><Captions/></IconButton></div>
+        <div className="ed-tl-group" role="group" aria-label={tr('클립 편집', 'Clip edit')}><IconButton label={tr('클립 분할', 'Split clip')} action="edit.split" disabled={!canSplit} onClick={splitHere}><SquareSplitHorizontal/></IconButton><IconButton label={tr('선택 항목 삭제', 'Delete selection')} action="edit.delete" disabled={!selectedId || locked} onClick={p.onDelete}><Trash2/></IconButton><IconButton label={tr('자막 추가', 'Add caption')} action="caption.add" disabled={!total || locked} onClick={p.onAddCaption}><Captions/></IconButton>{canAddGraphic && <GraphicAdd aspect={project.aspect} room={graphicRoom} onInsert={insertGraphic} icon={<Shapes/>}/>}</div>
         {wb && <><span className="ed-tl-divider"/><div className="ed-tl-group ed-tl-group-range" role="group" aria-label={tr('범위 편집', 'Range edit')}>
           <TextTool name="In 지정" label="In" action="mark.in" testId="tl-set-in" disabled={!wb.editable || !total} onClick={()=>wb.onMark('in')}/>
           <TextTool name="Out 지정" label="Out" action="mark.out" testId="tl-set-out" disabled={!wb.editable || !total} onClick={()=>wb.onMark('out')}/>
@@ -885,21 +907,22 @@ export function Timeline(p: TimelineProps) {
       </div>
       <div className="ed-tl-zoom"><IconButton label={tr('스냅', 'Snap')} action="snap.toggle" pressed={snap} onClick={()=>setSnap(!snap)}><Magnet/></IconButton><span className="ed-tl-divider"/><IconButton label={tr('타임라인 축소', 'Zoom out')} action="zoom.out" disabled={zoom<=1} onClick={()=>zoomTo(zoom/2)}><ZoomOut/></IconButton><span className="ed-tl-zoom-slider"><Slider min={0} max={Math.max(.1,Math.ceil(Math.log2(zMax)*10)/10)} step={.1} value={Math.log2(zoom)} onValueChange={v=>zoomTo(2 ** v)} resetTo={0} aria-label={tr('타임라인 배율', 'Timeline zoom')} aria-valuetext={`${Math.round(zoom*100)}%`}/></span><IconButton label={tr('타임라인 확대', 'Zoom in')} action="zoom.in" disabled={zoom>=zMax} onClick={()=>zoomTo(zoom*2)}><ZoomIn/></IconButton><IconButton label={tr('전체 구간 맞춤', 'Zoom to fit')} action="zoom.fit" pressed={zoom===1} onClick={()=>zoomTo(1)}><MoveHorizontal/></IconButton></div>
     </header>
-    <div ref={work} className={'ed-tl-work'+(dragIn?' ed-tl-drop':'')} data-wave={hasWave} data-graphics={graphicRows ? 'true' : undefined} data-music="true" data-overlays="true" data-v1-locked={sw('V1').locked || undefined} data-v1-hidden={sw('V1').hidden || undefined} style={{...(graphicRows ? {'--tl-graphic-rows':graphicRows} : {}),
+    <div ref={work} className={'ed-tl-work'+(dragIn?' ed-tl-drop':'')} data-wave={hasWave} data-graphics={graphicRows ? 'true' : undefined} data-music="true" data-overlays="true" data-all-tracks={allTracks || undefined} data-tracks={['V1', ...shownUpper.map(n => `V${n}`), 'A1', ...shownAudio.map(n => `A${n}`)].join(' ')} data-captions={showCaptions || undefined} data-v1-locked={sw('V1').locked || undefined} data-v1-hidden={sw('V1').hidden || undefined} style={{...(graphicRows ? {'--tl-graphic-rows':graphicRows} : {}),
         // Track heights: a used track is full height, an empty one is a thin header row.
-        '--tl-music-h':`calc(${usedAudio} * var(--tl-music-row-h) + ${2 - usedAudio} * var(--tl-track-thin))`, '--tl-overlay-h':`calc(${usedUpper} * var(--tl-overlay-step) + ${3 - usedUpper} * var(--tl-track-thin))`} as CSSProperties}
+        '--tl-music-h':`calc(${usedAudio} * var(--tl-music-row-h) + ${shownAudio.length - usedAudio} * var(--tl-track-thin))`, '--tl-overlay-h':`calc(${usedUpper} * var(--tl-overlay-step) + ${shownUpper.length - usedUpper} * var(--tl-track-thin))`} as CSSProperties}
       onDragOver={dragOver} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node | null)){setDragIn(false);setDropNote(null);}}} onDrop={drop}>
-      <div className="ed-tl-gutter"><div className="ed-tl-gutter-top" title="현재 재생 위치">{timecode(now)}</div>
-        {UPPER.map(n => <div key={n} className="ed-tl-gutter-row ed-tl-overlay-row" data-lane={n} data-empty={!laneUsed(n) || undefined} data-testid={`tl-track-head-V${n}`} title={`V${n} ${tr('비디오 트랙 · 위 트랙이 아래를 덮습니다', 'video track · an upper track covers what is below')}`}><Layers className="ed-tl-track-icon" aria-hidden="true"/><b>V{n}</b><span className="ed-tl-sr">{tr('비디오 트랙', 'video track')}</span><TrackSwitches track={`V${n}` as TrackId} project={project} run={runTrack}/></div>)}
-        {!!graphicRows && <div className="ed-tl-gutter-row ed-tl-graphics-row" title="G1 모션 그래픽"><Shapes className="ed-tl-track-icon" aria-hidden="true"/><b>G1</b><span className="ed-tl-sr">모션 그래픽</span><span className="ed-tl-gutter-tools">{editable && gutterGraphic && <IconButton label={`G1 그래픽 편집: ${gutterGraphic.text}`} onClick={()=>editGraphic(gutterGraphic)}><Pencil/></IconButton>}{canAddGraphic && <GraphicAdd aspect={project.aspect} room={graphicRoom} onInsert={insertGraphic}/>}</span></div>}
-        <div className="ed-tl-gutter-row ed-tl-text-row"><Captions className="ed-tl-track-icon" aria-hidden="true"/><b title="C1 자막">C1</b><span className="ed-tl-sr">자막</span>
+      <div className="ed-tl-gutter"><div className="ed-tl-gutter-top"><span title="현재 재생 위치">{timecode(now)}</span>
+          {p.allTracks === undefined && <Tip label={allTracks ? tr('쓰는 트랙만 보기', 'Show only tracks in use') : tr('모든 트랙 보기 (V2–V4, A2–A3)', 'Show all tracks (V2–V4, A2–A3)')}><button type="button" className="ed-tl-sw ed-tl-all-tracks" data-sw="tracks" data-testid="tl-all-tracks" aria-label={tr('모든 트랙 보기', 'Show all tracks')} aria-pressed={allTracks} onClick={toggleAllTracks}><Rows3 aria-hidden="true"/></button></Tip>}</div>
+        {shownUpper.map(n => <div key={n} className="ed-tl-gutter-row ed-tl-overlay-row" data-lane={n} data-empty={!laneUsed(n) || undefined} data-testid={`tl-track-head-V${n}`} title={`V${n} ${tr('비디오 트랙 · 위 트랙이 아래를 덮습니다', 'video track · an upper track covers what is below')}`}><Layers className="ed-tl-track-icon" aria-hidden="true"/><b>V{n}</b><span className="ed-tl-sr">{tr('비디오 트랙', 'video track')}</span><TrackSwitches track={`V${n}` as TrackId} project={project} run={runTrack}/></div>)}
+        {!!graphicRows && <div className="ed-tl-gutter-row ed-tl-graphics-row" title="G1 모션 그래픽"><Shapes className="ed-tl-track-icon" aria-hidden="true"/><b>G1</b><span className="ed-tl-sr">모션 그래픽</span><span className="ed-tl-gutter-tools">{editable && gutterGraphic && <IconButton label={`G1 그래픽 편집: ${gutterGraphic.text}`} onClick={()=>editGraphic(gutterGraphic)}><Pencil/></IconButton>}</span></div>}
+        {showCaptions && <div className="ed-tl-gutter-row ed-tl-text-row"><Captions className="ed-tl-track-icon" aria-hidden="true"/><b title="C1 자막">C1</b><span className="ed-tl-sr">자막</span>
           {langs.length > 0 && <span className="ed-tl-gutter-tools"><DropdownMenu><Tip label="자막 언어"><DropdownMenuTrigger asChild><Button variant="ghost" className="ed-tl-lang" data-testid="tl-caption-lang" aria-label={`자막 언어: ${project.captionLang ? LANG_NAMES[project.captionLang] : '원문'}`} disabled={!canCommand && !studio.writable}>{project.captionLang ? project.captionLang.toUpperCase() : <Languages/>}</Button></DropdownMenuTrigger></Tip>
             <DropdownMenuContent data-testid="tl-caption-lang-menu" onPointerDown={stop}><DropdownMenuRadioGroup value={project.captionLang ?? 'original'} onValueChange={v => setLang(v as CaptionLang | 'original')}>
               <DropdownMenuRadioItem value="original">원문</DropdownMenuRadioItem>{langs.map(l => <DropdownMenuRadioItem key={l} value={l}>{LANG_NAMES[l]}</DropdownMenuRadioItem>)}
             </DropdownMenuRadioGroup></DropdownMenuContent></DropdownMenu></span>}
-        </div><div className="ed-tl-gutter-row ed-tl-video-row" data-testid="tl-track-head-V1" title={tr('V1 비디오 · 메인 스토리라인 (자석, 리플)', 'V1 video · main storyline (magnetic, ripples)')}><Film className="ed-tl-track-icon" aria-hidden="true"/><b>V1</b><span className="ed-tl-sr">비디오</span><TrackSwitches track="V1" project={project} run={runTrack}/></div>
+        </div>}<div className="ed-tl-gutter-row ed-tl-video-row" data-testid="tl-track-head-V1" title={tr('V1 비디오 · 메인 스토리라인 (자석, 리플)', 'V1 video · main storyline (magnetic, ripples)')}><Film className="ed-tl-track-icon" aria-hidden="true"/><b>V1</b><span className="ed-tl-sr">비디오</span><TrackSwitches track="V1" project={project} run={runTrack}/></div>
         <div className="ed-tl-gutter-row ed-tl-audio-row" data-testid="tl-track-head-A1" data-empty={!hasWave || undefined} title={tr('A1 오디오 · V1의 소리', 'A1 audio · the sound of V1')}><Tip label={tr('오디오 콘솔 열기','Open audio console')}><span className="inline-flex"><Button variant="ghost" className="ed-mix-trigger" aria-label={tr('오디오 콘솔','Audio console')} data-testid="tl-mix-desk" onClick={()=>window.dispatchEvent(new Event('theia:console'))}><AudioLines className="ed-tl-track-icon" aria-hidden="true"/><b>A1</b></Button></span></Tip><TrackSwitches track="A1" project={project} run={runTrack} level={levelOf('A1')}/></div>
-        {AUDIO_LANES.map(n => <div key={n} className="ed-tl-gutter-row ed-tl-music-row" data-lane={n} data-empty={!musicUsed(n) || undefined} data-testid={`tl-track-head-A${n}`} title={`A${n} ${tr('오디오 트랙 · 음악, 내레이션, 효과음', 'audio track · music, voice-over, effects')}`}><Music className="ed-tl-track-icon" aria-hidden="true"/><b>A{n}</b><span className="ed-tl-sr">{tr('오디오 트랙', 'audio track')}</span><TrackSwitches track={`A${n}` as TrackId} project={project} run={runTrack} level={levelOf(n === 3 ? 'A3' : 'A2')}/></div>)}
+        {shownAudio.map(n => <div key={n} className="ed-tl-gutter-row ed-tl-music-row" data-lane={n} data-empty={!musicUsed(n) || undefined} data-testid={`tl-track-head-A${n}`} title={`A${n} ${tr('오디오 트랙 · 음악, 내레이션, 효과음', 'audio track · music, voice-over, effects')}`}><Music className="ed-tl-track-icon" aria-hidden="true"/><b>A{n}</b><span className="ed-tl-sr">{tr('오디오 트랙', 'audio track')}</span><TrackSwitches track={`A${n}` as TrackId} project={project} run={runTrack} level={levelOf(n === 3 ? 'A3' : 'A2')}/></div>)}
       </div>
       <div className="ed-tl-col">
       <div className="ed-tl-overview" ref={overview} data-testid="tl-overview" aria-hidden="true" onPointerDown={overviewDown} onPointerMove={e=>{const d=overviewDrag.current;if(d && d.pid===e.pointerId)overviewAt(e,d.grab);}} onPointerUp={()=>{overviewDrag.current=null;}} onPointerCancel={()=>{overviewDrag.current=null;}}>
@@ -916,7 +939,7 @@ export function Timeline(p: TimelineProps) {
               onPointerDown={e=>e.stopPropagation()} onClick={()=>{if(p.onMarkerSeek)p.onMarkerSeek(m);else p.onSeek(m.seqMs);}}/>;
           })}
         </div>
-        {UPPER.map(n => { const tsw = sw(`V${n}` as TrackId), items = overlays.filter(o => (musicDraft?.id===o.id && musicGesture.current?.kind==='overlay' && musicGesture.current.lane ? musicGesture.current.lane : o.lane)===n);
+        {shownUpper.map(n => { const tsw = sw(`V${n}` as TrackId), items = overlays.filter(o => (musicDraft?.id===o.id && musicGesture.current?.kind==='overlay' && musicGesture.current.lane ? musicGesture.current.lane : o.lane)===n);
           // Level of detail as on V1: clips narrower than 12 px join one calm run (the picked and the dragged one stay clips).
           const lod = lodRuns(items, o => [o.seqStartMs, o.seqEndMs], dScale, { minPx: CLIP_LOD_PX, gapMs: 0, keep: o => o.id === pickedOverlay || o.id === musicDraft?.id });
           return <div key={n} className="ed-tl-lane ed-tl-overlay-row" role="group" aria-label={`V${n} ${tr('비디오 트랙', 'video track')}`} data-testid="tl-overlay-lane" data-lane={n} data-empty={!laneUsed(n) || undefined} data-hidden={tsw.hidden || undefined} data-locked={tsw.locked || undefined} data-drop={overlayDrop && !tsw.locked || undefined} onPointerDown={laneDown}>
@@ -936,10 +959,10 @@ export function Timeline(p: TimelineProps) {
           </div>);
         })}</div>; })}
         {graphicsLane}
-        {captionLane}
+        {showCaptions && captionLane}
         {videoLane}
         {audioLane}
-        {AUDIO_LANES.map(n => { const tsw = sw(`A${n}` as TrackId); return <div key={n} className={'ed-tl-lane ed-tl-music-row'+(project.muted || tsw.muted ?' ed-tl-muted':'')} role="group" aria-label={`A${n} ${tr('오디오 트랙', 'audio track')}`} data-testid="tl-music-lane" data-lane={n} data-empty={!musicUsed(n) || undefined} data-locked={tsw.locked || undefined} data-drop={musicDrop && !tsw.locked || undefined} onPointerDown={laneDown}>{music.filter(m=>(musicDraft?.id===m.id && musicGesture.current?.kind==='music' && musicGesture.current.lane ? musicGesture.current.lane : musicLane(m))===n).map(m=>{
+        {shownAudio.map(n => { const tsw = sw(`A${n}` as TrackId); return <div key={n} className={'ed-tl-lane ed-tl-music-row'+(project.muted || tsw.muted ?' ed-tl-muted':'')} role="group" aria-label={`A${n} ${tr('오디오 트랙', 'audio track')}`} data-testid="tl-music-lane" data-lane={n} data-empty={!musicUsed(n) || undefined} data-locked={tsw.locked || undefined} data-drop={musicDrop && !tsw.locked || undefined} onPointerDown={laneDown}>{music.filter(m=>(musicDraft?.id===m.id && musicGesture.current?.kind==='music' && musicGesture.current.lane ? musicGesture.current.lane : musicLane(m))===n).map(m=>{
           const raw=rawMusic.find(x=>x.id===m.id) ?? m, d=musicDraft?.id===m.id ? musicDraft : null, asset=assetById.get(m.assetId);
           const startMs=d?.startMs ?? m.seqStartMs, inMs=d?.inMs ?? m.inMs, outMs=d ? d.outMs : m.outMs, length=Math.max(1,Math.min(outMs-inMs,total-startMs));
           const db=m.gainDb ?? 0, fadeIn=Math.min(m.fadeInMs ?? 0,length), fadeOut=Math.min(m.fadeOutMs ?? 0,length-fadeIn), name=asset?.name ?? '연결되지 않은 음악';

@@ -1,19 +1,25 @@
-// Shared by the change 021 end-to-end tests (review-decisions*.test.ts): a real server over its own database with the
-// real cards and the real media tools (as `pnpm ic3 --fake`), the fake worker adapter following one script, the fake
-// YouTube replayer, and one order of the 60 s fixture. One studio per test file: vitest runs files in their own
-// workers, and a blocker id is hb_sha256(card, scope, rule, target sha256), so two videos of the same recording in one
-// database would share their review blockers' ids.
-import { mkdtempSync, rmSync } from "node:fs";
+// Change 021 exercises real cards, decision routes and the engine with scripted workers, C9 fixture media and
+// fake YouTube. Each scenario gets a separate database because blocker IDs depend on the target's content hash.
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { CardBoard, CardView, OrderCreate, Video } from "@studio/contracts";
+import type { CardBoard, CardView, MediaTools, OrderCreate, Video } from "@studio/contracts";
+import { sha256Hex } from "@studio/contracts/canonical";
 import { SCRIPT_ENV } from "@studio/workers-fake";
 import { buildServer } from "../src/app.ts";
 import { STUDIO_CLIENT_HEADERS } from "../src/local-guard.ts";
-import { recordingFixture } from "./recording-fixture.ts";
-import { createRuntime, type Runtime } from "../src/runtime.ts";
+import { createSteeredRuntime, type Runtime } from "../src/runtime.ts";
 
-const narratedRecording = recordingFixture("narration");
+// The canned probe describes a different recording. Keep its synthetic stream metadata, but measure the
+// actual ordered blob's bytes: preflight must still reject a source whose digest no longer matches the order.
+function syntheticProbe(tools: MediaTools): MediaTools {
+  return { async run(name, input, opts) {
+    const result = await tools.run(name, input, opts);
+    if (input.schema !== "tool.probe.in/1" || result.exitCode === 1) return result;
+    return { ...result, output: { ...result.output, sha256: sha256Hex(await readFile(input.source)) } };
+  } };
+}
 
 export interface Studio {
   rt: Runtime;
@@ -36,14 +42,15 @@ export async function until(what: string, fn: () => Promise<boolean>, timeoutMs 
 }
 
 export async function studio(script: string): Promise<Studio> {
-  const RECORDING = narratedRecording();
   const root = mkdtempSync(join(tmpdir(), "studio-decisions-"));
   const saved = process.env[SCRIPT_ENV];
   process.env[SCRIPT_ENV] = script;
-  // The real media tools run uv and ffmpeg from PATH.
-  const env: NodeJS.ProcessEnv = { ...process.env, STUDIO_DB: join(root, "studio.db"), STUDIO_DATA_ROOT: join(root, "data"), STUDIO_YOUTUBE: "fake", STUDIO_TOOLS: "real" };
-  for (const k of ["STUDIO_RUNTIME", "STUDIO_YOUTUBE_LOG", "STUDIO_YOUTUBE_STATE", "STUDIO_IC3"]) delete env[k];
-  const rt = await createRuntime({ env });
+  const source = join(root, "recording.mp4");
+  writeFileSync(source, "Synthetic source for the 60 s C9 decision fixture.\n");
+  const env = { STUDIO_DB: join(root, "studio.db"), STUDIO_DATA_ROOT: join(root, "data"), STUDIO_YOUTUBE: "fake", STUDIO_TOOLS: "fixture" };
+  const rt = await createSteeredRuntime({ env }, {
+    wrapCard: (name, card) => name !== "preflight" ? card : { ...card, run: (ctx) => card.run({ ...ctx, tools: syntheticProbe(ctx.tools) }) },
+  });
   const app = await buildServer(rt);
   await rt.publishing.recoverPending();
   await rt.engine.start();
@@ -55,7 +62,7 @@ export async function studio(script: string): Promise<Studio> {
     return out;
   };
   await call("PUT", "/settings", { work_adapter: "fake", verify_adapter: "api-fake-verifier", draft_gate_timeout_ms: 500 });
-  const order: OrderCreate = { source_path: RECORDING, settings: { loudness_target_lufs: -14, denoise_strength: "low", bgm: null }, transcribe_language: "en" };
+  const order: OrderCreate = { source_path: source, settings: { loudness_target_lufs: -14, denoise_strength: "low", bgm: null }, transcribe_language: "en" };
   const video = await call<Video>("POST", "/videos", order);
   return {
     rt,

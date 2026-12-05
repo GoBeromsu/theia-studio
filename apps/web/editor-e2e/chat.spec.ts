@@ -1,10 +1,10 @@
 /**
- * Right-hand chat panel E2E. Real web + real projects API on the fixture's own loopback ports and temp data root.
+ * Chat panel E2E: the centre column of the agent layout (the right-hand results tab in the classic one). Real web + real projects API on the fixture's own loopback ports and temp data root.
  * The skills routes (/api/editor/skills/**) and every subscription surface (/api/editor/agents/settings,
  * /api/editor/agents/connections, /api/editor/crew/**) are faked in-page, so no provider can be reached.
  */
 import type { Page } from '@playwright/test';
-import { expect, sample, saved, test } from './fixtures.ts';
+import { expect, persisted, sample, saved, scrub, test } from './fixtures.ts';
 
 const ui = (p: Page, id: string) => p.getByTestId(id);
 const provider = { id: 'mock', label: '모의 경유', subscription: '모의 구독', via: 'Mock CLI', available: false, detail: 'e2e', color: '#0FA37F', defaultModel: 'mock-1', efforts: [], models: [{ id: 'mock-1', label: 'Mock 1', suggested: true }] };
@@ -47,38 +47,51 @@ async function mock(page: Page, o: { available?: boolean; skills?: boolean } = {
   return log;
 }
 const playhead = (page: Page) => page.getByTestId('tl-playhead').getAttribute('data-time-ms');
-const REQUEST = '인트로를 더 짧게 잘라줘';
+const REQUEST = '인트로를 더 짧게 잘라줘', PLAIN = '무음 구간을 잘라줘';
 async function open(page: Page, request: Parameters<typeof sample>[1]) {
   const original = await sample(page, request);
   await expect(page.locator('[data-clip-id]').first()).toBeVisible();
   return original;
 }
 
-test('the chat is the default right tab; ⌘K and / focus it; nothing is requested while typing; an unavailable provider gives the reason and the Settings link; a reload restores the thread', async ({ page, request }, info) => {
+test('the chat is the default tab of the centre column; ⌘K and / focus it; nothing is requested while typing; an unavailable provider gives the reason and the Settings link; a reload restores the thread', async ({ page, request }, info) => {
   const log = await mock(page, { available: false });
   const original = await open(page, request);
 
-  // The centre composer is gone: the monitor reaches the timeline, and the chat is the first, selected tab on the right.
+  // Agent layout (default): sessions | chat | monitor. The old centre composer is gone; the chat is the first, selected tab.
   await expect(ui(page, 'composer-slot')).toHaveCount(0);
   await expect(page.locator('.wb-dock-tabs button').first()).toHaveText('채팅');
   await expect(ui(page, 'dock-chat')).toHaveAttribute('aria-pressed', 'true');
   for (const id of ['dock-cut', 'dock-shorts', 'dock-thumbs']) await expect(ui(page, id)).toBeVisible();
+  await expect(ui(page, 'cutroom')).toHaveAttribute('data-layout', 'agent');
   const dockBox = (await page.locator('.wb-dock').boundingBox())!, screen = (await page.locator('.ed-screen').boundingBox())!;
-  expect(dockBox.x).toBeGreaterThanOrEqual(screen.x + screen.width - 1);
-  // Empty state: three examples and the quick skills, nothing else. Details are closed.
-  await expect(ui(page, 'chat-example')).toHaveCount(3);
-  await expect(ui(page, 'chat-empty').locator('button')).toHaveCount(3 + 3);
+  expect(dockBox.x + dockBox.width).toBeLessThanOrEqual(screen.x + 1);
+  const side = await ui(page, 'session-sidebar').boundingBox();
+  if (side) expect(side.x + side.width).toBeLessThanOrEqual(dockBox.x + 1);
+  // Empty state: three plain-language examples, nothing else. No command is advertised. Details are closed.
+  await expect(ui(page, 'chat-example')).toHaveText(['말이 없는 구간을 줄여줘', '자막 만들어줘', '인트로를 더 짧게 잘라줘']);
+  await expect(ui(page, 'chat-empty').locator('button')).toHaveCount(3);
+  expect(await ui(page, 'chat-empty').innerText()).not.toContain('/');
+  await expect(ui(page, 'chat-input')).toHaveAttribute('placeholder', '무엇을 바꿀까요?');
   await expect(ui(page, 'chat-details')).toBeHidden();
   await expect(ui(page, 'crew-panel')).toBeHidden();
   await page.screenshot({ path: info.outputPath('chat-empty.png') });
 
+  // A result (편집 결과) opens in the right-hand column; the chat stays where it is, with its unsent draft.
   const field = ui(page, 'chat-input'), before = await playhead(page);
+  await field.fill('임시 초안');
   await ui(page, 'dock-cut').click();
-  await expect(ui(page, 'chat')).toBeHidden();
+  await expect(ui(page, 'chat')).toBeVisible();
+  await expect(page.locator('.ed-source #wb-cut-pane')).toBeVisible();
+  await expect(ui(page, 'result-back')).toBeVisible();
+  await expect(field).toHaveValue('임시 초안');
   await page.locator('.ed-mon-stage').click();
+  await expect(field).not.toBeFocused();
   await page.keyboard.press('ControlOrMeta+k');
   await expect(ui(page, 'dock-chat')).toHaveAttribute('aria-pressed', 'true');
   await expect(field).toBeFocused();
+  await expect(field).toHaveValue('임시 초안');
+  await field.fill('');
 
   // Typing asks the server for nothing: no write, no skills call, no crew plan.
   const asked: string[] = [];
@@ -154,22 +167,24 @@ test('"/" lists the skills of the server with a fuzzy filter; picking one starts
   const menu = ui(page, 'chat-slash-menu');
   await expect(menu.getByRole('listbox')).toBeVisible();
   await expect(menu.getByRole('option')).toHaveCount(3);
-  await expect(ui(page, 'chat-skill-auto-edit')).toContainText('이 Mac · 구독 사용 없음');
-  await expect(ui(page, 'chat-skill-review')).not.toContainText('이 Mac');
+  // The English name is the one shown; the Korean alias and where it runs are on hover.
+  await expect(menu.locator('.ch-opt-name')).toHaveText(['/auto-edit', '/silence', '/review']);
+  await expect(ui(page, 'chat-skill-auto-edit')).toHaveAttribute('title', /이 Mac · 구독 사용 없음[\s\S]*\/자동편집/);
+  await expect(ui(page, 'chat-skill-review')).not.toHaveAttribute('title', /이 Mac/);
   await expect(ui(page, 'chat-skills-fallback')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('chat-slash-menu.png') });
   await page.keyboard.type('slnc'); // fuzzy
   await expect(menu.getByRole('option')).toHaveCount(1);
   await expect(ui(page, 'chat-skill-silence')).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Tab'); // completes the name, starts nothing
-  await expect(field).toHaveValue('/무음 ');
+  await expect(field).toHaveValue('/silence ');
   expect(log.runs).toEqual([]);
   await field.fill('/');
   await page.keyboard.press('ArrowDown');
   await expect(ui(page, 'chat-skill-silence')).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Enter');
 
-  await expect(ui(page, 'chat-user')).toHaveText('/무음');
+  await expect(ui(page, 'chat-user')).toHaveText('/silence');
   const card = ui(page, 'chat-run-card');
   await expect(card).toContainText('무음 줄이기');
   await expect(ui(page, 'chat-stop')).toBeVisible();
@@ -187,6 +202,80 @@ test('"/" lists the skills of the server with a fuzzy filter; picking one starts
   for (const [id, text] of [['chat-open-draft', '초안 열기'], ['chat-compare', '비교'], ['chat-discard', '버리기']] as const) await expect(ui(page, id)).toHaveText(text);
   await expect(ui(page, 'chat-send')).toBeVisible(); // stop turned back into send
   await page.screenshot({ path: info.outputPath('chat-run-proposal.png') });
+});
+
+test('plain text is the way in: a request that clearly names one skill runs it like its slash command and the run card says which; the Korean slash alias still works; ambiguous text never starts a skill', async ({ page, request }, info) => {
+  const log = await mock(page, { available: false });
+  await open(page, request);
+  const field = ui(page, 'chat-input');
+  await page.keyboard.press('ControlOrMeta+k');
+  // While typing: nothing is requested, the quiet line names what would run.
+  await page.keyboard.type('무음 구간을 잘라줘');
+  await expect(ui(page, 'chat-quiet')).toHaveText('무음 줄이기 · 이 컴퓨터에서 실행');
+  await expect(ui(page, 'chat-slash-menu')).toHaveCount(0);
+  expect(log.runs).toEqual([]);
+  await page.keyboard.press('Enter');
+  await expect(ui(page, 'chat-user')).toHaveText('무음 구간을 잘라줘');
+  const card = ui(page, 'chat-run-card');
+  await expect(card).toContainText('무음 줄이기');
+  await expect(card.getByTestId('chat-step')).toHaveCount(2);
+  await page.screenshot({ path: info.outputPath('chat-plain-text-run.png') });
+  await expect(ui(page, 'chat-run-status')).toHaveText('완료');
+  expect(log.runs, 'the same request the slash command sends').toEqual([{ skill: 'silence', project_id: 'coastline' }]);
+  await expect(ui(page, 'chat-assistant')).toHaveCount(0); // no sentence about commands: the card is the answer
+  await card.getByTestId('chat-step').first().getByRole('button').click();
+  await expect(ui(page, 'chat-step-more')).toHaveText(/analyze_silence\s*min_ms=400/);
+  await expect(ui(page, 'chat-proposal-summary')).toHaveText('무음 3곳을 줄인 초안입니다');
+
+  // Reuse: the finished card puts the request back in the input, editable, and asks the server for nothing.
+  const reuse = card.getByTestId('chat-run-reuse');
+  await field.hover(); // the pointer was on the card (the step was just clicked)
+  await expect(reuse).toHaveCSS('opacity', '0'); // quiet until hovered
+  await card.hover();
+  await expect(reuse).toHaveCSS('opacity', '1');
+  await page.screenshot({ path: info.outputPath('chat-run-reuse.png') });
+  const sent: string[] = [];
+  const spy = (r: { method(): string; url(): string }) => {
+    const path = new URL(r.url()).pathname;
+    // This periodic read reconciles the crew independently of any input or reuse action.
+    if (r.method() === 'GET' && path === '/api/editor/crew/jobs/latest') return;
+    if (r.method() !== 'GET' || /skills|crew/.test(path)) sent.push(r.method() + ' ' + path);
+  };
+  page.on('request', spy);
+  await reuse.click();
+  await expect(field).toHaveValue('무음 구간을 잘라줘');
+  await expect(field).toBeFocused();
+  await expect(ui(page, 'chat-input-mention')).toHaveCount(0);
+  await page.keyboard.type(' 부탁해'); // still just text in the input
+  await expect(field).toHaveValue('무음 구간을 잘라줘 부탁해');
+  await expect(reuse, 'never replace an unsent draft').toHaveCount(0);
+  await page.waitForTimeout(500);
+  page.off('request', spy);
+  expect(sent, 'reuse sends nothing').toEqual([]);
+  expect(log.runs.length).toBe(1);
+  await expect(ui(page, 'chat-run-card')).toHaveCount(1);
+  // It survives a reload of the same session (the thread is restored with it).
+  await page.reload();
+  await expect(page.locator('[data-clip-id]').first()).toBeVisible();
+  await expect(ui(page, 'chat-run-card').getByTestId('chat-run-reuse')).toHaveCount(1);
+  await field.fill('');
+
+  // The Korean alias is still a command.
+  await field.fill('/무음');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await expect(ui(page, 'chat-run-card')).toHaveCount(2);
+  await expect.poll(() => log.runs.length).toBe(2);
+  await expect(ui(page, 'chat-send')).toBeVisible();
+
+  // Ambiguous: it mentions silence but asks to keep it. No skill; it takes the ordinary free-text path.
+  await field.fill('무음 구간은 그대로 둬');
+  await expect(ui(page, 'chat-quiet')).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(ui(page, 'chat-error-text').last()).toHaveText('모의 구독 연결이 없습니다.');
+  await expect(ui(page, 'chat-run-card')).toHaveCount(2);
+  expect(log.runs.length).toBe(2);
+  expect(log.jobs).toBe(0);
 });
 
 test('without the skills route the menu falls back to the built-in commands and says the server needs a restart', async ({ page, request }) => {
@@ -219,4 +308,68 @@ test('"@" inserts a clip mention as a chip; it is sent with the message and clic
   expect(await playhead(page)).not.toBe(String(start));
   await chip.click();
   await expect.poll(() => playhead(page)).toBe(String(start));
+});
+
+test('classic layout: the chat is the first results tab on the right of the monitor, with the same thread', async ({ page, request }) => {
+  await page.addInitScript(() => localStorage.setItem('theia.studio.layout.v1', 'classic'));
+  await mock(page, { available: false });
+  await open(page, request);
+  await expect(ui(page, 'cutroom')).toHaveAttribute('data-layout', 'classic');
+  await expect(ui(page, 'session-sidebar')).toHaveCount(0);
+  await expect(ui(page, 'dock-chat')).toHaveAttribute('aria-pressed', 'true');
+  const dockBox = (await page.locator('.wb-dock').boundingBox())!, screen = (await page.locator('.ed-screen').boundingBox())!;
+  expect(dockBox.x).toBeGreaterThanOrEqual(screen.x + screen.width - 1);
+  await page.keyboard.press('ControlOrMeta+k');
+  await expect(ui(page, 'chat-input')).toBeFocused();
+  await page.keyboard.type(REQUEST);
+  await page.keyboard.press('Enter');
+  await expect(ui(page, 'chat-user')).toHaveText(REQUEST);
+  await expect(ui(page, 'chat-error-text')).toHaveText('모의 구독 연결이 없습니다.');
+  // Switching back to the agent layout keeps the panel mounted: the same thread, now in the centre column.
+  await page.evaluate(() => localStorage.removeItem('theia.studio.layout.v1'));
+  await ui(page, 'settings-open').click();
+  await ui(page, 'settings-tab-look').click();
+  await ui(page, 'settings-layout').getByRole('radio', { name: '에이전트' }).click();
+  await page.keyboard.press('Escape');
+  await expect(ui(page, 'cutroom')).toHaveAttribute('data-layout', 'agent');
+  await expect(ui(page, 'chat-user')).toHaveText(REQUEST);
+  const agentDock = (await page.locator('.wb-dock').boundingBox())!, agentScreen = (await page.locator('.ed-screen').boundingBox())!;
+  expect(agentDock.x + agentDock.width).toBeLessThanOrEqual(agentScreen.x + 1);
+});
+
+test('a real local edit from the chat: plain text "무음 구간을 잘라줘" runs the offline silence check, the thread shows the run and what the proposal changes, compare previews it, apply saves it', async ({ page, request }, info) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mock(page, { skills: false }); // built-in commands only: the edit itself is the real offline /api/editor/assist
+  const original = await open(page, request);
+  await expect(scrub(page)).toHaveAttribute('max', '21000');
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.type(PLAIN); // no slash: the same local edit /silence starts (the alias is covered above)
+  await expect(ui(page, 'chat-slash-menu')).toHaveCount(0);
+  const [r] = await Promise.all([
+    page.waitForResponse((x) => x.request().method() === 'POST' && new URL(x.url()).pathname === '/api/editor/assist'),
+    page.keyboard.press('Enter'),
+  ]);
+  expect(r.ok()).toBe(true);
+  const suggestion = await r.json() as { engine: string; summary: string; project: { clips: unknown[]; captions: unknown[] } };
+  expect(suggestion).toMatchObject({ engine: 'ffmpeg/silencedetect', summary: expect.stringContaining('무음 1곳') });
+  await expect(ui(page, 'chat-user')).toHaveText(PLAIN);
+  const card = ui(page, 'chat-run-card');
+  await expect(card).toHaveAttribute('data-status', 'ready');
+  await expect(ui(page, 'chat-assistant')).toHaveCount(0);
+  await expect(card).toContainText('무음 줄이기');
+  await expect(ui(page, 'chat-proposal-summary')).toContainText('무음 1곳');
+  await expect(ui(page, 'chat-proposal-counts')).toContainText(/0?0:21 → 0?0:19/);
+  await expect(ui(page, 'chat-proposal-counts')).toContainText(`클립 ${suggestion.project.clips.length}자막 ${suggestion.project.captions.length}`);
+  // Compare toggles the proposal preview; whatever state it opened in, end up previewing it.
+  if ((await ui(page, 'chat-compare').getAttribute('aria-pressed')) !== 'true') await ui(page, 'chat-compare').click();
+  await expect(ui(page, 'chat-compare')).toHaveAttribute('aria-pressed', 'true');
+  const after = Number(await scrub(page).getAttribute('max'));
+  expect(after).toBeGreaterThan(19500); expect(after).toBeLessThan(20000);
+  expect((await saved(request)).project, 'previewing saves nothing').toEqual(original.project);
+  await page.screenshot({ path: info.outputPath('chat-real-proposal.png') });
+  await ui(page, 'chat-open-draft').click();
+  await page.getByTestId('proposal-apply').click();
+  await expect(page.getByTestId('proposal-apply')).toHaveCount(0);
+  await persisted(request, 'coastline', (p) => JSON.stringify(p.clips) !== JSON.stringify(original.project.clips));
+  await expect(scrub(page)).toHaveAttribute('max', String(after));
 });

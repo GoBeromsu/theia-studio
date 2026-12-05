@@ -14,11 +14,11 @@ const web = join(repo, 'apps/web');
 const node = process.env.STUDIO_E2E_NODE || (existsSync('/opt/homebrew/bin/node') ? '/opt/homebrew/bin/node' : process.execPath);
 export const toolsPath = [dirname(node), process.env.PATH, '/opt/homebrew/bin', '/usr/local/bin'].filter(Boolean).join(delimiter);
 export const demoImport = join(repo, 'apps/server/demo/shore-2.mp4');
-type Studio = { webUrl: string; apiUrl: string; temp: string };
+type Studio = { webUrl: string; apiUrl: string; temp: string; data: string };
 
 /** Start a child on an OS-assigned loopback port, capturing errors even if it dies before listen(). */
-function service(entry: string, cwd: string, env: NodeJS.ProcessEnv, banner: string) {
-  const child = spawn(node, [entry], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+function service(entry: string, cwd: string, env: NodeJS.ProcessEnv, banner: string, nodeArgs: string[] = []) {
+  const child = spawn(node, [...nodeArgs, entry], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   const ready = new Promise<string>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`${banner} timed out:\n${log}`)), 25_000);
@@ -41,11 +41,12 @@ function service(entry: string, cwd: string, env: NodeJS.ProcessEnv, banner: str
   return { ready, stop, logs: () => log };
 }
 
-export const test = base.extend<{ studio: Studio; networkFence: void; starter: boolean }>({
+export const test = base.extend<{ studio: Studio; networkFence: void; starter: boolean; nativeInventory: boolean }>({
+  nativeInventory: [false, { option: true }],
   /** The app's first run opens an EMPTY project. Specs work on the packaged 예제 unless they opt out with test.use({ starter: false }). */
   starter: [true, { option: true }],
   // Per test, not just per worker: a failed edit, storage key, or export receipt cannot contaminate another test.
-  studio: async ({ starter }, use, info) => {
+  studio: async ({ starter, nativeInventory }, use, info) => {
     const temp = await mkdtemp(join(tmpdir(), 'cutroom-e2e-'));
     const children: ReturnType<typeof service>[] = [];
     try {
@@ -54,8 +55,9 @@ export const test = base.extend<{ studio: Studio; networkFence: void; starter: b
       // Deliberately do NOT inherit real channel, credential, proxy, database or worker configuration.
       const env = { PATH: toolsPath, HOME: home, LANG: 'en_US.UTF-8', TMPDIR: temp,
         STUDIO_DATA_ROOT: data, STUDIO_DB: join(db, 'studio.sqlite'), STUDIO_YOUTUBE: 'fake',
-        STUDIO_YOUTUBE_LOG: join(temp, 'fake-youtube.jsonl'), CUTROOM_DIRECTOR_OFF: '1', STUDIO_PORT: '0' };
-      const api = service('apps/server/src/editor-main.ts', repo, env, 'Cutroom API'); children.push(api);
+        STUDIO_YOUTUBE_LOG: join(temp, 'fake-youtube.jsonl'), CUTROOM_DIRECTOR_OFF: nativeInventory ? '0' : '1', STUDIO_PORT: '0' };
+      const nodeArgs = nativeInventory ? ['--experimental-test-module-mocks', '--import', new URL('./native-inventory.mjs', import.meta.url).href] : [];
+      const api = service('apps/server/src/editor-main.ts', repo, env, 'Cutroom API', nodeArgs); children.push(api);
       const apiUrl = await api.ready;
       const mode = await fetch(`${apiUrl}/editor/publish/status`);
       expect(mode.ok).toBe(true); expect(await mode.json()).toMatchObject({ mode: 'simulation' });
@@ -65,7 +67,7 @@ export const test = base.extend<{ studio: Studio; networkFence: void; starter: b
         expect(made.ok, `seed starter project: ${made.status}`).toBe(true);
       }
       const vite = service('editor-e2e/serve-web.ts', web, { ...env, STUDIO_API_URL: apiUrl, STUDIO_E2E_TMP: temp }, 'Editor test web'); children.push(vite);
-      await use({ webUrl: await vite.ready, apiUrl, temp });
+      await use({ webUrl: await vite.ready, apiUrl, temp, data });
     } finally {
       if (info.status !== info.expectedStatus) {
         await info.attach('loopback-services.txt', { body: children.map(c => c.logs()).join('\n'), contentType: 'text/plain' });

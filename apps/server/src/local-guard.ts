@@ -16,6 +16,21 @@ export const STUDIO_AGENT_VALUE = "agent";
 const AGENT_PATHS = /^\/(mcp|editor)(\/|$)/;
 const OWNER_ONLY = /^\/editor\/(publish(\/|$)|thumbnails\/[^/]+\/publish(\/|$))/;
 const pathOf = (url: string) => url.split("?")[0] ?? "";
+const ACCOUNT_PATH = /^\/editor\/accounts(?:\/|$)/;
+
+/** Accounts are not an agent tool. Vite proxies the UI's same-origin /api requests to the API on a second
+ * port. A custom header by itself is not the owner's identity; still require provider consent in the browser. */
+function ownerAccountRequest(req: FastifyRequest, hosts: string[]): boolean {
+  if (req.headers[STUDIO_CLIENT_HEADER] !== STUDIO_CLIENT_VALUE) return false;
+  const site = req.headers['sec-fetch-site'];
+  if (site !== undefined && site !== 'same-origin' && site !== 'none') return false;
+  const origin = req.headers.origin;
+  if (origin === undefined) return true; // same-origin GET or a local non-browser client
+  const webPort = process.env.STUDIO_WEB_PORT ?? '5173';
+  const allowed = new Set(hosts.map(h => `http://${h}`));
+  if (/^\d{1,5}$/.test(webPort)) for (const address of ['127.0.0.1', 'localhost', '[::1]']) allowed.add(`http://${address}:${webPort}`);
+  return allowed.has(origin);
+}
 /** The header set the web UI (apps/web/src/lib/api.ts) and the IC runners send. */
 export const STUDIO_CLIENT_HEADERS: Record<string, string> = { [STUDIO_CLIENT_HEADER]: STUDIO_CLIENT_VALUE };
 
@@ -37,6 +52,8 @@ export function refuseNonLocal(req: FastifyRequest): { status: number; code: str
   if (!hosts.includes(host)) return { status: 421, code: "bad_host", message: `Host ${JSON.stringify(req.headers.host ?? "")} is not this local server` };
   const client = req.headers[STUDIO_CLIENT_HEADER];
   const path = pathOf(req.url);
+  if (ACCOUNT_PATH.test(path) && !ownerAccountRequest(req, hosts))
+    return { status: 403, code: 'owner_only', message: 'Account settings are only available in the local Theia editor.' };
   if (client === STUDIO_AGENT_VALUE && OWNER_ONLY.test(path))
     return { status: 403, code: "owner_only", message: "Publishing is confirmed by the person in the editor; agents and the CLI cannot call it" };
   if (SAFE_METHODS.has(req.method)) return null;

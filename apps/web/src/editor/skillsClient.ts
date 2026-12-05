@@ -6,7 +6,7 @@ import { api } from '../lib/api.ts';
 export type Bi = { ko: string; en: string };
 export interface Skill {
   id: string;
-  /** Slash names without the leading "/", first is the canonical one. */
+  /** Slash names without the leading "/". The first is the canonical one the menu shows: the English name. */
   slash: string[];
   title: Bi;
   description: Bi;
@@ -25,8 +25,8 @@ export interface SkillRun {
 
 /** Shown when the route is missing. They run through the existing local assist, so they work on any server. */
 export const BUILTIN_SKILLS: Skill[] = [
-  { id: 'silence', slash: ['무음', 'silence'], title: { ko: '무음 줄이기', en: 'Trim silence' }, description: { ko: '말이 없는 구간을 찾아 줄입니다', en: 'Finds and shortens the silent parts' }, local: true, builtin: 'silence' },
-  { id: 'captions', slash: ['자막', 'captions'], title: { ko: '자동 자막', en: 'Auto captions' }, description: { ko: '음성을 받아써 자막을 만듭니다', en: 'Transcribes speech into captions' }, local: true, builtin: 'captions' },
+  { id: 'silence', slash: ['silence', '무음'], title: { ko: '무음 줄이기', en: 'Trim silence' }, description: { ko: '말이 없는 구간을 찾아 줄입니다', en: 'Finds and shortens the silent parts' }, local: true, builtin: 'silence' },
+  { id: 'captions', slash: ['captions', '자막'], title: { ko: '자동 자막', en: 'Auto captions' }, description: { ko: '음성을 받아써 자막을 만듭니다', en: 'Transcribes speech into captions' }, local: true, builtin: 'captions' },
 ];
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -36,6 +36,14 @@ const bi = (v: unknown, fallback = ''): Bi => {
   const ko = str(o?.ko) || str(o?.en) || fallback, en = str(o?.en) || str(o?.ko) || fallback;
   return { ko, en };
 };
+const ASCII = /^[a-z0-9][a-z0-9-]*$/i;
+/** Slash names in menu order: the id when it is an English name ("auto-edit"), then the other English aliases, then
+ * the rest (Korean). Every name keeps working; only which one is shown first changes. The server list is not edited. */
+export function slashNames(id: string, names: readonly string[]): string[] {
+  const all = [...(ASCII.test(id) ? [id] : []), ...names.filter((n) => ASCII.test(n)), ...names.filter((n) => !ASCII.test(n))];
+  const out = all.filter((n, i) => all.findIndex((x) => x.toLowerCase() === n.toLowerCase()) === i);
+  return out.length ? out : [id];
+}
 export function parseSkills(v: unknown): Skill[] | null {
   const list = Array.isArray(v) ? v : (v as { skills?: unknown } | null)?.skills;
   if (!Array.isArray(list)) return null;
@@ -43,7 +51,7 @@ export function parseSkills(v: unknown): Skill[] | null {
     const s = x as Record<string, unknown> | null;
     if (!s || typeof s.id !== 'string' || !s.id) return [];
     const names = (Array.isArray(s.slash) ? s.slash : [s.slash]).map((n) => str(n).replace(/^\/+/, '').trim()).filter(Boolean);
-    return [{ id: s.id, slash: names.length ? names : [s.id], title: bi(s.title, s.id), description: bi(s.description), local: s.local === true }];
+    return [{ id: s.id, slash: slashNames(s.id, names), title: bi(s.title, s.id), description: bi(s.description), local: s.local === true }];
   });
 }
 const STEP = new Set<StepStatus>(['pending', 'running', 'done', 'skipped', 'failed']);
@@ -119,16 +127,37 @@ export const skillBySlash = (skills: readonly Skill[], name: string) => {
   return skills.find((s) => s.slash.some((x) => x.toLowerCase() === n) || s.id.toLowerCase() === n) ?? null;
 };
 
-/* Free text that one local skill covers completely ("무음 구간을 잘라줘"). Keyed by skill id; a skill the server does
- * not list (or does not mark local) never matches. */
-const HINTS: [id: string, re: RegExp][] = [
-  ['silence', /무음|침묵|공백\s*(을|를)?\s*(잘라|삭제|제거|줄여)|silen(ce|t)|dead\s*air/i],
-  ['captions', /자동\s*자막|자막\s*(을|를)?\s*(만들|생성|달아|넣어|입혀)|받아\s*쓰|auto[\s-]*captions?|transcri(be|pt)|(make|generate|add|create)\s+(the\s+)?(captions|subtitles)/i],
-  ['auto-edit', /자동\s*편집|알아서\s*편집|auto[\s-]*edit/i],
-  ['loudness', /음량\s*(을|를)?\s*(맞춰|정리|고르게)|라우드니스|normali[sz]e\s+(the\s+)?(loudness|volume|audio)/i],
+/* Plain text is the main way in: "무음 구간을 잘라줘" runs the silence skill exactly as /silence would. The match is
+ * keyword-only (no model call) and deliberately narrow, because a wrong guess edits the video:
+ *   1. the text names exactly ONE skill (a second skill's noun anywhere means no match);
+ *   2. it carries that skill's action ("무음" alone is a topic, "무음 잘라줘" is a request), or a phrase that is itself
+ *      the action ("자동 편집", "auto captions", "transcribe");
+ *   3. nothing else is left once the noun, the action and filler ("좀", "해줘", "please", "this video") are removed: a
+ *      negation, a question, a condition or a second request ("…하고 인트로도 줄여줘") keeps it free text;
+ *   4. the skill is in the list the server gave and runs on this computer. */
+type Intent = { id: string; /** Self-sufficient request. */ full?: RegExp; noun?: RegExp; verb?: RegExp };
+const INTENTS: Intent[] = [
+  { id: 'auto-edit', full: /자동\s*편집|알아서\s*편집|\bauto[\s-]*edit\b/ },
+  { id: 'silence', noun: /무음|침묵|말(?:이|을)?\s*(?:없는|안\s*하는)|\bdead\s*air\b|\bsilen(?:ces?|t)\b|\bpauses?\b/,
+    verb: /잘라\s*내|잘라|자르기|줄여|줄이기|삭제|제거|없애|지워|쳐내|\b(?:cut|trim|remove|delete|shorten|strip|tighten)\b/ },
+  { id: 'captions', full: /자동\s*자막|받아\s*쓰기|받아\s*써|\bauto[\s-]*(?:captions?|subtitles?)\b|\btranscribe\b/, noun: /자막|캡션|\b(?:captions?|subtitles?)\b/,
+    verb: /만들어|만들기|생성|달아|넣어|입혀|추가|\b(?:make|generate|add|create)\b/ },
+  { id: 'shorts', noun: /쇼츠|숏츠|숏폼|\bshorts\b/, verb: /만들어|만들기|뽑아|추천|찾아|골라|\b(?:make|create|find|pick|recommend|suggest)\b/ },
+  { id: 'loudness', noun: /음량|볼륨|소리\s*크기|라우드니스|\b(?:loudness|volume)\b/, verb: /맞춰|맞추기|고르게|일정하게|\bnormali[sz]e\b/ },
 ];
-/** The single local skill a free-text request maps to, or null (none, or more than one). */
-export function localSkillFor(text: string, skills: readonly Skill[]): Skill | null {
-  const hit = HINTS.filter(([, re]) => re.test(text)).map(([id]) => skills.find((s) => s.id === id && s.local)).filter((s): s is Skill => !!s);
-  return hit.length === 1 ? hit[0]! : null;
+/* Words that carry no instruction of their own. A leftover token must be made of these only. */
+const FILLER = /^(?:(?:좀|해줘요?|해주세요|해줄래|해|하기|줘요?|주세요|줄래|주라|이|영상|비디오|전체|전부|모두|다|구간|부분|곳|들|한번|그냥|바로|지금|부탁해요?|부탁드려요|부탁드립니다)+(?:을|를|은|는|만|의|에서|에)?|을|를|은|는|만|의|please|pls|the|this|that|video|clip|all|whole|entire|in|from|of|out|my|can|could|you|for|me|now|parts?|sections?|gaps?|it|a|some|to|i|want|just)$/;
+const MAX_INTENT_CHARS = 60;
+/** The skill a plain-text request asks for, or null: see the four rules above. A slash command never comes here. */
+export function skillForText(text: string, skills: readonly Skill[]): Skill | null {
+  const s = text.trim().toLowerCase();
+  if (!s || s.startsWith('/') || s.length > MAX_INTENT_CHARS) return null;
+  const named = INTENTS.filter((x) => x.full?.test(s) || x.noun?.test(s));
+  if (named.length !== 1) return null;
+  const it = named[0]!, viaFull = !!it.full?.test(s);
+  if (!viaFull && !(it.verb && it.verb.test(s))) return null;
+  let rest = s;
+  for (const re of viaFull ? [it.full!, it.noun, it.verb] : [it.noun!, it.verb!]) if (re) rest = rest.replace(new RegExp(re.source, 'g'), ' ');
+  if (rest.split(/[\s.,!?~·…]+/).some((w) => w && !FILLER.test(w))) return null;
+  return skills.find((x) => x.id === it.id && x.local) ?? null;
 }

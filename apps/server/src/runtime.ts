@@ -3,13 +3,13 @@
 // changes 003 and 006).
 //   STUDIO_RUNTIME=fake: the @studio/engine/testing kit (fake cards, fake adapters, no media tools, fake
 //     PublishingPort) with the real publishing and insight services over the fake YouTube replayer.
-//   otherwise: cards/<card>/run.ts, the adapters of @studio/workers and @studio/workers-fake, the media tools
+//   otherwise: cards/<card>/run.ts, native Theia order workers and explicit fixture adapters, the media tools
 //     (STUDIO_TOOLS=fixture for the W0b fixture tools, else the real WS3 tools) and createPublishingPort.
 //   YouTube: see youtube.ts (STUDIO_YOUTUBE=fake or the Google implementation).
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { CardName, CardRunner, MediaTools, PublishingPortFactory, WorkerAdapter } from "@studio/contracts";
+import type { CardName, CardRunner, MediaTools, PublishingPortFactory } from "@studio/contracts";
 import { CARD_NAMES, Engine, EventHub, createUvMediaTools, dataRoot, openDb, patchSettings, readSettings, type Db, type ServerDeps, type WorkerRegistry } from "@studio/engine";
 import { fakeCards, fakePublishing, fakeWorkers, emptyScript, noMediaTools, testSettings, type FakeScript } from "@studio/engine/testing";
 import { createInsight, type Insight } from "@studio/insight";
@@ -18,8 +18,8 @@ import { createPublishingPort, type Publishing } from "@studio/publishing";
 import { persistentChrome, type StudioBrowser } from "@studio/publishing/studio";
 import type { FakeYouTube } from "@studio/youtube/fake";
 import { fixtureMediaTools } from "@studio/workers-fake";
-import { createWorkerAdapters as fakeAdapters } from "@studio/workers-fake";
-import { createWorkerAdapters as cliAdapters } from "@studio/workers";
+import { createOrderWorkers, THEIA_ORDER_ADAPTERS } from './order-workers.ts';
+import { withOrderReviewEvidence } from './order-worker-evidence.ts';
 import { youtubeFromEnv } from "./youtube.ts";
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -65,17 +65,17 @@ export interface Runtime extends AppDeps {
 
 /** STUDIO_DB, else <data_root>/studio.db (data_root from settings). */
 function openDatabase(env: NodeJS.ProcessEnv): { db: Db; dbPath: string } {
-  const explicit = env.STUDIO_DB;
-  if (explicit) {
-    mkdirSync(dirname(explicit), { recursive: true });
-    return { db: openDb(explicit), dbPath: explicit };
+  let dbPath = env.STUDIO_DB;
+  if (!dbPath) {
+    const probe = openDb(':memory:');
+    try { dbPath = join(dataRoot(readSettings(probe)), 'studio.db'); } finally { probe.close(); }
   }
-  const probe = openDb(":memory:");
-  const root = dataRoot(readSettings(probe));
-  probe.close();
-  mkdirSync(root, { recursive: true });
-  const dbPath = join(root, "studio.db");
-  return { db: openDb(dbPath), dbPath };
+  mkdirSync(dirname(dbPath), { recursive: true });
+  const fresh = dbPath === ':memory:' || !existsSync(dbPath) || statSync(dbPath).size === 0;
+  const db = openDb(dbPath);
+  // Change only new production defaults, never reinterpret or rewrite a previously saved connection.
+  if (fresh && env.STUDIO_RUNTIME !== 'fake') patchSettings(db, THEIA_ORDER_ADAPTERS, Date.now());
+  return { db, dbPath };
 }
 
 /** cards/<card>/run.ts default-exports (or exports `runner`) a CardRunner (C8, change 003). */
@@ -88,14 +88,6 @@ async function loadCards(): Promise<Record<CardName, CardRunner>> {
     out[name] = runner;
   }
   return out as Record<CardName, CardRunner>;
-}
-
-/** The union of @studio/workers and @studio/workers-fake adapters by id (C3, change 003, AC17). */
-function loadWorkers(root: string, env: NodeJS.ProcessEnv): WorkerRegistry {
-  const adapters = new Map<string, WorkerAdapter>();
-  const models = { claude: env.STUDIO_CLAUDE_MODEL || undefined, codex: env.STUDIO_CODEX_MODEL || undefined };
-  for (const a of [...cliAdapters({ dataRoot: root, models }), ...fakeAdapters({ dataRoot: root })]) adapters.set(a.id, a);
-  return (id) => adapters.get(id);
 }
 
 export function createRuntime(opts: RuntimeOptions = {}): Promise<Runtime> {
@@ -153,8 +145,14 @@ async function assemble(opts: RuntimeOptions, steering: Steering | null): Promis
     port = fakePublishing((videoId) => engine?.currentRoles(videoId) ?? {}, db);
   } else {
     cards = await loadCards();
+    cards.review = withOrderReviewEvidence(cards.review);
     if (wrapCard) for (const name of CARD_NAMES) cards[name] = wrapCard(name, cards[name]);
-    workers = loadWorkers(dataRoot(readSettings(db)), env);
+    workers = createOrderWorkers(db, env, receipt => {
+      opts.log?.('info', 'theia.order.worker', { ...receipt });
+      const row = db.prepare('SELECT attempt FROM cards WHERE video_id=? AND card=?').get(receipt.video, receipt.card);
+      if (typeof row?.attempt === 'number') events.publish({ type: 'card.log', video_id: receipt.video, card: receipt.card as CardName, attempt: row.attempt,
+        level: 'info', message: `Theia ${receipt.phase}: ${receipt.runtime}@${receipt.version}, ${receipt.engine}; one local model call (token count unavailable).` });
+    });
     tools = env.STUDIO_TOOLS === "fixture" ? fixtureMediaTools() : createUvMediaTools({ repoRoot: REPO_ROOT, env });
     port = publishing;
   }

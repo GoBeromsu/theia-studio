@@ -17,10 +17,13 @@ const clip = (page: Page) => page.locator('[data-testid="tl-overlay"][data-overl
 const picture = (page: Page) => page.locator('[data-testid="mon-overlay"][data-overlay-id="ov1"]');
 const ov = (p: EditorProject) => p.overlays?.find(o => o.id === 'ov1');
 
-test('no overlays: V4, V3, V2 are thin empty tracks and there is no overlay picture', async ({ page }) => {
+test('no overlays: V4, V3, V2 stay out of sight until used; "all tracks" shows them as thin empty tracks; there is no overlay picture', async ({ page }) => {
   await ready(page);
-  await expect(page.getByTestId('tl-overlay-lane')).toHaveCount(3);
+  await expect(page.getByTestId('tl-overlay-lane')).toHaveCount(0);
+  await page.getByTestId('tl-all-tracks').click();
   await expect(page.locator('[data-testid="tl-overlay-lane"][data-empty]')).toHaveCount(3);
+  await page.getByTestId('tl-all-tracks').click();
+  await expect(page.getByTestId('tl-overlay-lane')).toHaveCount(0);
   await expect(page.getByTestId('tl-overlay')).toHaveCount(0);
   await expect(page.getByTestId('mon-overlay')).toHaveCount(0);
 });
@@ -28,7 +31,7 @@ test('no overlays: V4, V3, V2 are thin empty tracks and there is no overlay pict
 test('overlay lane: the clip sits on V2 above the graphics, moves and trims with one undo step each, Delete removes it', async ({ page, request }) => {
   const { id } = await withOverlay(page, request);
   await expect(page.getByRole('group', { name: 'V2 비디오 트랙' })).toBeVisible();
-  await expect(page.locator('[data-testid="tl-overlay-lane"][data-lane="3"][data-empty]')).toHaveCount(1);
+  await expect(page.getByTestId('tl-overlay-lane')).toHaveCount(1); // only the track in use; V3 and V4 are not drawn
   const c = clip(page);
   await expect(c).toHaveAttribute('data-start-ms', '1000');
   const lane = (await page.locator('[data-testid="tl-overlay-lane"][data-lane="2"]').boundingBox())!, video = (await page.locator('.ed-tl-video-row').last().boundingBox())!;
@@ -125,7 +128,8 @@ test('monitor: grade is an SVG filter from the contract maths, a video fade dims
 test('drop: a video dragged from the media panel onto V2 becomes a FULL-FRAME clip at the drop time; picture-in-picture is a menu preset', async ({ page, request }) => {
   await ready(page);
   const { id } = await saved(request);
-  // The lanes open while a video asset is dragged.
+  // The upper tracks are not drawn until needed; they open while a video asset is dragged.
+  await expect(page.getByTestId('tl-overlay-lane')).toHaveCount(0);
   await page.evaluate(() => {
     const dt = new DataTransfer(); dt.setData('application/x-studio-asset', 'shore-3');
     (window as unknown as { __dt: DataTransfer }).__dt = dt;

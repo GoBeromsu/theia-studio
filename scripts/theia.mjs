@@ -26,17 +26,23 @@ const usage = `Theia (local video editing workbench)
 
   pnpm theia doctor [--json]             check what is installed and how to fix what is missing
   pnpm theia start                       open the editor on this Mac
+  pnpm theia accounts setup-claude        install the verified Claude Console helper in this checkout only
   pnpm theia --version
   pnpm theia tools                       list editing tools
   pnpm theia call <tool> '<json>'        run one tool
   pnpm theia tools check [--json] [--tool name] [--skip-models]   score every tool (contract, behaviour, safety, coverage); needs no server
   pnpm theia workflow ...                plan, review and save an edit from the terminal
-  pnpm theia mcp-config                  print MCP connection snippets
+  pnpm theia mcp-config                  print optional external MCP client connection snippets
   pnpm theia skills                      list skills (recipes made of those tools)
   pnpm theia skill <id> <project> ['<json args>']   run one on a new draft; prints each step as it finishes
   pnpm theia audio capabilities          local speech models available here
   pnpm theia audio enhance IN.wav OUT.wav [--wet 0.7]
   pnpm theia audio diarize IN.wav
+
+Native Theia agents run with THEIA_AGENT_RUNTIME=senpi (default) or pi.
+Set THEIA_LMSTUDIO_MODEL or THEIA_OLLAMA_MODEL on the server to the local model ID;
+optionally select its provider with THEIA_NATIVE_DEFAULT=lmstudio-local|ollama-local.
+Deterministic editing tools need neither a model nor a model-agent CLI.
 `;
 function capabilities() {
   const has = existsSync(python);
@@ -94,6 +100,7 @@ else if (command === 'doctor') {
   if (rest.includes('--json')) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`); else printDoctor(result);
   process.exit(result.ready ? 0 : 1);
 } else if (command === 'start') run('studio-dev.mjs', rest);
+else if (command === 'accounts' && rest.length === 1 && rest[0] === 'setup-claude') run('setup-claude-account.mjs', []);
 else if (command === 'tools' && rest[0] === 'check') {
   // In-process: builds the tool registry on a temp data root, so no server (and none of the editor ports) is involved.
   const env = { ...process.env, PATH: `${process.env.PATH ?? ''}:/opt/homebrew/bin:/usr/local/bin:${join(homedir(), '.local/bin')}` };

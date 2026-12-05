@@ -17,6 +17,8 @@
     "ic3": "node ic3/run.ts"
   },
   "dependencies": {
+    "@code-yeongyu/senpi": "2026.11.21-2",
+    "@earendil-works/pi-coding-agent": "1.8.0",
     "@studio/contracts": "workspace:*",
     "@studio/engine": "workspace:*",
     "@studio/insight": "workspace:*",
@@ -24,7 +26,9 @@
     "@studio/workers": "workspace:*",
     "@studio/workers-fake": "workspace:*",
     "@studio/youtube": "workspace:*",
-    "fastify": "^5.12.8"
+    "fastify": "^5.12.8",
+    "jose": "6.3.0",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

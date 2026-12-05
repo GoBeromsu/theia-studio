@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { copyFile, mkdir, readFile, readdir } from 'node:fs/promises';
+import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { APIRequestContext, Page } from '@playwright/test';
@@ -31,11 +31,16 @@ test('folders: create, move by menu and by drag, breadcrumb, search across folde
   await newFolder(page, 'B롤');
   const folder = page.locator('[data-testid="folder-row"][data-folder="B롤"]');
   await item(page, clip.id).click({ button: 'right' });
-  await t(page, 'menu-move').click(); await page.locator('[data-testid="move-to"][data-folder="B롤"]').click();
+  // The bin can sit at the right edge (agent layout), where the submenu opens leftwards: travel there like a real pointer.
+  await t(page, 'menu-move').hover();
+  const target = page.locator('[data-testid="move-to"][data-folder="B롤"]'); await expect(target).toBeVisible();
+  const to = (await target.boundingBox())!;
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 }); await page.mouse.down(); await page.mouse.up();
   await expect.poll(async () => (await assets(request)).find(a => a.id === clip.id)?.folder).toBe('B롤');
   await expect(item(page, clip.id), 'left the root listing').toHaveCount(0);
   await expect(folder).toContainText('1');
   // Search is a real filter over every folder.
+  await t(page, 'media-search-toggle').click();
   await t(page, 'media-search').fill('shore-2');
   await expect(item(page, clip.id)).toBeVisible(); await expect(folder).toHaveCount(0);
   await t(page, 'media-search').fill('없는 이름');
@@ -92,60 +97,53 @@ test('폴더 가져오기: a local folder path is copied into the library with p
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const got = (await assets(request)).find(a => a.name === 'beach.mp4');
   expect(got).toBeTruthy();
+  await t(page, 'media-search-toggle').click();
   await t(page, 'media-search').fill('beach');
   await expect(item(page, got!.id)).toBeVisible();
 });
 
-test('settings: role → connection, model and effort are saved at once through the real routes and survive a reload', async ({ page, request, studio }) => {
-  // The fixture server runs with the director off (no providers). Only the provider LIST is added to the real
-  // responses here; every GET/PUT still goes to the real settings routes and the real agent-settings.json.
-  const providers = [
-    { id: 'claude-code', label: 'Claude Code', available: true, detail: '', color: '#D97757', defaultModel: 'sonnet', efforts: ['low', 'medium', 'high'], models: [{ id: 'sonnet', label: 'Sonnet', suggested: true }, { id: 'opus', label: 'Opus', suggested: true }] },
-    { id: 'gjc-openai-codex', label: 'GJC', available: true, detail: '', color: '#0FA37F', defaultModel: 'gpt-test', efforts: ['low', 'high'], models: [] },
-  ];
-  const puts: unknown[] = [];
-  await page.route('**/api/editor/agents/settings', async route => {
-    if (route.request().method() === 'PUT') puts.push(route.request().postDataJSON());
-    const res = await route.fetch(); const body = await res.json();
-    await route.fulfill({ response: res, json: res.ok() ? { ...body, providers, recommended: 'claude-code' } : body });
-  });
+const settingsTest = test.extend({ nativeInventory: true });
+settingsTest('settings: native role and model assignments save through real routes and survive a reload', async ({ page, request, studio }) => {
+  const endpoint = '/api/editor/agents/settings';
+  const cut = { provider: 'lmstudio-local', model: 'fixture/local-editor' };
+  const caption = { provider: 'ollama-local', model: 'fixture-caption:small' };
+  const want = { roles: { cut, caption }, showAgentsAtWork: false };
+  // Observe real, browser-initiated writes, without intercepting or changing any route.
+  async function save(action: () => Promise<void>) {
+    const [res] = await Promise.all([page.waitForResponse(r => new URL(r.url()).pathname === endpoint && r.request().method() === 'PUT'), action()]);
+    expect(res.status(), await res.text()).toBe(200);
+    return (await res.json()).settings;
+  }
   await sample(page, request);
-  await page.keyboard.press('ControlOrMeta+,'); // ⌘, opens settings like any desktop app
+  await page.keyboard.press('ControlOrMeta+,');
   const dialog = page.getByRole('dialog', { name: '설정' });
   await expect(t(page, 'settings-tab-agents')).toHaveAttribute('data-state', 'active');
-  for (const role of ['director', 'cut', 'audio', 'caption', 'motion', 'shorts']) await expect(t(page, `agent-row-${role}`)).toBeVisible();
+  for (const role of ['director', 'cut', 'audio', 'caption', 'motion', 'translate', 'color', 'shorts']) await expect(t(page, 'agent-row-' + role)).toBeVisible();
+  await expect(t(page, 'agent-provider-cut')).toHaveText('LM Studio');
   await expect(t(page, 'agent-status-cut')).toHaveAttribute('data-available', 'true');
-  // The owner picks a subscription, then a model by its name; the CLI in between is never a choice.
-  await expect(t(page, 'agent-provider-cut')).toHaveText('Claude');
-  await expect(t(page, 'agent-settings')).not.toContainText(/GJC|Claude Code/);
-  await expect(t(page, 'agent-status-cut')).toHaveAttribute('data-via', 'Claude Code');
-  // Suggested model from the list, then a free-text id.
-  await t(page, 'agent-model-cut').click(); await page.getByRole('option', { name: 'Opus' }).click();
-  await expect.poll(() => puts.length).toBe(1);
-  await t(page, 'agent-model-audio').click(); await page.getByRole('option', { name: '직접 입력' }).click();
-  await t(page, 'agent-model-input-audio').fill('my-custom/model-1'); await page.keyboard.press('Enter');
-  await t(page, 'agent-effort-cut').click(); await page.getByRole('option', { name: '높음', exact: true }).click();
-  await t(page, 'agent-provider-caption').click(); await page.getByRole('option', { name: 'ChatGPT' }).click();
-  await expect(t(page, 'agent-status-caption')).toHaveAttribute('data-via', 'GJC');
-  await t(page, 'agents-at-work').click();
-  const want = { roles: { cut: { provider: 'claude-code', model: 'opus', effort: 'high' }, audio: { provider: 'claude-code', model: 'my-custom/model-1' }, caption: { provider: 'gjc-openai-codex' } }, showAgentsAtWork: false };
-  await expect.poll(async () => (await (await request.get('/api/editor/agents/settings')).json()).settings).toEqual(want);
-  // An id the server pattern refuses is never sent.
-  const sent = puts.length;
-  await t(page, 'agent-model-motion').click(); await page.getByRole('option', { name: '직접 입력' }).click();
-  await t(page, 'agent-model-input-motion').fill('bad model!'); await page.keyboard.press('Enter');
-  await expect(t(page, 'agent-model-input-motion')).toHaveAttribute('aria-invalid', 'true');
-  await page.waitForTimeout(300); expect(puts.length).toBe(sent);
-  // Persisted on disk by the server, and shown again after a reload.
-  const files = await readdir(studio.temp, { recursive: true });
-  const file = files.find(f => f.endsWith('agent-settings.json'));
-  expect(file, 'agent-settings.json written by the real route').toBeTruthy();
-  expect(JSON.parse(await readFile(join(studio.temp, file!), 'utf8'))).toMatchObject(want);
+  await expect(t(page, 'agent-effort-cut')).toBeDisabled();
+  await t(page, 'agent-model-cut').click();
+  await expect(page.getByRole('option', { name: '직접 입력' })).toHaveCount(0);
+  expect(await save(() => page.getByRole('option', { name: cut.model, exact: true }).click())).toEqual({ roles: { cut }, showAgentsAtWork: true });
+  await t(page, 'agent-provider-caption').click();
+  expect(await save(() => page.getByRole('option', { name: 'Ollama', exact: true }).click())).toMatchObject({ roles: { cut, caption: { provider: caption.provider } } });
+  await expect(t(page, 'agent-status-caption')).toHaveAttribute('data-via', 'Ollama');
+  await t(page, 'agent-model-caption').click();
+  expect(await save(() => page.getByRole('option', { name: caption.model, exact: true }).click())).toEqual({ roles: { cut, caption }, showAgentsAtWork: true });
+  expect(await save(() => t(page, 'agents-at-work').click())).toEqual(want);
+
+  // A different literal, a retired subscription, or an effort cannot replace an authorized native mapping.
+  for (const invalid of [{ ...cut, model: 'fixture/not-configured' }, { provider: 'claude-code' }, { ...cut, effort: 'high' }]) {
+    const res = await request.put(endpoint, { headers: { 'x-studio-client': 'web' }, data: { ...want, roles: { ...want.roles, cut: invalid } } });
+    expect(res.status()).toBe(400); expect(await res.json()).toMatchObject({ error: { code: 'agent_settings_invalid' } });
+  }
+  const res = await request.get(endpoint); expect(res.status()).toBe(200); expect((await res.json()).settings).toEqual(want);
+  expect(JSON.parse(await readFile(join(studio.data, 'editor', 'agent-settings.json'), 'utf8'))).toEqual(want);
   await page.reload();
   await t(page, 'settings-open').click();
-  await expect(t(page, 'agent-model-cut')).toHaveText('Opus');
-  await expect(t(page, 'agent-model-input-audio')).toHaveValue('my-custom/model-1');
-  await expect(t(page, 'agent-effort-cut')).toContainText('높음');
+  await expect(t(page, 'agent-model-cut')).toHaveText(cut.model);
+  await expect(t(page, 'agent-provider-caption')).toHaveText('Ollama');
+  await expect(t(page, 'agent-model-caption')).toHaveText(caption.model);
   await expect(t(page, 'agents-at-work')).toHaveAttribute('aria-checked', 'false');
   // 화면: the theme applies at once.
   await t(page, 'settings-tab-look').click();

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import type { EditorProject } from '../../../../contracts/editor.ts';
-import { composerNeeds, crewSteps, mentionContext, mentionOptions, skillSteps, withContext } from './ChatPanel.tsx';
-import { THREAD_LIMIT, autoEditOn, loadThread, saveThread, setAutoEdit, upsert, type ThreadItem } from './chatThread.ts';
-import { BUILTIN_SKILLS, filterSkills, fuzzy, localSkillFor, parseRun, parseSkills, skillBySlash } from './skillsClient.ts';
+import { EXAMPLES, composerNeeds, crewSteps, mentionContext, mentionOptions, skillSteps, withContext } from './ChatPanel.tsx';
+import { THREAD_LIMIT, autoEditOn, loadThread, saveThread, setAutoEdit, upsert, upsertRun, type ThreadItem } from './chatThread.ts';
+import { BUILTIN_SKILLS, filterSkills, fuzzy, parseRun, parseSkills, skillBySlash, skillForText, slashNames, type Skill } from './skillsClient.ts';
 
 const project: EditorProject = {
   version: 1, title: 't', aspect: '16:9', muted: false,
@@ -19,8 +19,12 @@ const served = parseSkills({ skills: [
 afterEach(() => localStorage.clear());
 
 describe('skills client', () => {
-  it('reads the skill list defensively and strips the slash', () => {
-    expect(served.map((s) => [s.id, s.slash, s.local])).toEqual([['auto-edit', ['자동편집', 'auto'], true], ['silence', ['무음'], true], ['review', ['review'], false]]);
+  it('reads the skill list defensively, strips the slash and puts the English name first', () => {
+    expect(served.map((s) => [s.id, s.slash, s.local])).toEqual([['auto-edit', ['auto-edit', 'auto', '자동편집'], true], ['silence', ['silence', '무음'], true], ['review', ['review'], false]]);
+    expect(slashNames('captions', ['자막', 'captions'])).toEqual(['captions', '자막']);
+    expect(slashNames('audio-check', ['소리점검', 'audio'])).toEqual(['audio-check', 'audio', '소리점검']);
+    expect(slashNames('용어', ['용어'])).toEqual(['용어']);
+    for (const s of BUILTIN_SKILLS) expect(s.slash[0]).toMatch(/^[a-z-]+$/);
     expect(served[2]!.title).toEqual({ ko: 'Review', en: 'Review' });
     expect(parseSkills({ error: 'x' })).toBeNull();
   });
@@ -31,15 +35,42 @@ describe('skills client', () => {
     expect(filterSkills(served, 'rev').map((s) => s.id)).toEqual(['review']);
     expect(filterSkills(served, 'aut')[0]!.id).toBe('auto-edit');
     expect(skillBySlash(served, '/AUTO')?.id).toBe('auto-edit');
+    for (const name of ['/auto-edit', '/자동편집', 'auto']) expect(skillBySlash(served, name)?.id).toBe('auto-edit');
+    for (const name of ['/silence', '/무음']) expect(skillBySlash(served, name)?.id).toBe('silence');
     expect(skillBySlash(served, '/nothing')).toBeNull();
   });
-  it('maps free text to a skill only when exactly one LOCAL skill covers it', () => {
-    expect(localSkillFor('무음 구간을 잘라줘', served)?.id).toBe('silence');
-    expect(localSkillFor('auto edit this', served)?.id).toBe('auto-edit');
-    expect(localSkillFor('인트로를 더 짧게', served)).toBeNull();
-    expect(localSkillFor('무음을 자르고 자동 편집도 해줘', served)).toBeNull();
-    expect(localSkillFor('자동 자막 만들어줘', served)).toBeNull(); // not served
-    expect(localSkillFor('자동 자막 만들어줘', BUILTIN_SKILLS)?.builtin).toBe('captions');
+  const sk = (id: string, local = true): Skill => ({ id, slash: [id], title: { ko: id, en: id }, description: { ko: '', en: '' }, local });
+  const all = ['auto-edit', 'silence', 'captions', 'shorts', 'loudness'].map((id) => sk(id));
+  const pick = (text: string, skills: readonly Skill[] = all) => skillForText(text, skills)?.id ?? null;
+  it('plain text that clearly asks for one built-in skill maps to it, in Korean and English', () => {
+    for (const text of ['무음 구간을 잘라줘', '말이 없는 구간을 줄여줘', '무음 줄이기', '이 영상 무음 좀 삭제해주세요', '침묵 제거', 'Cut the silent parts', 'please remove silence', 'trim the pauses', 'Can you cut the dead air?']) expect([text, pick(text)]).toEqual([text, 'silence']);
+    for (const text of ['자동 자막', '자동 자막 만들어줘', '자막 만들어줘', '자막 달아줘', '받아쓰기 해줘', 'auto captions', 'Add captions', 'generate subtitles please', 'transcribe this video']) expect([text, pick(text)]).toEqual([text, 'captions']);
+    for (const text of ['쇼츠 만들어줘', '쇼츠 추천해줘', '숏폼 뽑아줘', 'make shorts', 'Find shorts in this video']) expect([text, pick(text)]).toEqual([text, 'shorts']);
+    for (const text of ['자동 편집', '자동편집 해줘', '알아서 편집해줘', 'auto edit this', 'Auto-edit please']) expect([text, pick(text)]).toEqual([text, 'auto-edit']);
+    for (const text of ['음량 맞춰줘', 'normalize the volume']) expect([text, pick(text)]).toEqual([text, 'loudness']);
+  });
+  it('the examples on the empty chat do what they say: the first two run a built-in skill in both languages, the last is free text', () => {
+    expect(EXAMPLES.length).toBe(3);
+    expect(EXAMPLES.map((x) => [pick(x.ko), pick(x.en)])).toEqual([['silence', 'silence'], ['captions', 'captions'], [null, null]]);
+    expect(EXAMPLES.slice(0, 2).map((x) => [skillForText(x.ko, BUILTIN_SKILLS)?.builtin, skillForText(x.en, BUILTIN_SKILLS)?.builtin])).toEqual([['silence', 'silence'], ['captions', 'captions']]);
+  });
+  it('ambiguous text never triggers a skill', () => {
+    for (const text of [
+      '', '인트로를 더 짧게 잘라줘', '자막 오타를 고쳐줘', 'Make the intro shorter', 'Fix the caption typos', // no skill named, or no action of that skill
+      '무음', '자막', '쇼츠', 'shorts', 'silence', // a topic, not a request
+      '무음을 자르고 자동 편집도 해줘', '쇼츠에 자막 달아줘', 'cut silence and add captions', // two skills
+      '무음 구간은 그대로 둬', '무음 잘라내지 마', '무음 삭제하지 말고 줄여줘', "don't cut the silence", 'cut silence but not the intro', // negation
+      '무음을 자르고 인트로도 줄여줘', '자막 크게 만들어줘', '쇼츠 가로로 만들어줘', '쇼츠 3개 만들어줘', 'make shorts with big captions', 'remove captions', '자막 지워줘', 'volume up', // more than the skill does
+      '무음이 뭐야?', '무음 삭제할까?', '자동 편집 끄기', 'how do I cut silence', 'what is auto edit', // questions and settings
+      '/silence', '/무음 잘라줘', // a slash command is not plain text
+      '무음 잘라줘 '.repeat(10), // too long to be one clear request
+    ]) expect([text, pick(text)]).toEqual([text, null]);
+  });
+  it('only a skill the server lists and marks local can be picked', () => {
+    expect(pick('무음 구간을 잘라줘', served)).toBe('silence');
+    expect(pick('자동 자막 만들어줘', served)).toBeNull(); // not served
+    expect(pick('무음 잘라줘', [sk('silence', false)])).toBeNull(); // would use a subscription: stays free text
+    expect(skillForText('자동 자막 만들어줘', BUILTIN_SKILLS)?.builtin).toBe('captions');
   });
   it('reads a run; unknown statuses stay neutral', () => {
     const run = parseRun({ run: { id: 'r1', skill: 'silence', project_id: 'p', status: 'weird', steps: [{ n: 1, tool: 'analyze_silence', title: { ko: '무음 찾기', en: 'Find silence' }, args_summary: 'min 400ms', status: 'done', summary: { ko: '3곳', en: '3 found' }, ms: 12 }, { n: 2, tool: 'apply_commands', title: { ko: '자르기', en: 'Cut' }, status: 'odd', summary: null, error: { code: 'x', hint: '다시' } }], draft_id: 'd1', result: { summary: { ko: '끝', en: 'Done' }, review: { errors: 0, warnings: 1, notes: 2 } } } })!;
@@ -64,6 +95,16 @@ describe('thread', () => {
     expect(loadThread('other')).toEqual([]);
     localStorage.setItem('theia:chat:v1:bad', '{');
     expect(loadThread('bad')).toEqual([]);
+  });
+  it('a run keeps the request that started it across progress updates, and only then', () => {
+    const run = (status: 'running' | 'ready', request?: string) => ({ id: 'r', kind: 'run' as const, source: 'skill' as const, title: { ko: 'a', en: 'a' }, status, steps: [], ...(request ? { request } : {}) });
+    let items = upsertRun([], run('running', '무음 구간을 잘라줘'));
+    items = upsertRun(items, run('ready'));
+    expect(items).toEqual([run('ready', '무음 구간을 잘라줘')]);
+    saveThread('p1', items);
+    expect(loadThread('p1')).toEqual(items);
+    expect(loadThread('p2')).toEqual([]); // another session never sees it
+    expect(upsertRun([], run('ready'))[0]).not.toHaveProperty('request'); // a button-started run has none
   });
   it('auto edit after import is on by default and remembered', () => {
     expect(autoEditOn()).toBe(true);

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EditorProject } from '../../../contracts/editor.ts';
 import { parseAgentSettings, readAgentSettings, settingsPath } from '../src/editor/agent-settings.ts';
-import { LOGIN_HINTS, connectionRow } from '../src/editor/connections.ts';
+import { LOGIN_HINTS, connectionRow, registerConnections } from '../src/editor/connections.ts';
 import { createDirectorProviderLayer, defaultConfig } from '../src/editor/director-provider.ts';
 import { registerEditorDirector, type DirectorServices } from '../src/editor/director.ts';
 import { registerEditorProjects } from '../src/editor/projects.ts';
@@ -61,6 +61,35 @@ describe('GET /editor/agents/connections', () => {
     expect(c.run).not.toHaveBeenCalled();
     expect(await readdir(c.root)).not.toContain('agent-settings.json'); // reading writes nothing
   });
+  it('reports native setup instead of login, probes only live native rows, and preserves legacy switches without advertising their CLI', async () => {
+    const sources: Fake[] = [{ id: 'lmstudio-local', available: false, installed: false, detail: '모델 서버 설정 필요' }, { id: 'ollama-local', available: true }];
+    const probe = vi.fn(async (id: string) => ({ id, available: true, label: id, detail: 'ok' }));
+    const c = await setup({ providers: sources, services: {probe} });
+    const old = { roles: { audio: { provider: 'claude-code', model: 'opus', effort: 'max' } }, showAgentsAtWork: false, connections: { disconnected: ['claude-code'], inbound: false } };
+    const bytes = JSON.stringify(old); await writeFile(settingsPath(c.root), bytes);
+    const v = await c.view(); expect(v.providers).toHaveLength(2);
+    expect(v.providers[0]).toMatchObject({ id: 'lmstudio-local', label: 'LM Studio · 로컬 모델', native: true, via: 'LM Studio', subscription: null, state: 'setup_needed', login_hint: null });
+    expect(v.providers[1]).toMatchObject({ id: 'ollama-local', label: 'Ollama · 로컬 모델', native: true, via: 'Ollama', subscription: null, state: 'connected', login_hint: null });
+    expect(JSON.stringify(v.providers)).not.toMatch(/구독|claude|gjc|login_needed|brew|codex/i);
+    expect(await readFile(settingsPath(c.root), 'utf8')).toBe(bytes);
+    expect((await c.call('POST', `${CONN}/claude-code/check`)).statusCode).toBe(404); expect(probe).not.toHaveBeenCalled();
+    expect((await c.call('POST', `${CONN}/lmstudio-local/check`)).json()).toMatchObject({ state: 'connected', login_hint: null });
+    expect(probe.mock.calls).toEqual([['lmstudio-local']]);
+    const off = await c.call('PUT', `${CONN}/ollama-local`, {enabled: false}); expect(off.statusCode).toBe(200);
+    expect(off.json().providers[1]).toMatchObject({ state: 'disconnected', enabled: false, native: true });
+    expect(await readAgentSettings(c.root)).toEqual({ ...old, connections: { disconnected: ['claude-code', 'ollama-local'], inbound: false } });
+    // A legacy PUT changes only its own old switch. It cannot add a row, run a CLI or rewrite a role.
+    const legacy = await c.call('PUT', `${CONN}/claude-code`, {enabled: true}); expect(legacy.statusCode).toBe(200);
+    expect(legacy.json().providers.map((p: {id: string}) => p.id)).toEqual(sources.map(p => p.id));
+    expect(await readAgentSettings(c.root)).toEqual({ ...old, connections: {disconnected: ['ollama-local'], inbound: false} });
+    expect(c.run).not.toHaveBeenCalled();
+  });
+  it('passes the actual runtime and model transport through when the status service supplies them', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cutroom-conn-runtime-')), app = Fastify();
+    clean.push(async () => { await app.close(); await rm(root, {recursive: true, force: true}); });
+    registerConnections(app, root, {available: async () => ({ providers: [], recommended: null, runtime: 'pi', modelTransport: 'local-http' })});
+    expect((await app.inject(CONN)).json()).toMatchObject({ providers: [], runtime: 'pi', modelTransport: 'local-http' });
+  });
   it('an unknown provider id has no catalog names and no hint; installed is null when not reported', () => {
     expect(connectionRow({ id: 'test-x', label: 'T', available: true, detail: 'd' }, { roles: {}, showAgentsAtWork: true }, undefined))
       .toEqual({ id: 'test-x', label: 'T', subscription: null, via: null, installed: null, available: true, enabled: true, detail: 'd', login_hint: null, checked_at: null, state: 'connected' });
@@ -92,7 +121,6 @@ describe('POST /editor/agents/connections/:id/check', () => {
   });
   it('is bounded: a probe that hangs answers 504 connection_check_timeout', async () => {
     const c = await setup({ tools: false });
-    const { registerConnections } = await import('../src/editor/connections.ts');
     const app = Fastify(); clean.push(() => app.close());
     registerConnections(app, c.root, { available: async () => ({ providers: [{ id: 'claude-code', label: 'c', available: false, detail: '' }], recommended: null }), probe: () => new Promise(() => {}), checkTimeoutMs: 30 });
     const r = await app.inject({ method: 'POST', url: `${CONN}/claude-code/check` });

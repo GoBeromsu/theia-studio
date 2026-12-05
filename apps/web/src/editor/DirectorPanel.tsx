@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useTheiaLocale } from './theiaLocale.ts';
+import { assignedModel, useAgentSettings, modelUsable } from './agentSettings.tsx';
+import { useConnections } from './connections.ts';
+import { mappingHint, nativeCatalog, nativeIntro, nativeVia, runtimeOf, type RuntimeInfo } from './nativeModels.ts';
+import { theiaBaseFingerprint } from './theiaAgentReview.ts';
 import { Captions, Check, CircleAlert, Image as ImageIcon, Lightbulb, LoaderCircle, RotateCw, SlidersHorizontal, Square, X } from 'lucide-react';
 import { durationOf, validCaptionLang, validStyleProfile, validateEditorProjectShape, type CaptionLang, type EditorProject, type EditorTranslations } from '../../../../contracts/editor.ts';
-import { api, errorText } from '../lib/api.ts';
+import { api, ApiError, errorText } from '../lib/api.ts';
 import { validAudio, validMaster } from '../../../../contracts/editor-audio.ts';
 import { validCaptionStyle } from '../../../../contracts/editor-captions.ts';
 import { validGrade, validLook, validVideoFade } from '../../../../contracts/editor-grade.ts';
@@ -9,14 +14,14 @@ import { validFraming, type EditorFraming } from '../../../../contracts/editor-f
 import { shortTime } from './model.ts';
 import './dock.css';
 import './director.css';
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, Field, IconButton, Popover, PopoverContent, PopoverTrigger, Segmented, Select, Textarea, Tip, cn } from './ui/index.ts';
+import { Button, Checkbox, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, Field, IconButton, Popover, PopoverContent, PopoverTrigger, Segmented, Select, Textarea, Tip, cn } from './ui/index.ts';
 
-/* Subscription director (cloud CLI subscription, not the local planner). The panel only talks to
- * /api/editor/director/*. Nothing is sent until the owner presses the start button; status polling exists only for a job
- * this tab started and stops on 중지, project switch or unmount. It is never resumed on open. */
+/* Theia owns its runs and proposals. The selected subscription supplies model responses only. Polling for a run
+ * started by this tab still stops on cancel, project switch or unmount. Local history opens only on request;
+ * looking at a past proposal never resubmits a subscription job. */
 
-export type DirectorProvider = { id: string; label: string; available: boolean; detail: string };
-export type DirectorStatus = { providers: DirectorProvider[]; recommended: string | null };
+export type DirectorProvider = { id: string; label: string; available: boolean; detail: string; via?: string; defaultModel?: string };
+export type DirectorStatus = RuntimeInfo & { providers: DirectorProvider[]; recommended: string | null };
 export type DirectorJobStatus = 'queued' | 'analyzing' | 'planning' | 'ready' | 'failed' | 'cancelled';
 /** `role` is the Korean label of the specialist that produced it ("컷"); absent for the whole-edit director. */
 /** Changes of one agent in a crew proposal; `error` = that agent failed (its hint), nothing of it was merged. */
@@ -37,6 +42,10 @@ export type DirectorRequest = {
   shareText: boolean;
   shareFrames: boolean;
   consent: true;
+  /** Local-only recovery proof of the original, before any model-facing redaction. */
+  projectId?: string;
+  baseFingerprint?: string;
+  contextTurns?: 2;
   /** Only present when a specialist is asked; the whole-edit request stays exactly as before. */
   role?: DirectorRoleId;
 };
@@ -301,6 +310,7 @@ export function directorRequest(
   shareText: boolean,
   shareFrames: boolean,
   role?: DirectorRoleId,
+  contextTurns?: 2,
 ): DirectorRequest {
   return {
     project: sanitizeForDirector(p, shareText),
@@ -310,6 +320,7 @@ export function directorRequest(
     shareFrames,
     consent: true,
     ...(role ? { role } : {}),
+    ...(contextTurns === 2 ? { contextTurns } : {}),
   };
 }
 
@@ -427,6 +438,10 @@ export function TimelineGraphic({ project, label }: { project: EditorProject; la
   );
 }
 
+/** Scope current clients' status and cancellation requests to the project that started the job, even after a tab switch. */
+export const agentJobPath = (kind: 'director' | 'crew', id: string, projectId?: string): string =>
+  `/editor/${kind}/jobs/${encodeURIComponent(id)}${projectId ? `?projectId=${encodeURIComponent(projectId)}` : ''}`;
+
 type Api = {
   get: <T>(path: string) => Promise<T>;
   delete: <T>(path: string) => Promise<T>;
@@ -436,6 +451,7 @@ export async function pollJob(
   id: string,
   opts: {
     api: Api;
+    projectId?: string;
     stop: () => boolean;
     onUpdate: (j: DirectorJob) => void;
     sleep?: (ms: number) => Promise<void>;
@@ -445,7 +461,7 @@ export async function pollJob(
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   for (;;) {
     if (opts.stop()) return null;
-    const j = await opts.api.get<DirectorJob>(`/editor/director/jobs/${encodeURIComponent(id)}`);
+    const j = await opts.api.get<DirectorJob>(agentJobPath('director', id, opts.projectId));
     if (opts.stop()) return null;
     opts.onUpdate(j);
     if (isTerminal(j.status)) return j;
@@ -482,22 +498,24 @@ export function ChangeList({ details, groups }: { details: string[]; groups?: Ch
 /* Shared composer controls (also used by CrewPanel). */
 
 /** The one primary button. Running: spinner + who works; hover or focus swaps to 중지 in the same footprint. */
-export function RunButton(p: { running: boolean; who: string; calls: number; disabled: boolean; reason: string; label: string; onStart: () => void; onStop: () => void; stoppable?: boolean }) {
+export function RunButton(p: { running: boolean; preparing?: boolean; who: string; calls: number; costHint?: string; disabled: boolean; reason: string; label: string; onStart: () => void; onStop: () => void; stoppable?: boolean }) {
+  const {t} = useTheiaLocale();
+  const stopLabel = p.preparing ? t('시작 요청 취소', 'Cancel start request') : t('중지', 'Stop');
   if (p.running)
     return (
-      <Button variant="secondary" className="group grid min-w-0 flex-1 place-items-center" data-testid="director-cancel" aria-label="중지" disabled={p.stoppable === false} onClick={p.onStop}>
+      <Button variant="secondary" className="group grid min-w-0 flex-1 place-items-center" data-testid={p.preparing ? 'theia-cancel-start' : 'director-cancel'} aria-label={stopLabel} disabled={p.stoppable === false} onClick={p.onStop}>
         <span className="col-start-1 row-start-1 inline-flex min-w-0 items-center gap-1.5 group-hover:invisible group-focus-visible:invisible">
           <LoaderCircle className="dk-spin" />
           <span className="truncate">{p.who}</span>
         </span>
         <span className="invisible col-start-1 row-start-1 inline-flex items-center gap-1.5 text-danger group-hover:visible group-focus-visible:visible">
           <Square />
-          중지
+          {stopLabel}
         </span>
       </Button>
     );
   return (
-    <Tip label={p.reason || `구독 호출 ${p.calls}회`} side="top">
+    <Tip label={p.reason || p.costHint || `모델 호출 ${p.calls}회`} side="top">
       <span className="flex min-w-0 flex-1" data-testid={p.reason ? 'director-why' : undefined}>
         <Button variant="primary" className="w-full" data-testid="director-submit" aria-label={p.label} disabled={p.disabled} onClick={p.onStart}>
           맡기기
@@ -523,6 +541,111 @@ export function ShareToggles(p: { frames?: boolean; text?: boolean; onFrames?: (
       )}
     </>
   );
+}
+
+/** One-shot grant for this project revision and exact request. Never kept in settings, history, or presets. */
+export function useContextGrant(project: EditorProject, scope: string) {
+  // Reset for a changed scope before committing the new controls. A delayed passive effect can otherwise
+  // revoke a fresh click made just after subscription discovery changed the scope and enabled the run button.
+  const [choice, setChoice] = useState({project, scope, allowed:false});
+  const current = choice.project === project && choice.scope === scope;
+  if (!current) setChoice({project, scope, allowed:false});
+  return { allowed: current && choice.allowed, set: (allowed: boolean) => setChoice({project, scope, allowed}) };
+}
+
+export function ContextTurnConsent(p: { allowed: boolean; set: (value: boolean) => void; disabled: boolean; windowed?: boolean; needsPlan?: boolean; testId?:string }) {
+  const { t } = useTheiaLocale();
+  const id = useId();
+  return <div className="flex min-w-0 items-start gap-1.5 text-xs text-fg-2">
+    <Checkbox className="mt-0.5" id={id} data-testid={p.testId ?? "theia-context-grant"} disabled={p.disabled} checked={p.allowed} onCheckedChange={v => p.set(v === true)} />
+    <label htmlFor={id}>
+      {t('문맥을 확인한 뒤 모델에 한 번 더 물어보기', 'Allow one extra model call to check context')}
+      <small className="block text-fg-3">{p.needsPlan
+        ? t('모델 호출 한도를 확인한 뒤 선택할 수 있습니다.', 'Available once the call limit is known.')
+        : p.windowed ? t('담당별 실행 구간당 모델 호출: 기본 1회, 허용 시 최대 2회.', 'Per role and window: 1 model call by default, up to 2 if allowed.')
+        : t('이번 편집의 모델 호출: 기본 1회, 허용 시 최대 2회.', 'This edit: 1 model call by default, up to 2 if allowed.')}</small>
+    </label>
+  </div>;
+}
+
+const runStates = {
+  running: ['실행 중', 'Running'], ready: ['제안 준비됨', 'Proposal ready'],
+  interrupted: ['중단됨 · 자동 재시작 없음', 'Interrupted · not restarted'],
+  failed: ['실패', 'Failed'], cancelled: ['취소됨', 'Cancelled'],
+} as const;
+type HistoryRow = { id: string; kind: string; state: keyof typeof runStates; updatedAt: number };
+type HistoryProps = Pick<Props, 'project' | 'projectId' | 'latest' | 'onPreview' | 'blocked'> & {runtimeInfo?: RuntimeInfo | null; native?: boolean};
+
+/** Local metadata is fetched only on request. Even a ready entry can only open the existing preview, never apply. */
+export function TheiaAgentHeader(props: HistoryProps) {
+  const { t, intl } = useTheiaLocale();
+  const id = useId();
+  const [historyRuntime, setHistoryRuntime] = useState<string | null>(null);
+  const engine = historyRuntime ?? runtimeOf(props.runtimeInfo);
+  const [open, setOpen] = useState(false), [rows, setRows] = useState<HistoryRow[] | null>(null);
+  const [error, setError] = useState(''), [reviewing, setReviewing] = useState(false);
+  const generation = useRef(0), latestProps = useRef(props);
+  latestProps.current = props;
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    void api.get<RuntimeInfo & {runs: HistoryRow[]}>(`/editor/agent/runs?projectId=${encodeURIComponent(props.projectId)}`).then(result => {
+      if (!live) return;
+      if (!Array.isArray(result?.runs)) throw new Error('invalid_local_history');
+      setHistoryRuntime(runtimeOf(result));
+      setRows(result.runs.filter(x => x && typeof x.id === 'string' && Object.hasOwn(runStates, x.state)
+        && Number.isFinite(x.updatedAt) && Math.abs(x.updatedAt) <= 8.64e15).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5));
+    }).catch(() => { if (live) { setRows([]); setError(t('이 프로젝트의 기록을 읽지 못했습니다.', 'Could not read this project’s history.')); } });
+    return () => { live = false; generation.current++; };
+  }, [open, props.projectId, t]);
+  function toggle() {
+    generation.current++; setReviewing(false); setError(''); setRows(null); setOpen(!open);
+  }
+  async function review(row: HistoryRow) {
+    if (props.blocked || reviewing || !open || row.state !== 'ready') return;
+    const base = props.project, projectId = props.projectId, ticket = ++generation.current;
+    const live = () => generation.current === ticket;
+    const sameBase = () => latestProps.current.projectId === projectId && latestProps.current.project === base && latestProps.current.latest() === base && !latestProps.current.blocked;
+    const stale = t('편집본이 달라졌거나 기준 기록이 없어 이 제안을 열지 않았습니다.', 'The edit changed or its original fingerprint is unavailable. This proposal was not opened.');
+    setReviewing(true); setError('');
+    try {
+      const baseFingerprint = await theiaBaseFingerprint(base);
+      if (!live()) return;
+      if (!sameBase() || !baseFingerprint) return setError(stale);
+      const data = await api.post<{proposal: DirectorProposal; kind: string; role?: string}>(`/editor/agent/runs/${encodeURIComponent(row.id)}/review`, {projectId, baseFingerprint});
+      if (!live()) return;
+      if (!sameBase()) return setError(stale);
+      const p = data?.proposal, restored = restoreFromDirector(base, p?.project);
+      if (!restored || !p || typeof p.summary !== 'string' || typeof p.engine !== 'string' || !Array.isArray(p.details) || !p.details.every(line => typeof line === 'string')) return setError(stale);
+      const role = ROLE_IDS.find(r => r === data.role);
+      if (!latestProps.current.onPreview({project:restored, summary:p.summary, details:p.details, engine:p.engine, ...(role ? {role:ROLE_COPY[role].label} : {})}, base))
+        setError(t('다른 제안을 먼저 적용하거나 닫으세요.', 'Apply or close the other proposal first.'));
+    } catch (e) {
+      if (live()) setError(e instanceof ApiError && e.status === 410
+        ? t('이 제안은 보관 기간이나 크기 제한으로 남아 있지 않습니다. 기록만 볼 수 있습니다.', 'This proposal exceeded the retention or size limit. Only its history remains.')
+        : e instanceof ApiError && e.code === 'theia_review_partial' ? t('일부 구간이나 담당이 끝나지 않은 작업입니다. 지난 작업에서는 제안을 열지 않습니다.', 'Some windows or roles did not finish. This partial proposal is not available in history.')
+        : e instanceof ApiError && e.code === 'theia_review_stale' ? stale
+        : e instanceof ApiError && e.status === 409 ? t('현재 편집본에서는 이 제안을 다시 열 수 없습니다. 원본은 그대로입니다.', 'This proposal cannot be reopened for the current edit. The original is unchanged.')
+        : t('저장된 제안을 열지 못했습니다. 원본은 그대로입니다.', 'Could not open the saved proposal. The original is unchanged.'));
+    }
+    finally { if (live()) setReviewing(false); }
+  }
+  return <div className="flex min-w-0 flex-col gap-1" data-testid="theia-agent-identity">
+    <div className="flex items-center justify-between gap-1"><strong className="text-sm text-fg">{t('Theia 편집 에이전트', 'Theia editing agent')}</strong>
+      <Button variant="ghost" aria-expanded={open} aria-controls={id} data-testid="theia-history-toggle" onClick={toggle}>{t('지난 작업', 'Past runs')}</Button></div>
+    <small className="text-xs text-fg-2">{engine ? t(`실행 엔진: ${engine} SDK. `, `Engine: ${engine} SDK. `) : ''}{props.native ? nativeIntro() : t('Theia가 편집 도구를 실행하고, 선택한 모델은 응답만 제공합니다.', 'Theia runs the editing tools; the selected model supplies responses only.')}</small>
+    {open && <div id={id} className="flex flex-col gap-1 text-xs text-fg-2" data-testid="theia-history" aria-live="polite">
+      {rows === null && t('기록 읽는 중…', 'Reading history…')}
+      {rows?.length === 0 && !error && t('이 프로젝트의 작업 기록이 없습니다.', 'No runs recorded for this project.')}
+      {!!rows?.length && <ul className="m-0 flex list-none flex-col gap-1 p-0">{rows.map(row => {
+        const label = row.kind === 'crew' ? t('크루', 'Crew') : row.kind === 'director' ? t('전체 편집', 'Whole edit') : row.kind === 'role' ? t('담당 편집', 'Role edit') : t('작업', 'Run');
+        const names = runStates[row.state];
+        return <li key={row.id} className="flex flex-wrap items-center gap-1"><time dateTime={new Date(row.updatedAt).toISOString()}>{new Intl.DateTimeFormat(intl, {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'}).format(row.updatedAt)}</time> · {label} · {t(names[0], names[1])}
+          {row.state === 'ready' && ['director','role','crew'].includes(row.kind) && <Button variant="ghost" disabled={props.blocked || reviewing} onClick={() => void review(row)}>{t('제안 미리보기', 'Preview proposal')}</Button>}</li>;
+      })}</ul>}
+      {error && <span role="alert" className="text-warn">{error}</span>}
+    </div>}
+  </div>;
 }
 
 export type IdeaGroup = { label?: string; items: readonly { id: string; label: string; text: string }[] };
@@ -591,23 +714,34 @@ type Props = {
   onCreate: (project: EditorProject) => Promise<void>;
 };
 
-/** The single whole-edit ("전체") run: one subscription call, result as a new project or a compare-first preview. */
+/** A whole edit gets one model decision by default; the owner may grant a second for this request only. */
 export function DirectorPanel({ project, projectId, blocked, latest, onBusy, onPreview, onCreate }: Props) {
   const [status, setStatus] = useState<DirectorStatus | null>(null),
     [checking, setChecking] = useState(false);
-  const [provider, setProvider] = useState(''),
+  const settings = useAgentSettings(), connections = useConnections();
+  const [selection, setProvider] = useState<string | null>(null),
     [draft, setDraft] = useState<string | null>(null),
     [mode, setMode] = useState<DirectorMode>('create'),
     [shareText, setShareText] = useState(false),
     [shareFrames, setShareFrames] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const run = useRef(0),
-    jobRef = useRef<string | null>(null),
+    jobRef = useRef<{id:string; projectId:string} | null>(null),
     phaseRef = useRef(phase),
     createdId = useRef<string | null>(null),
     lastId = useRef(projectId);
   phaseRef.current = phase;
   const brief = draft ?? DEFAULT_BRIEF;
+  const { t } = useTheiaLocale();
+  const providers = status?.providers ?? [];
+  const native = nativeCatalog(providers) || (status?.modelTransport ?? status?.metadata?.modelTransport) === 'native-local';
+  const saved = settings.data?.settings.roles.director;
+  const provider = selection ?? saved?.provider ?? (settings.loading || (native && settings.managed && !settings.data) ? '' : status?.recommended ?? (!native ? providers.find(p => p.available)?.id : undefined) ?? '');
+  const chosen = providers.find(p => p.id === provider);
+  const mapped = assignedModel(settings.data, 'director');
+  const connection = connections.data?.providers.find(p => p.id === provider);
+  const ready = !!chosen?.available && connection?.enabled !== false && !(native && saved?.provider === provider && (!modelUsable(mapped?.provider, saved.model) || saved.effort));
+  const contextGrant = useContextGrant(project, JSON.stringify([projectId, provider, mapped?.model, mapped?.effort, ready, brief, shareText, shareFrames]));
   const busy = phase.kind === 'running' || phase.kind === 'creating';
   const onBusyRef = useRef(onBusy);
   onBusyRef.current = onBusy;
@@ -618,12 +752,7 @@ export function DirectorPanel({ project, projectId, blocked, latest, onBusy, onP
     try {
       const s = await api.get<DirectorStatus>('/editor/director/status');
       const providers = Array.isArray(s?.providers) ? s.providers : [];
-      setStatus({ providers, recommended: s?.recommended ?? null });
-      setProvider((cur) => {
-        if (providers.some((p) => p.id === cur && p.available)) return cur;
-        const rec = providers.find((p) => p.id === s?.recommended && p.available);
-        return (rec ?? providers.find((p) => p.available))?.id ?? '';
-      });
+      setStatus({ ...s, providers, recommended: s?.recommended ?? null });
     } catch {
       setStatus(null);
     } finally {
@@ -637,18 +766,18 @@ export function DirectorPanel({ project, projectId, blocked, latest, onBusy, onP
 
   function stopJob(reason: string, stale = false) {
     run.current++;
-    const id = jobRef.current;
+    const job = jobRef.current;
     jobRef.current = null;
-    if (id) void api.delete(`/editor/director/jobs/${encodeURIComponent(id)}`).catch(() => {});
+    if (job) void api.delete(agentJobPath('director', job.id, job.projectId)).catch(() => {});
     setPhase(reason ? { kind: 'error', message: reason, stale } : { kind: 'idle' });
   }
   // Unmount: stop polling and cancel the server job.
   useEffect(
     () => () => {
       run.current++;
-      const id = jobRef.current;
+      const job = jobRef.current;
       jobRef.current = null;
-      if (id) void api.delete(`/editor/director/jobs/${encodeURIComponent(id)}`).catch(() => {});
+      if (job) void api.delete(agentJobPath('director', job.id, job.projectId)).catch(() => {});
     },
     [],
   );
@@ -656,6 +785,7 @@ export function DirectorPanel({ project, projectId, blocked, latest, onBusy, onP
   useEffect(() => {
     if (lastId.current === projectId) return;
     lastId.current = projectId;
+    setShareText(false); setShareFrames(false);
     const k = phaseRef.current.kind;
     if (k === 'creating' || (k === 'created' && !createdId.current)) {
       createdId.current = projectId;
@@ -679,7 +809,7 @@ export function DirectorPanel({ project, projectId, blocked, latest, onBusy, onP
     const { role: _ignored, ...proposal } = got;
     if (runMode === 'preview') {
       const restored = restoreFromDirector(base, proposal.project);
-      if (!restored) throw new Error('구독 에이전트가 이 프로젝트에 맞지 않는 편집안을 돌려주었습니다. 원본은 그대로입니다.');
+      if (!restored) throw new Error('편집 에이전트가 이 프로젝트에 맞지 않는 편집안을 돌려주었습니다. 원본은 그대로입니다.');
       if (!onPreview({ ...proposal, project: restored }, base))
         throw new Error('편집안을 띄울 수 없습니다. 다른 제안을 먼저 적용하거나 취소하세요.');
       setPhase({ kind: 'previewed' });
@@ -687,7 +817,7 @@ export function DirectorPanel({ project, projectId, blocked, latest, onBusy, onP
     }
     const title = editedTitle(base.title);
     const restored = restoreFromDirector(base, proposal.project, title);
-    if (!restored) throw new Error('구독 에이전트가 이 프로젝트에 맞지 않는 편집안을 돌려주었습니다. 원본은 그대로입니다.');
+    if (!restored) throw new Error('편집 에이전트가 이 프로젝트에 맞지 않는 편집안을 돌려주었습니다. 원본은 그대로입니다.');
     await createProject({ ...proposal, project: restored }, base.title);
   }
   async function createProject(p: DirectorProposal, originalTitle: string) {
@@ -702,26 +832,34 @@ export function DirectorPanel({ project, projectId, blocked, latest, onBusy, onP
   }
 
   async function start() {
-    if (busy || blocked || !provider || !brief.trim() || !project.clips.length) return;
+    if (busy || blocked || !ready || !brief.trim() || !project.clips.length) return;
     const base = project,
       runMode = mode,
       index = ++run.current,
-      wanted = { text: shareText, frames: shareFrames };
+      wanted = { text: shareText, frames: shareFrames, turns: contextGrant.allowed ? 2 as const : undefined };
+    contextGrant.set(false);
     createdId.current = null;
     setPhase({ kind: 'running', jobId: null, status: 'queued', message: '' });
     const live = () => run.current === index;
     try {
-      const job = await api.post<DirectorJob>('/editor/director/jobs', directorRequest(base, provider, brief, wanted.text, wanted.frames));
+      const baseFingerprint = await theiaBaseFingerprint(base);
+      if (!live()) return;
+      if (latest() !== base) return setPhase({ kind: 'error', stale: true, message: t('편집본이 바뀌어서 모델을 호출하지 않았습니다.', 'The edit changed. No model call was made.') });
+      const job = await api.post<DirectorJob>('/editor/director/jobs', {
+        ...directorRequest(base, provider, brief, wanted.text, wanted.frames, undefined, wanted.turns),
+        nativeOnly:true, // Older servers must reject this start, never execute a legacy assignment.
+        projectId, ...(baseFingerprint ? { baseFingerprint } : {}),
+      });
       if (!live()) {
-        void api.delete(`/editor/director/jobs/${encodeURIComponent(job.id)}`).catch(() => {});
+        void api.delete(agentJobPath('director', job.id, projectId)).catch(() => {});
         return;
       }
-      jobRef.current = job.id;
+      jobRef.current = {id:job.id, projectId};
       setPhase({ kind: 'running', jobId: job.id, status: job.status, message: job.message ?? '' });
       const done = isTerminal(job.status)
         ? job
         : await pollJob(job.id, {
-            api,
+            api, projectId,
             stop: () => !live(),
             onUpdate: (j) => setPhase({ kind: 'running', jobId: job.id, status: j.status, message: j.message ?? '' }),
           });
@@ -732,7 +870,7 @@ export function DirectorPanel({ project, projectId, blocked, latest, onBusy, onP
       setShareFrames(false);
       if (done.status === 'cancelled') return setPhase({ kind: 'error', message: '자동 편집이 중지되었습니다.' });
       if (done.status === 'failed' || !done.proposal)
-        return setPhase({ kind: 'error', message: done.error || done.message || '구독 에이전트가 편집안을 만들지 못했습니다. 원본은 그대로입니다.' });
+        return setPhase({ kind: 'error', message: done.error || done.message || '편집 에이전트가 편집안을 만들지 못했습니다. 원본은 그대로입니다.' });
       if (latest() !== base)
         return setPhase({ kind: 'error', stale: true, message: '작업 중에 편집본이 바뀌어서 결과를 버렸습니다.' });
       await finish(base, done.proposal, runMode);
@@ -745,23 +883,22 @@ export function DirectorPanel({ project, projectId, blocked, latest, onBusy, onP
     }
   }
 
-  const providers = status?.providers ?? [];
-  const chosen = providers.find((p) => p.id === provider);
-  const ready = !!chosen?.available;
   const disabled = busy || blocked || !ready || !brief.trim() || !project.clips.length;
   const why = !project.clips.length
     ? '클립 없음'
     : blocked && !busy
       ? '제안 검토 중'
       : !ready && !checking
-        ? '구독 연결 없음'
+        ? (provider && native ? mappingHint(provider) : t('모델 연결 없음', 'No model connection'))
         : !brief.trim()
           ? '요청을 입력하세요'
           : '';
 
   return (
     <section className="flex min-w-0 flex-col gap-2" aria-label="전체 자동 편집" data-testid="director-panel">
+      <TheiaAgentHeader runtimeInfo={status} native={native} key={projectId} projectId={projectId} project={project} latest={latest} onPreview={onPreview} blocked={blocked || busy} />
       <Textarea data-testid="director-brief" aria-label="편집 요청" value={brief} maxLength={1000} rows={4} disabled={busy} onChange={(e) => setDraft(e.target.value)} />
+      <ContextTurnConsent allowed={contextGrant.allowed} set={contextGrant.set} disabled={busy || checking || !ready} />
       <div className="flex min-w-0 items-center gap-1">
         <IdeaMenu groups={[{ items: BRIEF_PRESETS }]} disabled={busy} onPick={setDraft} />
         <ShareToggles frames={shareFrames} text={shareText} onFrames={setShareFrames} onText={setShareText} disabled={busy} />
@@ -775,17 +912,17 @@ export function DirectorPanel({ project, projectId, blocked, latest, onBusy, onP
             <Field label="결과">
               <Segmented fill aria-label="결과 받는 방법" data-testid="director-mode" value={mode} onValueChange={setMode} options={[{ value: 'create', label: '새 프로젝트' }, { value: 'preview', label: '미리보기' }]} />
             </Field>
-            <Field label="구독" hint={chosen ? (chosen.available ? '사용 가능' : '사용 불가') : undefined}>
+            <Field label={native ? t('로컬 모델 연결', 'Local model connection') : t('모델 연결', 'Model connection')} hint={chosen ? (chosen.available ? '사용 가능' : '사용 불가') : undefined}>
               <div className="flex gap-1">
                 <Select
                   className="min-w-0 flex-1"
                   data-testid="director-provider"
-                  aria-label="구독 서비스"
+                  aria-label={t('모델 연결', 'Model connection')}
                   placeholder="연결 없음"
                   value={provider || undefined}
                   disabled={!providers.length}
                   onValueChange={setProvider}
-                  options={providers.map((p) => ({ value: p.id, label: p.label + (p.id === status?.recommended ? ' · 추천' : ''), disabled: !p.available }))}
+                  options={[...(provider && !chosen ? [{value:provider, label:provider, disabled:true}] : []), ...providers.map((p) => ({ value:p.id, label:nativeVia(p.id) ? [nativeVia(p.id),p.defaultModel].filter(Boolean).join(' · ') : p.label, disabled:!p.available }))]}
                 />
                 <IconButton label="상태 새로 확인" data-testid="director-recheck" disabled={checking} onClick={() => void check()}>
                   <RotateCw className={cn(checking && 'dk-spin')} />
@@ -796,8 +933,10 @@ export function DirectorPanel({ project, projectId, blocked, latest, onBusy, onP
         </Popover>
         <RunButton
           running={busy}
+          preparing={phase.kind === 'running' && !phase.jobId}
           who={phase.kind === 'creating' ? '저장' : (chosen?.label ?? '전체')}
-          calls={1}
+          calls={contextGrant.allowed ? 2 : 1}
+          costHint={contextGrant.allowed ? t('이번 편집: 모델 호출 최대 2회', 'This edit: up to 2 model calls') : undefined}
           disabled={disabled}
           reason={why}
           label={mode === 'create' ? '자동 편집본 만들기' : '편집안 미리보기'}
@@ -807,7 +946,7 @@ export function DirectorPanel({ project, projectId, blocked, latest, onBusy, onP
         />
       </div>
       {!busy && !ready && !checking && !!project.clips.length && !blocked && (
-        <span className="text-xs text-warn" data-testid="director-provider-disabled">구독 연결 없음</span>
+        <span className="text-xs text-warn" data-testid="director-provider-disabled">{why}</span>
       )}
       {busy && (
         <div role="status" aria-live="polite" data-testid="director-status" className="truncate text-xs text-fg-2">

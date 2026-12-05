@@ -5,8 +5,12 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EditorAsset, EditorProject } from '../../../../contracts/editor.ts';
 import { AgentSettingsProvider, assignedModel, subscriptionOf, viaOf, type AgentSettingsData } from './agentSettings.tsx';
+import { ChatPanel } from './ChatPanel.tsx';
+import { autoEditOn, setAutoEdit } from './chatThread.ts';
 import { CommandPalette } from './CommandPalette.tsx';
+import { CrewControllerProvider } from './CrewPanel.tsx';
 import { SettingsDialog } from './Dialogs.tsx';
+import { setLocale } from './theiaLocale.ts';
 import { ACTIONS, typingTarget } from './keymap.ts';
 import { childFolders, type Library } from './library.ts';
 import { MediaBin } from './ToolsPanel.tsx';
@@ -20,12 +24,33 @@ const lib = (over: Partial<Library> = {}): Library => ({ ready: true, folders, j
 const noop = () => {};
 const wrap = (ui: React.ReactNode) => render(<div className="ed-app"><UIProvider>{ui}</UIProvider></div>);
 const bin = (p: Partial<Parameters<typeof MediaBin>[0]> = {}) =>
-  wrap(<MediaBin assets={[video('v1', 'a-roll.mp4'), video('v2', 'beach.mp4', '촬영'), sound]} project={project} busy="" onImport={noop} onAdd={noop} onLocate={noop} library={lib()} onAddMusic={noop} {...p} />);
+  wrap(<MediaBin assets={[video('v1', 'a-roll.mp4'), video('v2', 'beach.mp4', '촬영'), sound]} project={project} busy="" onImport={noop} onAdd={noop} onLocate={noop} library={lib()} onAddMusic={noop} defaultScope="library" {...p} />);
 const items = () => screen.queryAllByTestId('media-item').map((el) => el.getAttribute('data-asset-id'));
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('MediaBin', () => {
+  it('opens on 이 세션: only what the project uses, no folders; 라이브러리 is one click away and back', async () => {
+    bin({ defaultScope: undefined });
+    expect(items()).toEqual(['v1']); expect(screen.queryByTestId('folder-row')).toBeNull();
+    const user = userEvent.setup(), scope = within(screen.getByTestId('media-scope'));
+    await user.click(scope.getByRole('radio', { name: '전체' }));
+    expect(items()).toEqual(['v1', 's1']); expect(screen.getByRole('button', { name: '촬영 폴더' })).toBeTruthy();
+    await user.click(scope.getByRole('radio', { name: '세션' }));
+    expect(items()).toEqual(['v1']);
+  });
+  it('includes an overlay-only source in the session list', () => {
+    bin({ defaultScope: undefined, project: { ...project, overlays: [{ id: 'o', assetId: 'v2', lane: 2, startMs: 0, inMs: 0, outMs: 1000, x: 0.5, y: 0.5, scale: 1 }] } });
+    expect(items()).toEqual(['v1', 'v2']);
+  });
+  it('library: an unused 소리 정리 copy waits behind 만든 파일; an empty session does not show unrelated imports before opening the library', async () => {
+    bin({ defaultScope: undefined, project: { ...project, clips: [] }, assets: [video('v1', 'a-roll.mp4'), video('d1', 'a-roll.mp4 · 소리 정리')] });
+    expect(items()).toEqual([]);
+    await userEvent.setup().click(screen.getByTestId('media-open-library'));
+    expect(items()).toEqual(['v1']);
+    await userEvent.setup().click(screen.getByTestId('media-derived'));
+    expect(items()).toEqual(['v1', 'd1']);
+  });
   it('lists the current folder, shows child folders, and enters one through its row and back through the crumb', async () => {
     bin();
     expect(items()).toEqual(['v1', 's1']);
@@ -39,6 +64,8 @@ describe('MediaBin', () => {
   });
   it('search filters by name across folders; no match is one short line', () => {
     bin();
+    expect(screen.queryByTestId('media-search')).toBeNull();
+    fireEvent.click(screen.getByTestId('media-search-toggle'));
     fireEvent.change(screen.getByTestId('media-search'), { target: { value: 'BEACH' } });
     expect(items()).toEqual(['v2']);
     expect(screen.queryByTestId('folder-row')).toBeNull();
@@ -132,16 +159,67 @@ describe('SettingsDialog', () => {
     expect(viaOf({ id: 'gjc-openai-codex', label: 'ChatGPT' })).toBe('GJC');
     expect(viaOf({ id: 'x', label: 'X', via: 'Codex' })).toBe('Codex');
   });
-  it('without the settings route the tab is one line and one action', async () => {
+  it('keeps browser workflow settings usable even without the agent settings route', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'not_found', message: 'x' } }), { status: 404 })));
-    settings();
+    const view = settings();
     expect(await screen.findByText('에이전트 연결 없음')).toBeTruthy();
     expect(screen.getByRole('button', { name: '다시 확인' })).toBeTruthy();
+    const findSwitch = () => within(screen.getByRole('region', { name: '편집 워크플로' })).getByRole('switch', {
+      name: '가져온 영상 자동 편집', description: /빈 프로젝트.*기본값은 켜짐/,
+    });
+    expect(findSwitch().getAttribute('aria-checked')).toBe('true');
+    findSwitch().focus();
+    await userEvent.setup().keyboard('[Space]');
+    expect(autoEditOn()).toBe(false);
+    view.unmount();
+    settings();
+    expect(findSwitch().getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(screen.getByText('가져온 영상 자동 편집'));
+    expect(autoEditOn()).toBe(true);
+    expect(vi.mocked(fetch).mock.calls.every(([, options]) => !options?.method || options.method === 'GET')).toBe(true);
   });
   it('assignedModel falls back to the provider default', () => {
     expect(assignedModel(data, 'cut')?.model).toBe('opus');
     expect(assignedModel(data, 'audio')?.model).toBe('sonnet');
     expect(assignedModel(null, 'cut')).toBeNull();
+  });
+});
+
+describe('chat import offer', () => {
+  it('reads the current preference on import and offers only the immediate Auto edit action', async () => {
+    const runs: unknown[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/editor/skills')) return Response.json({ skills: [{ id: 'auto-edit', title: '자동 편집', local: true }] });
+      if (url.endsWith('/editor/skills/runs') && init?.method === 'POST') {
+        runs.push(JSON.parse(String(init.body))); return Response.json({ id: 'r1' });
+      }
+      if (url.endsWith('/editor/skills/runs/r1')) return Response.json({ id: 'r1', skill: 'auto-edit', status: 'ready' });
+      return Response.json({}, { status: 404 });
+    }));
+    const crew = { project, projectId: 'test', latest: () => project, blocked: false, onBusy: noop, onCrewChange: noop, onPreview: () => true };
+    const chat = (importedRequest: number, saveState = 'saved') => <UIProvider><CrewControllerProvider {...crew}>
+      <ChatPanel {...crew} assets={[]} focusRequest={0} timeMs={0} range={null} selectedId={null} proposal={null} preview={false}
+        localBusy="" localError="" saveState={saveState} importedRequest={importedRequest} details={false} detailsSlot={null} onDetails={noop}
+        onLocal={noop} onOpenSettings={noop} onOpenDraft={noop} onCompare={noop} onDiscard={noop} onImport={noop} onSeek={noop} onSelectClip={noop} onSetRange={noop} />
+    </CrewControllerProvider></UIProvider>;
+    const view = render(chat(0));
+    await waitFor(() => expect(screen.getByTestId('chat').getAttribute('data-skills')).toBe('ready'));
+    setAutoEdit(false); // Settings can change while this project and chat remain open.
+    view.rerender(chat(1));
+    const offer = (await screen.findByText('가져왔습니다. 자동 편집을 시작할까요?')).closest('article')!;
+    expect(within(offer).queryByRole('switch')).toBeNull();
+    expect(within(offer).queryByRole('checkbox')).toBeNull();
+    expect(runs).toEqual([]);
+    await userEvent.setup().click(within(offer).getByRole('button', { name: '자동 편집' }));
+    expect(runs).toEqual([{ skill: 'auto-edit', project_id: 'test' }]);
+    expect(autoEditOn()).toBe(false);
+    await waitFor(() => expect(screen.getByTestId('chat-run-card').getAttribute('data-status')).toBe('ready'));
+    setAutoEdit(true);
+    view.rerender(chat(2, 'saving'));
+    expect(screen.getByText('가져왔습니다. 자동 편집을 시작합니다.')).toBeTruthy();
+    expect(runs).toHaveLength(1);
+    view.rerender(chat(2, 'saved'));
+    await waitFor(() => expect(runs).toHaveLength(2));
   });
 });
 
@@ -154,6 +232,20 @@ describe('CommandPalette and overlays', () => {
     expect(screen.getAllByRole('option')[0]!.textContent).toContain('재생 헤드에서 분할');
     await user.keyboard('{Enter}');
     expect(onRun).toHaveBeenCalledWith('edit.split'); expect(onClose).toHaveBeenCalled();
+  });
+  it('browses by task without repeating the palette, then searches English action labels across groups', async () => {
+    setLocale('en');
+    try {
+      const onRun = vi.fn(), user = userEvent.setup();
+      wrap(<CommandPalette items={ACTIONS} onRun={onRun} onClose={noop} />);
+      expect(within(screen.getByRole('group', { name: 'Project' })).getByText('Import media')).toBeTruthy();
+      expect(screen.queryByTestId('palette-app.palette')).toBeNull();
+      expect(screen.getAllByRole('option')).toHaveLength(ACTIONS.length - 1);
+      await user.type(screen.getByRole('combobox', { name: 'Command palette' }), 'split');
+      expect(screen.queryByRole('group')).toBeNull();
+      expect(screen.getAllByRole('option')[0]!.textContent).toContain('Split at playhead');
+      await user.keyboard('{Enter}'); expect(onRun).toHaveBeenCalledWith('edit.split');
+    } finally { setLocale('ko'); }
   });
   it('keys pressed inside any kit overlay never reach editor shortcuts', () => {
     wrap(<CommandPalette items={ACTIONS} onRun={noop} onClose={noop} />);

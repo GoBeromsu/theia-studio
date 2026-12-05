@@ -1,19 +1,23 @@
-/** Agent settings: which subscription provider, model and effort each role uses.
- * File: <editor data root>/agent-settings.json = { roles: { <role>: { provider, model?, effort? } }, showAgentsAtWork, connections? }.
- * Strict validation (unknown keys, roles and providers are rejected), atomic write, no CLI launcher import:
- * reading settings never loads or spawns a provider. Model ids are checked by pattern only; an id the CLI does
- * not know fails at run time with a provider error. The model lists below are SUGGESTIONS, not an allow-list. */
+/** Role-to-model assignments, stored atomically in <editor data root>/agent-settings.json.
+ * Reading the file never probes a provider. Former CLI ids remain valid on disk but do not add a
+ * provider to the running catalog: an old assignment stays assigned and unavailable until changed. */
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isNativeModelId } from '../theia-agent/model-types.ts';
 import { mediaError } from './media-errors.ts';
 
 export const SETTING_ROLES = ['director', 'cut', 'audio', 'caption', 'motion', 'translate', 'color', 'shorts'] as const;
 export type SettingRole = (typeof SETTING_ROLES)[number];
-export const AGENT_PROVIDER_IDS = ['gjc-openai-codex', 'codex-chatgpt', 'claude-code', 'google-antigravity', 'omo'] as const;
+export const AGENT_PROVIDER_IDS = ['lmstudio-local', 'ollama-local'] as const;
+export const LEGACY_PROVIDER_IDS = ['gjc-openai-codex', 'codex-chatgpt', 'claude-code', 'google-antigravity', 'omo'] as const;
+const STORED_PROVIDER_IDS = [...AGENT_PROVIDER_IDS, ...LEGACY_PROVIDER_IDS] as const;
+export const isNativeProvider = (id: string): id is (typeof AGENT_PROVIDER_IDS)[number] => (AGENT_PROVIDER_IDS as readonly string[]).includes(id);
 export const AGENT_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
 export type AgentEffort = (typeof AGENT_EFFORTS)[number];
 export const AGENT_MODEL_RE = /^[A-Za-z0-9._:/-]{1,80}$/;
+// A coarse picker guard only: native PUTs and runs still require the literal configured id.
+const NATIVE_PICKER_MODEL_RE = /^(?=.{1,80}$)[A-Za-z0-9][A-Za-z0-9._:/-]*(?:@[A-Za-z0-9][A-Za-z0-9._-]*)?$/;
 export interface RoleSetting { provider: string; model?: string; effort?: AgentEffort }
 /** Connections (connections.ts). Absent = every provider connected and inbound agents allowed (files written before this key).
  * `disconnected` lists provider ids the owner switched off; `inbound` false refuses the `agent` identity on /mcp and /editor/tools. */
@@ -24,10 +28,9 @@ export const DEFAULT_AGENT_SETTINGS: AgentSettings = { roles: {}, showAgentsAtWo
 export const ROLE_TITLES: Record<SettingRole, string> = { director: '전체', cut: '컷', audio: '음성', caption: '자막', motion: '모션', translate: '번역', color: '색', shorts: '쇼츠' };
 
 export interface ModelSuggestion { id: string; label: string; suggested: true }
-/** How a connection is named in the UI: the subscription the owner pays for, and the CLI the call travels through.
- * "GJC" or "Claude Code" is the route, never the model. */
+/** Native connections have no subscription. `via` names the server/route, never a model. */
 export type Subscription = 'ChatGPT' | 'Claude' | 'Google Antigravity';
-export type ProviderVia = 'GJC' | 'Codex' | 'Claude Code' | 'agy' | 'OmO';
+export type ProviderVia = 'LM Studio' | 'Ollama' | 'GJC' | 'Codex' | 'Claude Code' | 'agy' | 'OmO';
 export interface ProviderCatalogRow { color: string; defaultModel: string; efforts: readonly AgentEffort[]; models: ModelSuggestion[]; subscription: Subscription | null; via: ProviderVia }
 const m = (id: string, label: string): ModelSuggestion => ({ id, label, suggested: true });
 /** Colours follow Editroom (MIT): Claude #D97757, ChatGPT #0FA37F, anything else hashed from its name. */
@@ -40,6 +43,10 @@ const OPENAI_MODELS = [
   m('gpt-5.6-sol', 'GPT-5.6 Sol'), m('gpt-5.6-terra', 'GPT-5.6 Terra'), m('gpt-5.6-luna', 'GPT-5.6 Luna'),
 ];
 export const PROVIDER_CATALOG: Record<string, ProviderCatalogRow> = {
+  // Only the live local transport knows the configured model. Do not add a sample id or default here.
+  'lmstudio-local': { color: hashColor('lmstudio-local'), defaultModel: '', efforts: [], models: [], subscription: null, via: 'LM Studio' },
+  'ollama-local': { color: hashColor('ollama-local'), defaultModel: '', efforts: [], models: [], subscription: null, via: 'Ollama' },
+  // Metadata only for saved mappings or explicitly injected legacy services. This table is not the live provider list.
   'gjc-openai-codex': { color: CHATGPT_COLOR, defaultModel: 'gpt-6-sol', efforts: AGENT_EFFORTS, models: OPENAI_MODELS, subscription: 'ChatGPT', via: 'GJC' },
   'codex-chatgpt': { color: CHATGPT_COLOR, defaultModel: 'gpt-6-sol', efforts: ['low', 'medium', 'high'], models: OPENAI_MODELS, subscription: 'ChatGPT', via: 'Codex' },
   'claude-code': { color: CLAUDE_COLOR, defaultModel: 'opus', efforts: AGENT_EFFORTS, subscription: 'Claude', via: 'Claude Code', models: [
@@ -58,25 +65,30 @@ export function hashColor(name: string): string {
   return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
 }
 export const providerColor = (id: string) => PROVIDER_CATALOG[id]?.color ?? hashColor(id);
+export const providerLabel = (p: { id: string; label: string }) => isNativeProvider(p.id) ? `${PROVIDER_CATALOG[p.id]!.via} · 로컬 모델` : p.label;
 
 const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const only = (o: Record<string, unknown>, keys: readonly string[]) => Object.keys(o).every((k) => keys.includes(k));
 export const isSettingRole = (v: unknown): v is SettingRole => typeof v === 'string' && (SETTING_ROLES as readonly string[]).includes(v);
 export const isEffort = (v: unknown): v is AgentEffort => typeof v === 'string' && (AGENT_EFFORTS as readonly string[]).includes(v);
-export const isModelId = (v: unknown): v is string => typeof v === 'string' && AGENT_MODEL_RE.test(v);
+export const isModelId = (v: unknown, provider?: string): v is string => {
+  if (provider && isNativeProvider(provider)) return isNativeModelId(provider, v);
+  return (typeof v === 'string' && AGENT_MODEL_RE.test(v)) || (provider === undefined && isNativeModelId('lmstudio-local', v));
+};
 
-/** One role mapping. `providers` is the accepted id list (the built-in four unless a caller knows better). */
-export function parseRoleSetting(v: unknown, providers: readonly string[] = AGENT_PROVIDER_IDS, needProvider = true): string | RoleSetting {
+/** A file may predate native transport. For a request override the caller can pass its live provider ids instead. */
+export function parseRoleSetting(v: unknown, providers: readonly string[] = STORED_PROVIDER_IDS, needProvider = true): string | RoleSetting {
   if (!plain(v) || !only(v, ['provider', 'model', 'effort'])) return 'provider, model, effort만 쓸 수 있습니다';
   if (v.provider === undefined ? needProvider : typeof v.provider !== 'string' || !providers.includes(v.provider)) return `provider는 ${providers.join(', ')} 중 하나여야 합니다`;
-  if (v.model !== undefined && !isModelId(v.model)) return 'model은 영문, 숫자와 . _ : / - 로 된 1~80자여야 합니다';
+  if (v.model !== undefined && !isModelId(v.model, typeof v.provider === 'string' ? v.provider : undefined)) return 'model은 연결에서 지원하는 1~80자의 모델 이름이어야 합니다';
   if (v.effort !== undefined && !isEffort(v.effort)) return `effort는 ${AGENT_EFFORTS.join(', ')} 중 하나여야 합니다`;
+  if (v.effort !== undefined && typeof v.provider === 'string' && isNativeProvider(v.provider)) return '로컬 모델 연결은 effort를 받지 않습니다';
   const efforts = PROVIDER_CATALOG[v.provider as string]?.efforts;
   if (v.effort !== undefined && efforts?.length && !efforts.includes(v.effort as AgentEffort)) return `이 연결의 effort는 ${efforts.join(', ')} 중 하나여야 합니다`;
   return { ...(v.provider !== undefined ? { provider: v.provider as string } : {}), ...(v.model !== undefined ? { model: v.model as string } : {}), ...(v.effort !== undefined ? { effort: v.effort as AgentEffort } : {}) } as RoleSetting;
 }
 /** Strict: returns the normalised settings or a Korean reason. */
-export function parseAgentSettings(v: unknown, providers: readonly string[] = AGENT_PROVIDER_IDS): { ok: true; settings: AgentSettings } | { ok: false; reason: string } {
+export function parseAgentSettings(v: unknown, providers: readonly string[] = STORED_PROVIDER_IDS): { ok: true; settings: AgentSettings } | { ok: false; reason: string } {
   if (!plain(v) || !only(v, ['roles', 'showAgentsAtWork', 'connections']) || !plain(v.roles) || typeof v.showAgentsAtWork !== 'boolean') return { ok: false, reason: 'roles와 showAgentsAtWork만 가진 객체를 보내세요' };
   let connections: ConnectionSettings | undefined;
   if (v.connections !== undefined) {
@@ -146,9 +158,34 @@ export const SUBSCRIPTIONS: readonly Subscription[] = ['ChatGPT', 'Claude', 'Goo
 /** Human label of a model id on a connection; an id that is not in the suggestions is shown as typed. */
 export const modelLabel = (provider: string, model: string): string => PROVIDER_CATALOG[provider]?.models.find((x) => x.id === model)?.label ?? model;
 export type ProviderRow = { id: string; label: string; available: boolean; detail: string; installed?: boolean; defaultModel?:string; listedModels?: { id: string; images:boolean; efforts:string[] }[]; blockedModels?: Record<string,string> };
+/** Apply a parsed settings PUT under the write lock. Connections have their own route. Preserve an unchanged
+ * retired provider or unloaded model, so changing one role never migrates another. */
+export function settingsForSave(current: AgentSettings, next: AgentSettings, providers: readonly ProviderRow[], options: { nativeOnly?: boolean } = {}): AgentSettings {
+  for (const role of SETTING_ROLES) {
+    const pick = next.roles[role], old = current.roles[role];
+    if (!pick || (old?.provider === pick.provider && old.model === pick.model && old.effort === pick.effort)) continue;
+    const row = providers.find(p => p.id === pick.provider);
+    if (isNativeProvider(pick.provider)) {
+      if (!row || (pick.model !== undefined && pick.model !== row.defaultModel))
+        throw mediaError(400, 'agent_settings_invalid', `${ROLE_TITLES[role]}: 이 로컬 연결에 설정된 모델만 배정할 수 있습니다.`);
+    } else if (options.nativeOnly || (!row && providers.some(p => isNativeProvider(p.id)))) {
+      throw mediaError(400, 'agent_settings_invalid', `${ROLE_TITLES[role]}: 더 이상 제공하지 않는 연결입니다. 현재 목록에서 연결을 고르세요.`);
+    }
+  }
+  return { roles: next.roles, showAgentsAtWork: next.showAgentsAtWork, ...(current.connections ? { connections: current.connections } : {}) };
+}
+
 /** Describes this app's transports, not an API's or interactive product's capabilities. */
 function catalogView(p: ProviderRow) {
   const c = PROVIDER_CATALOG[p.id], model = p.defaultModel ?? c?.defaultModel ?? '';
+  if (isNativeProvider(p.id)) {
+    // A server can host many models; only the configured literal may be picked or advertise image support.
+    const entry = model ? p.listedModels?.find(m => m.id === model) : undefined;
+    return { id: p.id, label: providerLabel(p), detail: p.detail, available: p.available, ...(p.installed !== undefined ? { installed: p.installed } : {}),
+      native: true as const, subscription: null, via: c!.via, color: c!.color, defaultModel: model, defaultModelLabel: model, efforts: [],
+      models: entry ? [{ id: entry.id, label: entry.id, frames: entry.images, efforts: [] }] : [],
+      readiness: p.available ? 'ready' : 'unavailable', inputs: { text: true, frames: entry?.images === true, video: false } };
+  }
   const models = (c?.models ?? []).filter(m => !p.listedModels || p.listedModels.some(l => l.id === m.id)).map(m => {
     const entry = p.listedModels?.find(l => l.id === m.id), reason = p.blockedModels?.[m.id];
     return {...m, ...(entry ? { frames: entry.images, efforts: entry.efforts } : {}), ...(reason ? { enabled: false, reason } : {})};
@@ -161,13 +198,15 @@ function catalogView(p: ProviderRow) {
 /** GET/PUT body: everything the settings screen needs in one response. */
 export function settingsView(settings: AgentSettings, status: { providers: ProviderRow[]; recommended: string | null }) {
   const { connections: _connections, ...saved } = settings; // connections have their own route (connections.ts)
+  const providers = status.providers.map(catalogView);
   return {
     settings: saved,
-    providers: status.providers.map(catalogView),
+    providers,
     recommended: status.recommended,
-    // Naming for the settings screen: pick a subscription, then a model. Display only; ids and behaviour are unchanged.
+    // Legacy display groups only. Native connections are individual local servers, never subscriptions.
     subscriptions: SUBSCRIPTIONS.map((id) => ({ id, providers: status.providers.filter((p) => PROVIDER_CATALOG[p.id]?.subscription === id).map((p) => p.id) })).filter((x) => x.providers.length),
-    roles: SETTING_ROLES.map((id) => { const assigned = assign(settings, id, status.recommended); return { id, title: ROLE_TITLES[id], assigned, ...(assigned ? { assignedLabel: { subscription: PROVIDER_CATALOG[assigned.provider]?.subscription ?? null, via: PROVIDER_CATALOG[assigned.provider]?.via ?? null, model: modelLabel(assigned.provider, assigned.model ?? status.providers.find(p => p.id === assigned.provider)?.defaultModel ?? PROVIDER_CATALOG[assigned.provider]?.defaultModel ?? '') } } : {}) }; }),
-    efforts: [...AGENT_EFFORTS], modelPattern: AGENT_MODEL_RE.source,
+    roles: SETTING_ROLES.map((id) => { const assigned = assign(settings, id, status.recommended); return { id, title: ROLE_TITLES[id], assigned, ...(assigned ? { assignedLabel: { subscription: PROVIDER_CATALOG[assigned.provider]?.subscription ?? null, via: PROVIDER_CATALOG[assigned.provider]?.via ?? null, model: modelLabel(assigned.provider, assigned.model ?? providers.find(p => p.id === assigned.provider)?.defaultModel ?? '') } } : {}) }; }),
+    efforts: AGENT_EFFORTS.filter(e => providers.some(p => (p.efforts as readonly AgentEffort[]).includes(e))),
+    modelPattern: providers.some(p => isNativeProvider(p.id)) ? NATIVE_PICKER_MODEL_RE.source : AGENT_MODEL_RE.source,
   };
 }

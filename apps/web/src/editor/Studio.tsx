@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Children, type ReactNode, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   clipAt,
   durationOf,
   sequenceCaptions,
   sequenceMarkers,
+  trackState,
   validateEditorProjectShape,
   type CaptionLang,
   type EditorAsset,
@@ -22,7 +23,7 @@ import {
   shortTime,
   trimClip,
 } from './model.ts';
-import { Check, ChevronDown, CloudAlert, Copy, Film, FolderOpen, Loader2, Maximize2, Pencil, Plus, RotateCcw, Settings, SlidersVertical, Upload } from 'lucide-react';
+import { Check, ChevronDown, CloudAlert, Copy, Film, FolderOpen, Loader2, Maximize2, Pencil, Plus, RotateCcw, Search, MessageSquare, Scissors, GalleryVerticalEnd, Image as ImageIcon, PanelRightClose, PanelLeft, Captions as CaptionsIcon, Palette, SlidersHorizontal, Settings, SlidersVertical, Upload } from 'lucide-react';
 import { Brand } from './Icon.tsx';
 import { Monitor } from './Monitor.tsx';
 import { Timeline, type TimelineBand, type TimelineTool } from './Timeline.tsx';
@@ -47,12 +48,17 @@ import {
   type ActionId, type KeyOverrides, type Runner,
 } from './keymap.ts';
 import './theme.ts';
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, IconButton, Tip, UIProvider, toast } from './ui/index.ts';
+import { actionKeys, Button, Kbd, Segmented, Dialog, DialogContent, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, IconButton, Tip, UIProvider, toast } from './ui/index.ts';
 import { AgentSettingsProvider, useAgentSettings } from './agentSettings.tsx';
 import { ExportDialog } from './ExportDialog.tsx';
 import { CutDesk } from './CutDesk.tsx';
 import { PrepSection } from './PrepSection.tsx';
 import { ThumbnailResults } from './ThumbnailResults.tsx';
+import { useResultsRail, useSessionsRail, useToolsRail } from './resultsRail.ts';
+import { useSessionSurface } from './sessionSurface.ts';
+import { withImportedCaptions } from './chatCaptionImport.ts';
+import { useEditorLayout } from './layoutMode.ts';
+import { SessionSidebar } from './SessionSidebar.tsx';
 import { usePanelLayout } from './panelLayout.ts';
 import { ResizeHandle } from './ResizeHandle.tsx';
 import { useTheiaLocale } from './theiaLocale.ts';
@@ -77,6 +83,11 @@ export interface CrewJobView { id: string; status: 'running' | 'ready' | 'failed
 export default function Studio() {
   return <AgentSettingsProvider><StudioShell /></AgentSettingsProvider>;
 }
+/** Keep tab and reading order aligned with the physical panels. Stable child keys preserve session state on layout changes. */
+function WorkArea({ agent, children }: { agent: boolean; children: ReactNode }) {
+  const panels = Children.toArray(children);
+  return <div className="ed-workarea">{agent ? panels.reverse() : panels}</div>;
+}
 function StudioShell() {
   const w = useWorkspace();
   const agentSettings = useAgentSettings();
@@ -86,6 +97,17 @@ function StudioShell() {
     [mobile, setMobile] = useState<'tools' | 'monitor' | 'agent'>('monitor');
   const [shortBands, setShortBands] = useState<TimelineBand[]>([]);
   const [dock, setDock] = useState<'chat'|'cut'|'shorts'|'thumbs'>('chat'), [focus, setFocus] = useState(false), [details, setDetails] = useState(false), [importedReq, setImportedReq] = useState(0);
+  const workbenchLayout = useEditorLayout();
+  const surface = useSessionSurface(w.file?.id ?? null, !w.file?.project.clips.length);
+  const conversation = surface.view === 'chat', layout = conversation ? 'agent' : workbenchLayout, agent = layout === 'agent';
+  // The agent layout keeps the chat open in the centre; the tools column folds instead.
+  const rail = useResultsRail(!agent), toolsRail = useToolsRail(agent), sessions = useSessionsRail(agent);
+  const splitInspector = agent && toolsRail.desktop;
+  const [drawer, setDrawer] = useState(false);
+  const sessionsToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (sessions.desktop || !agent) setDrawer(false); }, [sessions.desktop, agent]);
+  const toolNav = useRef<HTMLElement>(null);
+  const dockNav = useRef<HTMLDivElement>(null);
   const [marks, setMarks] = useState<CutMarks>(NO_MARKS), [rangePreview, setRangePreview] = useState(false);
   const [time, setTime] = useState(0),
     [playing, setPlaying] = useState(false),
@@ -256,7 +278,9 @@ function StudioShell() {
     setMessage('선택 구간을 삭제하고 뒤의 컷을 붙였습니다. 실행 취소로 복원할 수 있습니다.');
   }
   /** 'agent' = the Chat tab with the crew controls (⋯ Details) open. */
-  function showDock(value:'chat'|'cut'|'agent'|'shorts'|'thumbs') {setFocus(false);setDock(value==='agent'?'chat':value);if(value==='agent')setDetails(true);setMobile('agent');}
+  function showDock(value:'chat'|'cut'|'agent'|'shorts'|'thumbs') {rail.reveal();setFocus(false);setDock(value==='agent'?'chat':value);if(value==='agent')setDetails(true);
+    if (splitInspector && value !== 'agent' && value !== 'chat') { toolsRail.reveal(); setDetails(false); }
+    setMobile('agent');}
   function selectClip(id: string) {
     setSelected(id);
     setCueId(null);
@@ -395,7 +419,7 @@ function StudioShell() {
     if (!view) return;
     const c = sequenceCaptions(view).find((c) => c.id === id);
     if (c) {
-      setTool('captions');
+      if (splitInspector) setDock('chat'); toolsRail.reveal();setTool('captions');
       setMobile('tools');
       setCueId(id);
       setSelected(c.clipId);
@@ -416,7 +440,7 @@ function StudioShell() {
     if (!id) return;
     setCueId(id);
     setSelected(cue.clipId);
-    setTool('captions');
+    if (splitInspector) setDock('chat'); toolsRail.reveal();setTool('captions');
     setMobile('tools');
     setTime(start);
   }
@@ -430,15 +454,19 @@ function StudioShell() {
     clearMarks();setPlaying(false);setShuttle(0);
     w.redo();
   }
-  async function importFiles(files: File[], folder = '') {
-    if (importLock.current || current || !w.file) return;
+  async function importFiles(files: File[], folder = '', chatSession?: string): Promise<{ added: string[]; errors: string[] }> {
+    if (importLock.current || current || !w.file || (chatSession && (!writable || w.currentId() !== chatSession))) {
+      if (chatSession) throw new Error(t('현재 세션에서 파일을 가져올 수 없습니다.', 'This session cannot import files right now.'));
+      return { added: [], errors: [] };
+    }
     const startFile = w.file.id;
     importLock.current = true;
     setPlaying(false);
-    const ok: EditorAsset[] = [],
+    const ok: EditorAsset[] = [], added: EditorAsset[] = [],
       errors: string[] = [];
     try {
       for (const file of files) {
+        if (startFile !== w.currentId()) { errors.push(t('세션이 바뀌어 가져오기를 중단했습니다.', 'Import stopped because the session changed.')); break; }
         setBusyImport(file.name);
         if (file.size > 4 * 1024 * 1024 * 1024) {
           errors.push(`${file.name}: 4 GiB를 초과합니다.`);
@@ -460,28 +488,43 @@ function StudioShell() {
       if (ok.length) {
         w.setAssets((prev) => [...prev, ...ok.filter((x) => !prev.some((a) => a.id === x.id))]);
         const doc = w.doc.current;
-        if (doc && startFile === w.file.id) {
+        if (doc && startFile === w.currentId()) {
           const start = durationOf(doc), wasEmpty = doc.clips.length === 0;
           let next = doc,
             firstId = '';
           for (const a of ok) {
-            if (a.kind === 'audio') continue; // sound-only items wait in the library for 음악으로 추가
+            if (a.kind === 'audio') { added.push(a); continue; } // sound-only items stay in the library
+            if (trackState(doc, 'V1').locked) {
+              errors.push(t(`${a.name}: V1이 잠겨 있어 라이브러리에만 가져왔습니다.`, `${a.name}: V1 is locked; imported into the library only.`));
+              continue;
+            }
+            added.push(a);
             const r = appendAsset(next, a);
             next = r.project;
             firstId ||= r.clip.id;
           }
           if (firstId) {
+            if (!validateEditorProjectShape(next)) throw new Error(t('가져온 미디어는 라이브러리에 있지만 타임라인에 추가할 수 없습니다.', 'Media was imported into the library but could not be added to the timeline.'));
             w.change(next);
             selectClip(firstId);
             setTime(start);
-            if (wasEmpty) setImportedReq((n) => n + 1);
+            if (wasEmpty && !chatSession) {
+              setImportedReq((n) => n + 1);
+              if (rail.collapsed) showDock('chat'); // Keep the import offer visible.
+            }
           }
         }
       }
-      const clips = ok.filter((a) => a.kind !== 'audio').length, sounds = ok.length - clips;
+      if (chatSession && startFile !== w.currentId()) throw new Error(t('세션이 바뀌었습니다. 이미 가져온 파일은 라이브러리에 있습니다.', 'Session changed. Files already imported remain in the library.'));
+      if (chatSession && ok.length) await w.requireSaved();
+      const clips = added.filter((a) => a.kind !== 'audio').length, sounds = added.length - clips;
       if (clips || sounds) toast([clips ? `영상 ${clips}개 추가` : '', sounds ? `오디오 ${sounds}개 가져옴` : ''].filter(Boolean).join(' · '));
       if (errors.length) toast.error(errors.join(' '));
       if (ok.length) void library.reload();
+      return { added: added.map(a => a.name), errors };
+    } catch (e) {
+      if (chatSession) throw e;
+      toast.error(errorText(e)); return { added: [], errors: [errorText(e)] };
     } finally {
       setBusyImport('');
       importLock.current = false;
@@ -608,14 +651,14 @@ function StudioShell() {
     'zoom.in': () => setZoomReq((z) => ({ id: (z?.id ?? 0) + 1, op: 'in' })),
     'zoom.out': () => setZoomReq((z) => ({ id: (z?.id ?? 0) + 1, op: 'out' })),
     'zoom.fit': () => setZoomReq((z) => ({ id: (z?.id ?? 0) + 1, op: 'fit' })),
-    'view.focus': () => setFocus((v) => !v),
+    'view.focus': () => { if (conversation) surface.choose('workbench'); setFocus((v) => !v); },
     'prompt.focus': () => { showDock('chat'); setDetails(false); setPromptReq((n) => n + 1); },
     'app.palette': () => { setPlaying(false); setShuttle(0); setRangePreview(false); setPalette(true); },
     'app.settings': () => openSettings('agents'),
     'app.shortcuts': () => openSettings('keys'),
     'app.find': () => { if (w.file) openModal('find'); },
     'app.history': () => { if (versions.ready) setHistoryOpen(true); },
-    'app.import': () => { if (!current && !busyImport) { setFocus(false); setTool('media'); setMobile('tools'); setImportReq((n) => n + 1); } },
+    'app.import': () => { if (conversation) { if (writable) document.getElementById('chat-attachment-files')?.click(); return; } if (!current && !busyImport) { setFocus(false); if (splitInspector) setDock('chat'); toolsRail.reveal(); setTool('media'); setMobile('tools'); setImportReq((n) => n + 1); } },
     'app.export': () => { if (exportable) openModal('export'); else setMessage('지금은 내보낼 수 없습니다.'); },
     'app.projects': () => { if (!busyImport && !busyAssist && !current) openModal('projects'); },
   };
@@ -642,6 +685,7 @@ function StudioShell() {
     if ((combo === 'Space' || combo === 'Enter') && el?.closest('button,a')) return;
     const id = actionForCombo(combo, keymap) as ActionId | null;
     if (!id) return;
+    if (conversation && !(id.startsWith('app.') || id === 'prompt.focus' || id === 'view.focus')) return; // never edit a hidden timeline with global keys
     e.preventDefault();
     if (e.repeat && !REPEATABLE.has(id)) return;
     run[id]?.();
@@ -684,14 +728,35 @@ function StudioShell() {
         </UIProvider>
       </div>
     );
+  const paletteKey = actionKeys('app.palette', keymap)[0];
+  const paletteLabel = t('명령 검색', 'Search commands');
   const tabText = (k: Tool) => ({ media: t('미디어','Media'), captions: t('자막','Captions'), style: t('스타일','Style'), clip: t('클립','Clip') })[k];
   const chooseTool = (t: Tool) => {
-    setFocus(false);setTool(t);
+    setFocus(false);if (splitInspector) setDock('chat');toolsRail.reveal();setTool(t);
     setMobile('tools');
     if (t !== 'captions') setCueId(null);
   };
+  const inspecting = splitInspector && dock !== 'chat';
+  const resultPanes = <>
+          <div id="wb-cut-pane" className="wb-dock-body" hidden={rail.collapsed || dock!=='cut'}>
+            <CutDesk project={view} time={time} marks={marks} readonly={!writable} onSeek={pauseSeek} onSetRange={selectRange} onMark={markEdge} onClear={clearMarks} onRipple={ripple} onPreview={togglePreview} previewing={rangePreview} onAgent={()=>showDock('agent')}/>
+          </div>
+          <div id="wb-thumbs-pane" className="wb-dock-body" hidden={rail.collapsed || dock!=='thumbs'}>
+            <ThumbnailResults project={view} projectId={w.file.id} onSeek={pauseSeek}/>
+          </div>
+          <div id="wb-shorts-pane" className="wb-dock-body" hidden={rail.collapsed || dock!=='shorts'}>
+            <ShortsPanel project={project} projectId={w.file.id} time={time} readonly={!writable || !!current}
+              onPreviewRange={(a, b) => { selectRange(a, b); setTime(a); setRangePreview(true); setPlaying(true); }}
+              onBands={setShortBands}
+              onOpenProject={(id) => void w.openProject(id).catch((e) => toast.error(errorText(e)))} />
+          </div>
+  </>;
+  const sidebar = (<SessionSidebar rows={w.rows} currentId={w.file.id} locked={!!busyImport || !!busyAssist || !!current}
+            onOpen={w.openProject} onNew={(c) => w.create({ ...emptyProject(t('새 세션', 'New session')), ...(c ? { collection: c } : {}) })}
+            onDuplicate={() => w.create({ ...project, title: project.title.slice(0, 154) + ' (복사본)' })} onMove={w.moveToCollection} onRename={() => { setDrawer(false); openModal('rename'); }} onStarter={w.openStarter}
+            onDone={() => setDrawer(false)} />);
   return (
-    <div className="ed-app th-studio" data-testid="cutroom" style={{"--th-left":`${panels.sizes.left}px`,"--th-right":`${panels.sizes.right}px`,"--th-tl":`${panels.sizes.timeline}px`} as CSSProperties} data-mobile={mobile} data-focus={focus} data-shuttle={shuttle || undefined} data-loop={loop || undefined}>
+    <div className="ed-app th-studio" data-testid="cutroom" style={{"--th-left":`${panels.sizes.left}px`,"--th-right":`${panels.sizes.right}px`,"--th-tl":`${panels.sizes.timeline}px`} as CSSProperties} data-surface={surface.view} data-mobile={conversation ? 'agent' : mobile} data-focus={focus} data-layout={layout} data-results-rail={rail.collapsed || undefined} data-tools-rail={toolsRail.collapsed || undefined} data-sessions={agent ? (sessions.desktop ? (sessions.collapsed ? 'closed' : 'open') : (drawer ? 'drawer' : 'closed')) : undefined} data-shuttle={shuttle || undefined} data-loop={loop || undefined}>
       <UIProvider keymap={keymap}>
       <StudioContext.Provider value={shared}><MonitorTapContext.Provider value={monitorTap}>
       <CrewControllerProvider
@@ -711,25 +776,31 @@ function StudioShell() {
         }}
       >
       <header className="ed-top">
+        {agent && <IconButton label={sessions.desktop ? (sessions.collapsed ? t('사이드바 열기','Open sidebar') : t('사이드바 닫기','Close sidebar')) : t('세션 목록','Sessions')}
+          ref={sessionsToggle} data-testid="sessions-toggle" aria-expanded={sessions.desktop ? !sessions.collapsed : drawer} aria-controls="ed-sessions"
+          onClick={() => sessions.desktop ? sessions.choose(!sessions.collapsed) : setDrawer(v => !v)}><PanelLeft /></IconButton>}
         <Brand />
+        <div hidden={agent && sessions.desktop && !sessions.collapsed && !focus} className="flex min-w-0 items-center">
+        {project.collection && <span className="ed-crumb" data-testid="project-collection" title={project.collection}><span className="ed-crumb-name">{project.collection}</span><span aria-hidden="true">/</span></span>}
         <DropdownMenu>
-          <Tip label={directorBusy ? '전환 시 자동 편집 중지' : '프로젝트'} side="bottom">
+          <Tip label={directorBusy ? '전환 시 자동 편집 중지' : agent ? t('현재 세션', 'Current session') : t('프로젝트', 'Project')} side="bottom">
             <DropdownMenuTrigger asChild disabled={!!busyImport || !!busyAssist || !!current}>
-              <Button variant="ghost" className="min-w-0 gap-1 pr-1.5 pl-2 text-foreground" data-testid="project-menu">
+              <Button variant="ghost" className="ed-session-title min-w-0 shrink gap-1 pr-1.5 pl-2 text-foreground" data-testid="project-menu">
                 <span className="max-w-[36vw] truncate">{project.title}</span>
                 <ChevronDown className="text-fg-3" />
               </Button>
             </DropdownMenuTrigger>
           </Tip>
           <DropdownMenuContent>
-            <DropdownMenuItem icon={<FolderOpen />} data-testid="open-project" onSelect={() => openModal('projects')}>프로젝트 열기</DropdownMenuItem>
-            <DropdownMenuItem icon={<Plus />} data-testid="new-project" onSelect={() => void w.create(emptyProject()).catch((e) => toast.error(errorText(e)))}>새로 만들기</DropdownMenuItem>
+            <DropdownMenuItem icon={<FolderOpen />} data-testid="open-project" onSelect={() => openModal('projects')}>{agent ? t('세션 열기', 'Open session') : t('프로젝트 열기', 'Open project')}</DropdownMenuItem>
+            <DropdownMenuItem icon={<Plus />} data-testid="new-project" onSelect={() => void w.create(agent ? { ...emptyProject(t('새 세션', 'New session')), ...(project.collection ? { collection: project.collection } : {}) } : emptyProject()).catch((e) => toast.error(errorText(e)))}>{agent ? t('새 세션', 'New session') : t('새로 만들기', 'New')}</DropdownMenuItem>
             <DropdownMenuItem icon={<Film />} data-testid="open-starter" onSelect={() => void w.openStarter().catch((e) => toast.error(errorText(e)))}>예제</DropdownMenuItem>
             <DropdownMenuItem icon={<Copy />} data-testid="duplicate-current-project" onSelect={() => void w.create({ ...project, title: project.title.slice(0, 154) + ' (복사본)' }).catch((e) => toast.error(errorText(e)))}>복제</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem icon={<Pencil />} data-testid="rename-project" onSelect={() => openModal('rename')}>이름 바꾸기</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        </div>
         <Tip label={w.saveState === 'saved' ? '저장됨' : w.saveState === 'saving' ? '저장 중' : '저장 실패'}>
           <span tabIndex={-1} className={'ed-save ' + w.saveState} data-testid="save-indicator" data-state={w.saveState}>
             {w.saveState === 'saved' ? <Check aria-hidden="true" size={14} strokeWidth={1.75} /> : w.saveState === 'saving' ? <Loader2 aria-hidden="true" size={14} strokeWidth={1.75} className="animate-spin" /> : <CloudAlert aria-hidden="true" size={14} strokeWidth={1.75} />}
@@ -737,8 +808,18 @@ function StudioShell() {
           </span>
         </Tip>
         <div className="ed-grow" />
-        <IconButton label={t('오디오 콘솔','Audio console')} className="wb-layout-toggle" data-testid="console-open" pressed={consoleOpen} onClick={()=>setConsoleOpen(v=>!v)}><SlidersVertical /></IconButton>
-        <IconButton label={t('집중 보기','Focus view')} action="view.focus" className="wb-layout-toggle" data-testid="focus-workspace" pressed={focus} onClick={()=>setFocus(v=>!v)}><Maximize2 /></IconButton>
+        <Segmented aria-label={t('작업 화면','Workspace view')} data-testid="session-surface" className="self-center" value={surface.view}
+          onValueChange={(v) => { surface.choose(v); setFocus(false); setPlaying(false); setShuttle(0); setMobile(v === 'chat' ? 'agent' : 'monitor'); if (v === 'chat') { setDock('chat'); setDetails(false); } }}
+          options={[{ value: 'chat', label: t('대화','Chat') }, { value: 'workbench', label: t('편집실','Workbench') }]} />
+        {!agent && <Tip label={paletteLabel} action="app.palette">
+          <Button variant="ghost" aria-label={paletteLabel} aria-haspopup="dialog" data-testid="palette-open"
+            className="w-(--h-ctl) px-0 md:w-auto md:gap-2 md:bg-field md:px-2" onClick={run['app.palette']}>
+            <Search aria-hidden="true" /><span className="hidden md:inline">{paletteLabel}</span>
+            {paletteKey && <span aria-hidden="true" className="hidden md:inline-flex"><Kbd>{paletteKey}</Kbd></span>}
+          </Button>
+        </Tip>}
+        {!conversation && <IconButton label={t('오디오 콘솔','Audio console')} className="wb-layout-toggle" data-testid="console-open" pressed={consoleOpen} onClick={()=>setConsoleOpen(v=>!v)}><SlidersVertical /></IconButton>}
+        {!conversation && <IconButton label={t('집중 보기','Focus view')} action="view.focus" className="wb-layout-toggle hidden md:inline-flex" data-testid="focus-workspace" pressed={focus} onClick={()=>setFocus(v=>!v)}><Maximize2 /></IconButton>}
         <HistoryPopover versions={versions} open={historyOpen} onOpenChange={setHistoryOpen} disabled={!writable}
           onSave={async (label) => { await w.flush(); return versions.snapshot('manual', label); }}
           onRestore={async (v) => {
@@ -752,9 +833,9 @@ function StudioShell() {
         <IconButton label={t('설정','Settings')} action="app.settings" data-testid="settings-open" onClick={() => openSettings('agents')}><Settings /></IconButton>
         <Tip label="내보내기" action="app.export">
           <span className="inline-flex">
-            <Button variant="primary" className="ml-1.5" data-testid="export-open"
+            <Button variant="primary" aria-label={t('내보내기','Export')} className="w-(--h-ctl) px-0 md:ml-1.5 md:w-auto md:px-2.5" data-testid="export-open"
               disabled={!project.clips.length || !!current || !!busyImport || w.saveState === 'error'} onClick={() => openModal('export')}>
-              <Upload />{t('내보내기','Export')}
+              <Upload /><span className="hidden md:inline">{t('내보내기','Export')}</span>
             </Button>
           </span>
         </Tip>
@@ -769,22 +850,44 @@ function StudioShell() {
       <div className="ed-mobile-tabs">
         {(['tools', 'monitor', 'agent'] as const).map((m, i) => (
           <button key={m} data-testid={`mobile-${m}`} aria-pressed={mobile === m} onClick={() => setMobile(m)}>
-            {[t('준비','Prepare'), t('모니터','Monitor'), t('결과','Results')][i]}
+            {[t('도구','Tools'), t('모니터','Monitor'), agent ? t('채팅','Chat') : t('결과','Results')][i]}
           </button>
         ))}
       </div>
-      <div className="ed-workarea">
-        <aside className="ed-source" aria-label={t('준비와 설정', 'Prepare and setup')}>
-          <nav className="ed-tabs" aria-label="편집 도구">
-            {tools.map((t) => (
-              <button key={t} data-testid={`tool-${t}`} aria-label={toolLabel[t]} aria-pressed={t === tool} onClick={() => chooseTool(t)}>
-                {tabText(t)}
-              </button>
-            ))}
+      <div className="ed-body">
+      {agent && (sessions.desktop ? <div id="ed-sessions" className="ed-sessions">{sidebar}</div> :
+        <Dialog open={drawer} onOpenChange={setDrawer}>
+          <DialogContent id="ed-sessions" className="ed-sessions-drawer top-0 left-0 h-dvh max-h-none w-78 max-w-5/6 translate-x-0 translate-y-0 rounded-none" title={t('세션', 'Sessions')} closeLabel={t('사이드바 닫기', 'Close sidebar')}
+            onCloseAutoFocus={e => { e.preventDefault(); sessionsToggle.current?.focus(); }}>{sidebar}</DialogContent>
+        </Dialog>)}
+      <WorkArea agent={splitInspector}>
+        <aside className="ed-source" aria-label={splitInspector ? t('파일과 편집 결과', 'Files and edit results') : t('준비와 설정', 'Prepare and setup')}>
+          <nav ref={toolNav} className="ed-tabs" aria-label="편집 도구">
+            {tools.map((id) => {
+              const Mark = { media: Film, captions: CaptionsIcon, style: Palette, clip: SlidersHorizontal }[id];
+              return (
+                <Tip key={id} label={tabText(id)} side="left" disabled={!toolsRail.collapsed}>
+                  <button data-testid={`tool-${id}`} data-tool-id={id} aria-label={toolLabel[id]} aria-pressed={!inspecting && !toolsRail.collapsed && id === tool}
+                    onClick={() => { if (toolsRail.collapsed) toolsRail.choose(false); chooseTool(id); }}>
+                    {toolsRail.collapsed ? <Mark aria-hidden="true" size={16} strokeWidth={1.75} /> : tabText(id)}
+                  </button>
+                </Tip>
+              );
+            })}
+            {toolsRail.desktop && !toolsRail.collapsed && <IconButton label={t('도구 패널 접기', 'Collapse tools panel')} data-testid="tools-collapse"
+              className="ml-auto" onClick={() => { toolsRail.choose(true); requestAnimationFrame(() => toolNav.current?.querySelector<HTMLButtonElement>(`[data-tool-id="${tool}"]`)?.focus()); }}><PanelRightClose /></IconButton>}
           </nav>
+          {splitInspector && <>
+            {inspecting && <div className="flex h-(--ui-row) shrink-0 items-center justify-between border-b border-line px-2">
+              <strong className="text-sm font-medium">{dock === 'cut' ? t('편집 결과', 'Edit result') : dock === 'shorts' ? t('쇼츠', 'Shorts') : t('썸네일', 'Thumbnails')}</strong>
+              <IconButton label={t('결과 닫기', 'Close result')} data-testid="result-back" onClick={() => { showDock('chat'); dockNav.current?.querySelector<HTMLButtonElement>(`[data-dock-id="${dock}"]`)?.focus(); }}><PanelRightClose /></IconButton>
+            </div>}
+            {resultPanes}
+          </>}
+          <div key={tool} className="flex min-h-0 flex-1 flex-col overflow-hidden" hidden={inspecting}>
           {tool === 'media' ? (
             <PrepSection id="media" title={t('미디어 소스','Media sources')} collapsible={false} fill>
-            <MediaBin
+            <MediaBin key={w.file.id}
               assets={w.assets}
               project={view}
               busy={busyImport}
@@ -808,16 +911,12 @@ function StudioShell() {
             <StylePanel project={project} onAuto={() => { showDock('agent'); return startCrew({ roles: ['motion'] }); }} />
             </PrepSection>
           ) : tool === 'clip' ? (
-            <>
-            <PrepSection id="clip-review" title={t('외부 검토','External review')} defaultOpen={false}>
-            <div className="border-b border-line px-2 py-1"><Tip label="선택한 구간만 검토 파일로 받습니다. Google에 자동으로 보내지 않습니다."><Button size="sm" variant="ghost" disabled={!writable || w.saveState !== 'saved' || !clip} data-testid="clip-visual-review" onClick={()=>openModal('visual-review')}>외부 영상 검토…</Button></Tip></div>
-            </PrepSection>
-            <PrepSection id="clip" title={t('오디오 · 색 · 프레이밍','Audio · colour · framing')} fill>
-            <ClipPanel project={view} clip={clip} asset={asset} readonly={!writable} onTrim={trim} onMove={move} onRemove={del}
+            <div className="th-prep-body min-h-0 flex-1 overflow-auto">
+            <ClipPanel menu={[{ testId: 'clip-visual-review', label: t('외부 검토 파일 받기…', 'Export a review file…'), disabled: !writable || w.saveState !== 'saved' || !clip, onSelect: () => openModal('visual-review') }]} project={view} clip={clip} asset={asset} readonly={!writable} onTrim={trim} onMove={move} onRemove={del}
               onFrame={writable&&clip ? (framing)=>commandOr({op:'set_transform',clip_id:clip.id,zoom:framing?.zoom??1,x:framing?.x??0.5,y:framing?.y??0.5},()=>{
                 const clips=project.clips.map(c=>{if(c.id!==clip.id)return c;const next={...c};if(framing)next.framing=framing;else delete next.framing;return next;});
                 return {...project,clips};
-              }):undefined}/></PrepSection></>
+              }):undefined}/></div>
           ) : (
             <>
             <PrepSection id="caption-finish" title={t('자막 마감','Caption finish')}>
@@ -833,8 +932,9 @@ function StudioShell() {
               onRemove={(id) => { runCommands([{ op: 'delete_captions', caption_ids: [id] }]); }}
             /></PrepSection></>
           )}
+          </div>
         </aside>
-        <ResizeHandle panel="left" value={panels.sizes.left} onChange={v=>panels.set('left',v)} onReset={()=>panels.reset('left')}/>
+        <ResizeHandle panel="left" flip={agent} label={agent ? t('도구 패널 너비','Tools panel width') : undefined} value={panels.sizes.left} onChange={v=>panels.set('left',v)} onReset={()=>panels.reset('left')}/>
         <div className="ed-screen" data-flash={monitorFlash ? 'true' : undefined}>
           {current && (
             <div className="ed-preview-banner">
@@ -861,18 +961,25 @@ function StudioShell() {
             barExtra={<ChatPhoneButton onOpen={() => run['prompt.focus']?.()} />}
           />
         </div>
-        <ResizeHandle panel="right" value={panels.sizes.right} onChange={v=>panels.set('right',v)} onReset={()=>panels.reset('right')}/>
-        <aside className="wb-dock" aria-label={t('결과 패널', 'Results panel')}>
-          <div className="ed-tabs wb-dock-tabs" role="group" aria-label="작업 선택">
-            <button type="button" data-testid="dock-chat" aria-pressed={dock==='chat'} aria-controls="wb-chat-pane" onClick={()=>showDock('chat')}>{t('채팅','Chat')}</button>
-            <button type="button" data-testid="dock-cut" aria-pressed={dock==='cut'} aria-controls="wb-cut-pane" onClick={()=>showDock('cut')}>{t('편집 결과','Edit')}</button>
-            <button type="button" data-testid="dock-shorts" aria-pressed={dock==='shorts'} aria-controls="wb-shorts-pane" onClick={()=>showDock('shorts')}>{t('쇼츠','Shorts')}</button>
-            <button type="button" data-testid="dock-thumbs" aria-pressed={dock==='thumbs'} aria-controls="wb-thumbs-pane" onClick={()=>showDock('thumbs')}>{t('썸네일','Thumbnails')}</button>
+        <ResizeHandle panel="right" flip={agent} label={agent ? t('채팅 너비','Chat width') : undefined} value={panels.sizes.right} onChange={v=>panels.set('right',v)} onReset={()=>panels.reset('right')}/>
+        <aside className="wb-dock" aria-label={agent ? t('채팅과 결과', 'Chat and results') : t('결과 패널', 'Results panel')}>
+          <div ref={dockNav} className="ed-tabs wb-dock-tabs" role="group" aria-label={t('작업 선택', 'Choose workspace tool')}>
+            {([
+              ['chat', t('채팅','Chat'), MessageSquare], ['cut', t('편집 결과','Edit'), Scissors],
+              ['shorts', t('쇼츠','Shorts'), GalleryVerticalEnd], ['thumbs', t('썸네일','Thumbnails'), ImageIcon],
+            ] as const).map(([id, label, Mark]) => (
+              <Tip key={id} label={label} side="left" disabled={!rail.collapsed}>
+                <button type="button" data-testid={`dock-${id}`} data-dock-id={id} aria-label={label}
+                  aria-expanded={!rail.collapsed && dock === id} aria-pressed={!rail.collapsed && dock === id} aria-controls={`wb-${id}-pane`}
+                  onClick={() => { if (rail.collapsed) rail.choose(false); showDock(id); }}>
+                  {rail.collapsed ? <Mark aria-hidden="true" size={16} strokeWidth={1.75} /> : label}
+                </button>
+              </Tip>
+            ))}
+            {rail.desktop && !rail.collapsed && <IconButton label={t('결과 패널 접기', 'Collapse results panel')} data-testid="dock-collapse"
+              className="ml-auto" onClick={() => { rail.choose(true); requestAnimationFrame(() => dockNav.current?.querySelector<HTMLButtonElement>(`[data-dock-id="${dock}"]`)?.focus()); }}><PanelRightClose /></IconButton>}
           </div>
-          <div id="wb-cut-pane" className="wb-dock-body" hidden={dock!=='cut'}>
-            <CutDesk project={view} time={time} marks={marks} readonly={!writable} onSeek={pauseSeek} onSetRange={selectRange} onMark={markEdge} onClear={clearMarks} onRipple={ripple} onPreview={togglePreview} previewing={rangePreview} onAgent={()=>showDock('agent')}/>
-          </div>
-          <div id="wb-chat-pane" className="wb-dock-body" hidden={dock!=='chat'}>
+          <div id="wb-chat-pane" className="wb-dock-body" hidden={rail.collapsed || (!splitInspector && dock !== 'chat')}>
             <ChatPanel
               project={project} projectId={w.file.id} assets={w.assets} focusRequest={promptReq}
               timeMs={time} range={marked} selectedId={selectedId}
@@ -884,9 +991,17 @@ function StudioShell() {
               onLocal={(kind) => void runAssist(kind, '', locale, false)}
               onOpenSettings={() => openSettings('agents')}
               onOpenDraft={(id) => void w.openProject(id).catch((e) => toast.error(errorText(e)))}
-              onCompare={() => { setPlaying(false); setPreview((v) => !v); }}
+              onCompare={() => { if (conversation) { surface.choose('workbench'); setMobile('monitor'); setPreview(true); } else setPreview((v) => !v); setPlaying(false); }}
               onDiscard={discard}
-              onImport={() => run['app.import']?.()}
+              onImport={() => document.getElementById('chat-attachment-files')?.click()}
+              onImportChatMedia={(files, id) => importFiles(files, '', id)}
+              onImportChatCaptions={async (base, captions, id) => {
+                if (!writable || importLock.current || w.currentId() !== id || w.doc.current !== base) throw new Error(t('편집본이 바뀌었습니다. 자막을 다시 확인하세요.', 'The edit changed. Review the captions again.'));
+                const next = withImportedCaptions(base, captions);
+                if (!validateEditorProjectShape(next)) throw new Error(t('이 자막을 프로젝트에 저장할 수 없습니다.', 'These captions cannot be saved to this project.'));
+                w.change(next);
+                await w.requireSaved();
+              }}
               onSeek={pauseSeek} onSelectClip={selectClip} onSetRange={selectRange}
               detailsSlot={
         <Assistant
@@ -933,16 +1048,9 @@ function StudioShell() {
               }
             />
           </div>
-          <div id="wb-thumbs-pane" className="wb-dock-body" hidden={dock!=='thumbs'}>
-            <ThumbnailResults project={view} projectId={w.file.id} onSeek={pauseSeek}/>
-          </div>
-          <div id="wb-shorts-pane" className="wb-dock-body" hidden={dock!=='shorts'}>
-            <ShortsPanel project={project} projectId={w.file.id} time={time} readonly={!writable || !!current}
-              onPreviewRange={(a, b) => { selectRange(a, b); setTime(a); setRangePreview(true); setPlaying(true); }}
-              onBands={setShortBands}
-              onOpenProject={(id) => void w.openProject(id).catch((e) => toast.error(errorText(e)))} />
-          </div></aside>
-      </div>
+          {!splitInspector && resultPanes}
+        </aside>
+      </WorkArea>
       {/* The slot may be taller than the saved height (it grows to fit its tracks): a resize starts from what is shown. */}
       <ResizeHandle panel="timeline" value={Math.max(panels.sizes.timeline, tlShown)} onChange={v=>panels.set('timeline',v)} onReset={()=>panels.reset('timeline')}/>
       <div className="ed-timeline-slot" ref={tlSlot}>
@@ -981,7 +1089,8 @@ function StudioShell() {
           canRedo={writable && w.canRedo}
         />
       </div>
-      {consoleOpen && <Console project={view} projectId={w.file.id} clip={clip ?? null} clipHasAudio={asset?.hasAudio !== false}
+      </div>
+      {!conversation && consoleOpen && <Console project={view} projectId={w.file.id} clip={clip ?? null} clipHasAudio={asset?.hasAudio !== false}
         clipUnderPlayhead={!!clip && clipAt(view, Math.min(time, Math.max(0, total - 1)))?.clip.id === clip.id}
         playing={playing} onPlayToggle={() => run['play.toggle']?.()} timeLabel={timecode(time)}
         run={(cmds) => runCommands(cmds, { keepMarks: true, live: true })} readonly={!writable} tap={monitorTap} onClose={() => setConsoleOpen(false)}/>}
@@ -1004,13 +1113,13 @@ function StudioShell() {
           onRenderStart={() => { void w.flush().then(() => versions.snapshot('render')); }}
           onLoudness={(v) => { runCommands([{ op: 'set_sequence', loudness_lufs: v }], { keepMarks: true }); }} />
       )}
-      {modal === 'projects' && <OpenProjectDialog id={w.file.id} rows={w.rows} onOpen={w.openProject} onClose={close} />}
+      {modal === 'projects' && <OpenProjectDialog sessions={agent} id={w.file.id} rows={w.rows} onOpen={w.openProject} onClose={close} />}
       {modal === 'find' && (
         <ProjectSearch projectId={w.file.id} onClose={close}
           onSeek={(h) => { if (h.kind === 'caption' && view.captions.some((c) => c.id === h.id)) selectCue(h.id); else pauseSeek(h.startMs); }} />
       )}
       {modal === 'rename' && (
-        <NameDialog title="이름 바꾸기" label="프로젝트 이름" value={project.title} maxLength={160} testId="project-name" onClose={close}
+        <NameDialog title="이름 바꾸기" label={agent ? t('세션 이름', 'Session name') : t('프로젝트 이름', 'Project name')} value={project.title} maxLength={160} testId="project-name" onClose={close}
           onSave={(name) => { commandOr({ op: 'set_sequence', title: name }, () => ({ ...project, title: name })); close(); }} />
       )}
       {modal === 'settings' && (

@@ -1,0 +1,7 @@
+.ed-app .ch[data-file-over] .ch-log { outline: 2px dashed var(--ui-focus); outline-offset: -2px; }
+.ed-app .ch-file-hint { margin: 0; color: var(--c-text-2); font-size: var(--fs-2); }
+.ed-app .ch[data-file-over] .ch-box { outline-color: var(--ui-focus); border-color: var(--ui-focus); }
+.ed-app .ch-file-panel { max-height: 28vh; overflow: auto; overflow-wrap: anywhere; display: grid; gap: var(--ui-space-1); padding: var(--ui-space-2); border: 1px solid var(--c-line-2); border-radius: var(--r-2); background: var(--c-field); color: var(--c-text-2); font-size: var(--fs-1); }
+.ed-app .ch-file-panel strong { color: var(--c-text); }
+.ed-app .ch-file-panel ol { padding-inline-start: var(--ui-space-4); margin-block: var(--ui-space-1); }
+.ed-app .ch-file-panel p { margin-block: var(--ui-space-1); }

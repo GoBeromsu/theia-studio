@@ -25,6 +25,9 @@ for (const theme of ['dark', 'grey'] as const) {
     expect(await paint(root, '--ui-time')).not.toBe(await paint(root, '--ui-focus'));
     await tab.focus(); await page.keyboard.press('Tab');
     await expect(page.locator(':focus-visible')).toHaveCSS('outline-color', await paint(root, '--ui-focus'));
+    await page.getByTestId('sessions-toggle').focus();
+    await page.keyboard.press('Enter'); // use the keyboard, including to reveal the current-session menu
+    await expect(project).toBeVisible();
     await project.focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
     await expect(project).toBeFocused();
     await expect(project).toHaveCSS('outline-color', await paint(root, '--ui-focus'));

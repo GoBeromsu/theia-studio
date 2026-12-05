@@ -106,8 +106,16 @@ test('fit zoom with four graphic rows: every lane down to A1 is on screen withou
   await expect.poll(() => work.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   const a1 = (await page.locator('.ed-tl-gutter .ed-tl-audio-row').boundingBox())!, w = (await work.boundingBox())!;
   expect(a1.y + a1.height).toBeLessThanOrEqual(w.y + w.height + 1);
-  const slot = (await page.locator('.ed-timeline-slot').boundingBox())!;
-  expect(slot.height).toBeGreaterThanOrEqual(306);
+  // The slot is as tall as the lanes ask for (--tl-need, measured by the timeline), which four G rows push past the default height.
+  const slotEl = page.locator('.ed-timeline-slot'), slot = (await slotEl.boundingBox())!;
+  const need = await slotEl.evaluate(el => parseFloat((el as HTMLElement).style.getPropertyValue('--tl-need')));
+  const floor = await slotEl.evaluate(el => parseFloat(getComputedStyle(el.closest('.ed-app')!).getPropertyValue('--th-tl')) || 0);
+  const gutter = (await page.locator('.ed-tl-gutter').boundingBox())!, rows = await page.locator('.ed-tl-gutter-row').evaluateAll(els => els.reduce((h, el) => h + el.getBoundingClientRect().height, 0));
+  expect(rows).toBeGreaterThanOrEqual(4 * 24 + 28 + 76); // four G rows, C1 and V1 at their full heights (A1 on top of that)
+  expect(gutter.height).toBeGreaterThanOrEqual(rows);
+  expect(need).toBeGreaterThan(floor); // this project does not fit the default timeline height
+  expect(slot.height).toBeGreaterThanOrEqual(need);
+  expect(slot.height).toBeLessThanOrEqual(need + 1);
   expect(slot.height).toBeLessThanOrEqual(page.viewportSize()!.height * 0.46 + 1);
   // Deepest zoom: minor ticks are one frame apart and labels between seconds are frame numbers.
   const box = (await page.locator('.ed-tl-video-row').first().boundingBox())!;

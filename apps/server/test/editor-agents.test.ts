@@ -12,7 +12,10 @@ import { directorSources, roleEvidence, type DirectorBrief, type RoleAliases } f
 import { directorPlanSchema } from '../src/editor/director-plan.ts';
 import { registerEditorDirector, type DirectorJob, type DirectorServices } from '../src/editor/director.ts';
 
-// Never a real provider: `run` is always a fake that returns a canned { summary, commands }.
+// Runs use canned replies. Observe even a swallowed attempt to load a model transport while OFF.
+const unexpectedTransport = vi.hoisted(() => vi.fn((name: string): never => { throw Error(`Unexpected model transport: ${name}`); }));
+vi.mock('../src/theia-agent/native-provider.ts', () => unexpectedTransport('local-http'));
+vi.mock('../src/editor/director-provider.ts', () => unexpectedTransport('retired CLI'));
 const DEMO = fileURLToPath(new URL('../demo/', import.meta.url));
 const SECRET = { title: 'SECRET_TITLE_9Q', file: 'SECRET_FILE_NAME_7X.mov', cue: 'SECRET_CUE_WORDS_4Z', graphic: 'SECRET_LOWER_3K', marker: 'SECRET_MARKER_5V', clip: 'privateclipid', caption: 'privatecaptionid', asset: 'privateassetid', graphicId: 'privategraphicid' };
 const project = (): EditorProject => ({
@@ -49,7 +52,7 @@ async function setup(reply: Reply | (() => Promise<{ plan: unknown; engine: stri
     calls.push({ prompt: req.prompt, images: [...req.images], schema: req.schema, provider: req.provider });
     return typeof reply === 'function' ? reply() : { plan: structuredClone(reply), engine: 'fake/engine' };
   });
-  const evidence = vi.fn(async () => ({ prompt: 'NO_ROLE_PROMPT', images: [] }));
+  const evidence = vi.fn<DirectorServices['evidence']>(async () => ({ prompt: 'NO_ROLE_PROMPT', images: [] }));
   const services: DirectorServices = { providers: vi.fn(states), run, evidence, analysis: analysis(), ...overrides };
   registerEditorDirector(app, root, services);
   clean.push(() => app.close());
@@ -103,12 +106,18 @@ describe('role files and GET /editor/director/roles', () => {
     expect(rows.filter((r) => r.requiresText).map((r) => r.id)).toEqual(['translate']);
     expect(rows[0]!.longForm).toEqual({ clips: 500, minutes: 60 });
     expect(boom).not.toHaveBeenCalled(); expect(c.run).not.toHaveBeenCalled();
-    const prev = process.env.CUTROOM_DIRECTOR_OFF; process.env.CUTROOM_DIRECTOR_OFF = '1';
+    vi.stubEnv('CUTROOM_DIRECTOR_OFF', '1');
     try {
       const app = Fastify(); registerEditorDirector(app, c.root); clean.push(() => app.close());
-      expect((await app.inject('/editor/director/status')).json()).toEqual({ providers: [], recommended: null });
+      for (const selector of [undefined, 'pi'] as const) {
+        vi.stubEnv('THEIA_AGENT_RUNTIME', selector);
+        const status = await app.inject('/editor/director/status');
+        expect(status.statusCode).toBe(200);
+        expect(status.json()).toEqual({ providers: [], recommended: null, runtime: selector ?? 'senpi', modelTransport: 'local-http' });
+      }
       expect((await app.inject('/editor/director/roles')).json()).toEqual(roleList());
-    } finally { if (prev === undefined) delete process.env.CUTROOM_DIRECTOR_OFF; else process.env.CUTROOM_DIRECTOR_OFF = prev; }
+      expect(unexpectedTransport).not.toHaveBeenCalled();
+    } finally { vi.unstubAllEnvs(); }
   });
 });
 
@@ -129,7 +138,7 @@ describe('role jobs with a fake provider', () => {
     expect(c.calls[0]!.prompt).toContain('You are the cut specialist');
     expect(c.calls[0]!.prompt).toContain('"silence":[{"startMs":1200,"endMs":1900}]'); // sequence ms as measured, inside clip c1 (0..4000)
     for (const op of ['set_audio', 'add_caption', 'add_graphic', 'set_marker', 'set_sequence']) expect(c.calls[0]!.prompt).not.toContain(op);
-    expect((await readdir(c.root)).sort()).toEqual(['assets']); // nothing saved
+    expect((await readdir(c.root)).sort()).toEqual(['agent','assets']); // the ledger is allowed; no project or render was saved
   });
   it('audio: numbers only, audio commands only', async () => {
     const c = await setup({ summary: '음량을 -16 LUFS에 맞췄습니다', commands: [{ op: 'set_audio', clip_id: 'c1', gain_db: 5, muted: null, fade_in_ms: 200, fade_out_ms: null }] });
@@ -331,12 +340,19 @@ describe('role jobs with a fake provider', () => {
     expect(out.status).toBe('failed'); expect(JSON.stringify(out)).not.toContain('sensitive-machine-path');
     expect(broken.calls[0]!.provider).toBe('test-verified'); expect(broken.run).toHaveBeenCalledTimes(1); // no retry, no other provider
   });
-  it('without a role the director path is the old one: its own evidence, its own schema, no role analysis', async () => {
+  it('without a role the director uses its own source evidence and plan schema, not role analysis', async () => {
     const plan = { summary: '짧게', segments: [{ clip: 0, inMs: 1100, outMs: 4100, reason: 'r' }], graphics: [], captions: [] };
     const c = await setup(async () => ({ plan, engine: 'mock-only' }));
-    const job = await c.finish(body(undefined));
-    expect(job).toMatchObject({ status: 'ready', message: '구독 에이전트의 편집본이 준비됐습니다.', proposal: { engine: 'mock-only', summary: '편집 계획: 짧게' } });
-    expect(c.calls[0]!.prompt).toBe('NO_ROLE_PROMPT'); expect(c.calls[0]!.schema).toBe(directorPlanSchema);
+    const sent = body(undefined), job = await c.finish(sent);
+    expect(job).toMatchObject({ status: 'ready', message: '로컬 모델의 편집본이 준비됐습니다.', proposal: { engine: 'mock-only', summary: '편집 계획: 짧게' } });
+    expect(job.proposal!.project.clips.map(({ assetId, inMs, outMs }) => [assetId, inMs, outMs])).toEqual([[SECRET.asset, 1100, 4100]]);
+    expect(c.evidence).toHaveBeenCalledTimes(1);
+    const [brief, sources] = c.evidence.mock.calls[0]!;
+    expect(brief).toEqual(sent);
+    expect(sources.map(({ asset }) => asset.id)).toEqual(sent.project.clips.map(clip => clip.assetId));
+    expect(c.calls).toHaveLength(1);
+    expect(c.calls[0]).toMatchObject({ provider: sent.provider, prompt: 'NO_ROLE_PROMPT', images: [] });
+    expect(c.calls[0]!.schema).toBe(directorPlanSchema);
     expect(c.services.analysis!.loudness).not.toHaveBeenCalled(); expect(c.services.analysis!.silence).not.toHaveBeenCalled();
   });
 });

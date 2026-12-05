@@ -39,8 +39,8 @@ interface Run {
 }
 
 function ic3(args: string[]): Run {
-  const env: NodeJS.ProcessEnv = { ...process.env, IC3_ARTIFACTS: ARTIFACTS };
-  for (const k of ["STUDIO_RUNTIME", "STUDIO_YOUTUBE", "STUDIO_YOUTUBE_LOG", "STUDIO_YOUTUBE_STATE", "STUDIO_FAKE_WORKER_SCRIPT", "STUDIO_IC3", "IC3_RECORDING"]) delete env[k];
+  // Use the public synthetic recording and fixture media; do not inherit account/model settings.
+  const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: root, TMPDIR: root, IC3_ARTIFACTS: ARTIFACTS, STUDIO_TOOLS: "fixture" };
   if (args.includes("--fake") && !args.includes("--resume")) env.IC3_RECORDING = narratedRecording();
   const child = spawn(process.execPath, ["ic3/run.ts", ...args], { cwd: SERVER_DIR, env, stdio: ["ignore", "pipe", "pipe"] });
   children.push(child);
@@ -151,6 +151,7 @@ describe("pnpm ic3 --fake --resume (change 021)", { timeout: 600_000 }, () => {
     expect(run.out()).toMatch(/PASS AC1a: the video reached awaiting_approval [0-9]+ s after the resume/);
     const s = summary();
     expect(s.exit_code).toBe(0);
+    expect(s.settings).toMatchObject({ media_tools: "fixture", work_adapter: "fake", verify_adapter: "api-fake-verifier" });
     expect(s.video_id).toBe(videoId);
     expect(s.resumed).toMatchObject({ video_id: videoId, status: "producing" });
     expect(s.checks.length).toBeGreaterThan(5);

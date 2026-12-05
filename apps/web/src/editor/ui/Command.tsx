@@ -51,7 +51,7 @@ export function CommandItem({ className, icon, action, keys, children, ...props 
   );
 }
 /** The palette: a Command in a modal near the top of the window. `label` names it for assistive tech; it is not shown. */
-export function CommandDialog({ open, onOpenChange, label, className, children, ...props }: ComponentProps<typeof K> & { open: boolean; onOpenChange: (open: boolean) => void; label: string }) {
+export function CommandDialog({ open, onOpenChange, label, onDismissFocus, className, children, ...props }: ComponentProps<typeof K> & { open: boolean; onOpenChange: (open: boolean) => void; label: string; onDismissFocus?: ComponentProps<typeof D.Content>['onCloseAutoFocus'] }) {
   const container = usePortalContainer();
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
@@ -59,6 +59,7 @@ export function CommandDialog({ open, onOpenChange, label, className, children, 
         <D.Overlay data-ui="dialog-overlay" className="fixed inset-0 z-40 bg-gap/60 motion-safe:animate-in" />
         <D.Content
           data-ui="command-dialog"
+          onCloseAutoFocus={onDismissFocus}
           aria-modal="true"
           aria-describedby={undefined}
           className={cn('fixed top-[18vh] left-1/2 z-50 flex max-h-[60vh] w-130 max-w-[calc(100vw-24px)] -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-line-2 bg-panel shadow-overlay outline-none motion-safe:animate-in', className)}

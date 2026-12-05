@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { demoImport, expect, nativeTime, nativeVideo, persisted, sample, saved, scrub, test } from './fixtures.ts';
+import { demoImport, expect, nativeTime, nativeVideo, persisted, ready, sample, saved, scrub, test } from './fixtures.ts';
 
 const undo = (page: Page) => page.keyboard.press('ControlOrMeta+z');
 const clipNode = (page: Page, id: string) => page.locator(`[data-clip-id="${id}"]`);
@@ -92,4 +92,32 @@ test('native video advances, skips a deleted interval in the same source, and sw
   await page.getByRole('button', { name: '다음 편집점' }).click();
   await expect.poll(() => video.evaluate((v: HTMLVideoElement, next: string) => v.readyState >= 2 && v.currentSrc.endsWith(`/assets/${next}/media`), sequence.clips[1]!.assetId)).toBe(true);
   expect(await nativeTime(page)).toBeLessThan(.3);
+});
+
+test('tracks: only tracks in use by default; empty ones open while media is dragged in and with the header toggle, which is remembered', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await ready(page);
+  const work = page.locator('.ed-tl-work'), toggle = page.getByTestId('tl-all-tracks');
+  const need = () => page.locator('.ed-timeline-slot').evaluate(el => parseFloat((el as HTMLElement).style.getPropertyValue('--tl-need')));
+  await expect(work).toHaveAttribute('data-tracks', 'V1 A1');
+  for (const t of ['V4', 'V3', 'V2', 'A2', 'A3']) await expect(page.getByTestId(`tl-track-head-${t}`)).toHaveCount(0);
+  await expect(page.getByTestId('tl-graphic-add')).toBeVisible(); // adding a graphic does not need an empty G1 row
+  const compact = await need();
+  // Dragging media in opens the empty tracks so it can be dropped on them; they fold away when the drag ends without a drop.
+  await page.evaluate(() => { const dt = new DataTransfer(); dt.setData('application/x-studio-asset', 'shore-3'); document.body.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt })); });
+  await expect(work).toHaveAttribute('data-tracks', 'V1 V4 V3 V2 A1 A2 A3');
+  await page.evaluate(() => document.body.dispatchEvent(new DragEvent('dragend', { bubbles: true })));
+  await expect(work).toHaveAttribute('data-tracks', 'V1 A1');
+  // The toggle shows every track, the timeline asks for more height, and the choice survives a reload.
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.click();
+  await expect(work).toHaveAttribute('data-tracks', 'V1 V4 V3 V2 A1 A2 A3');
+  await expect.poll(need).toBeGreaterThan(compact + 80);
+  await page.reload();
+  await expect(page.getByTestId('tl-all-tracks')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.ed-tl-work')).toHaveAttribute('data-tracks', 'V1 V4 V3 V2 A1 A2 A3');
+  await page.getByTestId('tl-all-tracks').click();
+  await expect(page.locator('.ed-tl-work')).toHaveAttribute('data-tracks', 'V1 A1');
+  await expect.poll(need).toBe(compact);
+  expect(await page.evaluate(() => localStorage.getItem('theia:timeline:all-tracks'))).toBeNull();
 });

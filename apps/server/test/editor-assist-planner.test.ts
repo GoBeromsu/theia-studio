@@ -98,3 +98,24 @@ describe("opt-in local edit planning (injected transport, no model service)",()=
    }finally{vi.unstubAllEnvs();await app.close();await rm(root,{recursive:true,force:true});}
  });
 });
+
+describe('strict operator pins, never a discovery or fallback selector',()=>{
+ const native={THEIA_OLLAMA_MODEL:'local:q4'},both={...native,THEIA_LMSTUDIO_MODEL:'other-local'};
+ it.each([
+   both,{...both,...configured},{THEIA_NATIVE_DEFAULT:'ollama-local'}, {...configured,THEIA_NATIVE_DEFAULT:'ollama-local'},
+   {...native,THEIA_NATIVE_DEFAULT:'lmstudio-local'}, {...both,THEIA_NATIVE_DEFAULT:'ollama'}, {...native,THEIA_NATIVE_DEFAULT:''},
+   {...both,THEIA_NATIVE_DEFAULT:'ollama-local',THEIA_LMSTUDIO_MODEL:''}, {THEIA_OLLAMA_MODEL:'remote:cloud'}, {THEIA_OLLAMA_MODEL:'  local'},
+   {...native,CUTROOM_LOCAL_LLM:'ollama'}, {...native,CUTROOM_LOCAL_MODEL:'local:q4'}, {...native,CUTROOM_LOCAL_LLM:'lmstudio',CUTROOM_LOCAL_MODEL:'local:q4'},
+   {...native,...configured,CUTROOM_LOCAL_MODEL:'different'}, {THEIA_OLLAMA_MODEL:'local',...configured,CUTROOM_LOCAL_MODEL:'local:latest'},
+   {...configured,CUTROOM_LOCAL_MODEL:'registry.example/model'}, {...configured,CUTROOM_LOCAL_MODEL:'owner/nested/model'},
+ ])('rejects an ambiguous, invalid, incomplete or conflicting pin without starting inference (%#)',async env=>{
+   const post=stub({ops:[]}),run=createCommandAssistant(post,env);expect((await run(p,'trim first 1s')).engine).toBe('local-command');
+   await expect(run(p,prompt)).rejects.toMatchObject({code:'invalid_planner_config'});expect(post).not.toHaveBeenCalled();
+ });
+ it('a malformed runtime is never treated as Senpi or Pi, and does not affect grammar',async()=>{
+   vi.stubEnv('THEIA_AGENT_RUNTIME',' PI ');try {
+     const post=stub({ops:[]}),run=createCommandAssistant(post,native);expect((await run(p,'trim first 1s')).engine).toBe('local-command');
+     await expect(run(p,prompt)).rejects.toMatchObject({code:'local_planner_runtime'});expect(post).not.toHaveBeenCalled();
+   } finally { vi.unstubAllEnvs(); }
+ });
+});

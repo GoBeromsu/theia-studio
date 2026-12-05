@@ -6,7 +6,7 @@
 @media (min-width: 831px) {
   .ed-app.th-studio .ed-workarea { grid-template-columns: var(--th-left, 264px) 0 minmax(320px, 1fr) 0 var(--th-right, 312px); }
   /* The chosen height, or what the lanes need when that is more (several graphic rows), never above 60% of the window. */
-  .ed-app.th-studio .ed-timeline-slot { height: min(max(var(--th-tl, 306px), var(--tl-need, 306px)), 60vh); }
+  .ed-app.th-studio .ed-timeline-slot { height: min(max(var(--th-tl, 224px), var(--tl-need, 224px)), 60vh); }
   .ed-app.th-studio[data-focus='true'] .ed-workarea { grid-template-columns: minmax(0, 1fr); }
   .ed-app.th-studio[data-focus='true'] :is(.th-resize-left, .th-resize-right) { display: none; }
 }
@@ -119,3 +119,77 @@
 .ed-app .th-prep[data-fill] > .th-prep-body { flex: 1 1 0; overflow-y: auto; }
 .ed-app .th-prep[data-fill] > .th-prep-body > * { flex: 1 1 auto; min-height: 0; }
 @media (prefers-reduced-motion: reduce) { .ed-app .th-prep-head svg { transition: none; } }
+
+/* A collapsed dock replaces the pane, not the timeline: no extra rail when the pane is open. */
+@media (min-width: 831px) {
+  .ed-app.th-studio[data-results-rail]:not([data-focus='true']) .ed-workarea {
+    grid-template-columns: var(--th-left, 264px) 0 minmax(0, 1fr) 0 calc(var(--ui-row) + var(--ui-space-2));
+  }
+  .ed-app[data-results-rail] .th-resize-right { visibility: hidden; }
+  .ed-app[data-results-rail] .wb-dock { background: var(--ui-sidebar); }
+  .ed-app[data-results-rail] .wb-dock-tabs { flex-direction: column; gap: var(--ui-space-1); height: auto; padding: var(--ui-space-1); border-bottom: 0; }
+  .ed-app[data-results-rail] .wb-dock-tabs button { display: grid; place-items: center; width: var(--ui-row); height: var(--ui-row); padding: 0; }
+}
+@media (min-width: 831px) and (max-width: 1149px) {
+  .ed-app.th-studio[data-results-rail]:not([data-focus='true']) .ed-workarea {
+    grid-template-columns: min(var(--th-left), 220px) 0 minmax(0, 1fr) 0 calc(var(--ui-row) + var(--ui-space-2));
+  }
+}
+
+/* ---------- Body: the work area and the timeline, plus the sessions sidebar in the agent layout ---------- */
+.ed-app .ed-body { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
+.ed-app .ed-crumb { display: inline-flex; min-width: 0; align-items: center; gap: var(--ui-space-1-5); color: var(--c-text-3); font-size: var(--fs-2); }
+.ed-app .ed-crumb-name { max-width: 16vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-app .ed-sessions { min-width: 0; min-height: 0; }
+.ed-app[data-sessions='closed'] .ed-sessions { display: none; }
+
+/* Agent layout (desktop): sessions | chat | monitor over timeline | tools. The work area's children join the body grid,
+ * so no panel remounts when the arrangement changes. The chat column keeps the right-panel size, 64px wider. */
+@media (min-width: 831px) {
+  .ed-app[data-layout='agent'] {
+    --th-side: 248px;
+    --th-chat: calc(var(--th-right, 312px) + var(--ui-space-8) * 2);
+    --th-tools: var(--th-left, 264px);
+  }
+  .ed-app[data-layout='agent'][data-sessions='closed'] { --th-side: 0px; }
+  .ed-app[data-layout='agent'][data-tools-rail] { --th-tools: calc(var(--ui-row) + var(--ui-space-2)); }
+  .ed-app[data-layout='agent'] .ed-body {
+    display: grid;
+    --th-tools-fit: min(var(--th-tools), 24vw);
+    grid-template-columns: var(--th-side) min(var(--th-chat), calc(100% - var(--th-side) - var(--th-tools-fit) - 320px)) minmax(0, 1fr) var(--th-tools-fit);
+    grid-template-rows: minmax(0, 1fr) 0 auto;
+    grid-template-areas: 'side chat screen tools' 'side chat tlr tlr' 'side chat tl tl';
+  }
+  .ed-app[data-layout='agent'] .ed-workarea { display: contents; }
+  .ed-app[data-layout='agent'] .ed-sessions { grid-area: side; overflow: hidden; }
+  .ed-app[data-layout='agent'] .wb-dock { grid-area: chat; border-right: 1px solid var(--c-line); border-left: 0; }
+  .ed-app[data-layout='agent'] .ed-screen { grid-area: screen; min-width: 0; }
+  .ed-app[data-layout='agent'] .ed-source { grid-area: tools; border-right: 0; border-left: 1px solid var(--c-line); }
+  .ed-app[data-layout='agent'] .th-resize-right { grid-area: chat; justify-self: end; height: 100%; }
+  .ed-app[data-layout='agent'] .th-resize-left { grid-area: tools; justify-self: start; height: 100%; }
+  .ed-app[data-layout='agent'] .th-resize-timeline { grid-area: tlr; }
+  .ed-app[data-layout='agent'] .ed-timeline-slot { grid-area: tl; min-width: 0; }
+  /* Tools folded to an icon rail: the panel stays mounted, only its tab row shows. */
+  .ed-app[data-tools-rail] .ed-source > :not(.ed-tabs) { display: none; }
+  .ed-app[data-tools-rail] .th-resize-left { visibility: hidden; }
+  .ed-app[data-tools-rail] .ed-source { background: var(--ui-sidebar); }
+  .ed-app[data-tools-rail] .ed-source > .ed-tabs { flex-direction: column; gap: var(--ui-space-1); height: auto; padding: var(--ui-space-1); border-bottom: 0; }
+  .ed-app[data-tools-rail] .ed-source > .ed-tabs button { display: grid; place-items: center; width: var(--ui-row); height: var(--ui-row); padding: 0; }
+  /* Focus view: only the monitor and the timeline. */
+  .ed-app[data-layout='agent'][data-focus='true'] .ed-body { grid-template-columns: 0 0 minmax(0, 1fr) 0; }
+  .ed-app[data-layout='agent'][data-focus='true'] :is(.ed-sessions, .th-resize-left, .th-resize-right) { display: none; }
+}
+@media (min-width: 831px) and (max-width: 1149px) {
+  .ed-app[data-layout='agent'] { --th-side: 0px; --th-chat: min(calc(var(--th-right, 312px) + var(--ui-space-8)), 340px); }
+}
+/* On compact screens, sessions overlay the editor rather than squeezing the preview. */
+.ed-app .ed-sessions-drawer .ss { flex: 1; }
+@media (max-width: 830px) { .ed-app .ed-crumb { display: none; } }
+
+/* A conversation is a workspace view, not another project. The workbench remains mounted so edits and jobs survive. */
+.ed-app.th-studio[data-surface='chat'] :is(.ed-source, .ed-screen, .th-resize, .ed-timeline-slot, .ed-statusbar, .ed-mobile-tabs, .wb-dock-tabs, .wb-layout-toggle) { display: none; }
+.ed-app.th-studio[data-surface='chat'] .ed-body { display: grid; grid-template-columns: var(--th-side, 0px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'side chat'; }
+.ed-app.th-studio[data-surface='chat'] .ed-workarea { display: contents; }
+.ed-app.th-studio[data-surface='chat'] .wb-dock { grid-area: chat; display: flex; border: 0; }
+.ed-app.th-studio[data-surface='chat'] .ch { max-width: 84ch; width: 100%; margin-inline: auto; }
+@media (max-width: 830px) { .ed-app.th-studio[data-surface='chat'] .ed-body { grid-template-columns: 0 minmax(0, 1fr); } }

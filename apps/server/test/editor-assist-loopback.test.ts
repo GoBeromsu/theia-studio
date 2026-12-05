@@ -15,8 +15,14 @@ it("posts to the fixed local completion path, bypasses proxy env, and does not f
   const sink=createServer((_req,res)=>{redirected++;res.writeHead(418);res.end();}); let sinkPort=0;
   const stub=createServer(async(req,res)=>{
     let body="";for await(const b of req)body+=b.toString();received.push({method:req.method,url:req.url,body,auth:req.headers.authorization});
-    if(mode==="redirect") {res.writeHead(307,{Location:`http://127.0.0.1:${sinkPort}/never`});res.end();return;}
-    res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({choices:[{finish_reason:"stop",message:{role:"assistant",tool_calls:[],content:JSON.stringify({ops:[{op:"trim_front",durationMs:100}]})}}]}));
+    const list=req.method==="GET"&&(req.url==="/v1/models"||req.url==="/api/tags");
+    const chat=req.method==="POST"&&(req.url==="/v1/chat/completions"||req.url==="/api/chat");
+    if((list&&mode==="redirect-list")||(chat&&mode==="redirect-chat")) {res.writeHead(307,{Location:`http://127.0.0.1:${sinkPort}/never`});res.end();return;}
+    if(!list&&!chat){res.writeHead(404);res.end();return;}
+    const model="stub-local",message={role:"assistant",tool_calls:[],content:JSON.stringify({ops:[{op:"trim_front",durationMs:100}]})};
+    const reply=list?(req.url==="/v1/models"?{data:[{id:model}]}:{models:[{name:model,model}]})
+      :(req.url==="/v1/chat/completions"?{model,choices:[{finish_reason:"stop",message}]}:{model,done:true,done_reason:"stop",message});
+    res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify(reply));
   });
   try {
     let provider:string|undefined;
@@ -31,7 +37,11 @@ it("posts to the fixed local completion path, bypasses proxy env, and does not f
     const p:EditorProject={version:1,title:"private",aspect:"16:9",muted:false,clips:[{id:"c",assetId:"never-read",inMs:500,outMs:2000}],captions:[]};
     const prompt="Shave one tenth of a second from the intro, please.";
     const out=await run(p,prompt);expect(out.project.clips[0]?.inMs).toBe(600);
-    expect(received[0]).toMatchObject({url:"/v1/chat/completions",method:"POST",auth:undefined});expect(JSON.parse(received[0]!.body).model).toBe("stub-local");
-    mode="redirect";await expect(run(p,prompt)).rejects.toMatchObject({code:"local_planner_unavailable"});expect(received).toHaveLength(2);expect(redirected).toBe(0);
+    const list=provider==="lmstudio"?"/v1/models":"/api/tags",chat=provider==="lmstudio"?"/v1/chat/completions":"/api/chat";
+    expect(received[0]).toMatchObject({url:list,method:"GET",body:"",auth:undefined});
+    expect(received[1]).toMatchObject({url:chat,method:"POST",auth:undefined});expect(JSON.parse(received[1]!.body).model).toBe("stub-local");
+    mode="redirect-chat";await expect(run(p,prompt)).rejects.toMatchObject({code:"local_planner_unavailable"});
+    mode="redirect-list";await expect(run(p,prompt)).rejects.toMatchObject({code:"local_planner_unavailable"});
+    expect(received.map(r=>r.url)).toEqual([list,chat,list,chat,list]);expect(redirected).toBe(0);expect(p.clips[0]?.inMs).toBe(500);
   } finally {vi.unstubAllEnvs();await Promise.all([close(stub),close(sink)]);}
 });

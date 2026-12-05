@@ -1,12 +1,19 @@
 import type { JobReceipt } from '../../../../contracts/editor-presence.ts';
 import { withReceipts } from './agentPresenceSchedule.ts';
+import { theiaBaseFingerprint } from './theiaAgentReview.ts';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, CircleAlert, Clock, Languages, LoaderCircle, Pencil } from 'lucide-react';
 import { CAPTION_LANGS, type CaptionLang, type EditorProject } from '../../../../contracts/editor.ts';
 import { api, errorText } from '../lib/api.ts';
-import { assignedModel as assigned, subscriptionOf, useAgentSettings, viaOf, type AgentEffort, type AgentProvider, type AgentRole, type AgentSettingsData } from './agentSettings.tsx';
+import { mappingHint, nativeCatalog, nativeVia, runtimeOf, type RuntimeInfo } from './nativeModels.ts';
+import { useConnections } from './connections.ts';
+import { modelsFor, modelUsable, assignedModel as assigned, subscriptionOf, useAgentSettings, viaOf, type AgentEffort, type AgentProvider, type AgentRole, type AgentSettingsData } from './agentSettings.tsx';
 import {
   DirectorPanel,
+  agentJobPath,
+  TheiaAgentHeader,
+  ContextTurnConsent,
+  useContextGrant,
   ErrorRow,
   IdeaMenu,
   ROLE_COPY,
@@ -26,7 +33,7 @@ import { CREW_LANGS, explainCrewRoute, resolveCrewRoles, routeCrewPrompt, type C
 import { Button, Checkbox, Field, Input, Popover, PopoverContent, PopoverTrigger, Select, Textarea, Tip, cn } from './ui/index.ts';
 
 /* Crew composer: the default view of the 에이전트 tab. Role chips (multi-select) → ONE crew job (POST /editor/crew/jobs),
- * one subscription call per selected role. 전체 is exclusive and runs the single whole-edit director (DirectorPanel).
+ * one model call per selected role. 전체 is exclusive and runs the single whole-edit director (DirectorPanel).
  * Nothing is sent before 맡기기; polling exists only for a job this tab started. */
 
 export type CrewLane = 'video' | 'audio' | 'caption' | 'graphic' | 'music' | 'marker';
@@ -36,10 +43,12 @@ export type CrewAgentState = 'waiting' | 'thinking' | 'acting' | 'done' | 'parti
 /** Provider calls of one role: long footage is worked in windows, one call each. */
 export type CrewCalls = { planned: number; done: number };
 export type CrewAgent = { role: string; title: string; provider: string; model: string; color: string; state: CrewAgentState; activity: string; steps: CrewStep[]; error?: string; calls?: CrewCalls; failedWindows?: number[] };
-export type CrewJob = { id: string; projectId?:string; events?:JobReceipt[]; status: 'running' | 'ready' | 'failed' | 'cancelled'; message: string; agents: CrewAgent[]; proposal?: DirectorProposal; error?: string };
+export type CrewJob = { id: string; projectId?:string; contextTurns?:2; maxProviderCalls?:number; providerCalls?:number; events?:JobReceipt[]; status: 'running' | 'ready' | 'failed' | 'cancelled'; message: string; agents: CrewAgent[]; proposal?: DirectorProposal; error?: string };
 export type CrewOverride = { provider?: string; model?: string; effort?: AgentEffort };
 export type CrewRequest = {
   projectId?:string;
+  baseFingerprint?: string;
+  contextTurns?: 2;
   project: EditorProject;
   roles: DirectorRoleId[];
   instruction: string;
@@ -101,8 +110,8 @@ const cleanOverride = (o: CrewOverride | undefined): CrewOverride | null => {
   if (o.effort) out.effort = o.effort;
   return Object.keys(out).length ? out : null;
 };
-/** The only builder of a crew request: fixed role order, project through sanitizeForDirector, sharing only where a
- * selected role can use it (자막 글자 → caption / translate, 장면 사진 → motion), overrides only for selected roles.
+/** Crew requests use a fixed role order and sanitized project. These switches govern what this composer can ask
+ * to share for a job. The server narrows evidence again for every selected role and window. Overrides are per role.
  * Translation needs the caption words: without the text opt-in (or a language) the translate role is left out. */
 export function crewRequest(
   p: EditorProject,
@@ -111,6 +120,7 @@ export function crewRequest(
   share: { text: boolean; frames: boolean },
   overrides: Partial<Record<DirectorRoleId, CrewOverride>> = {},
   languages: readonly string[] = [],
+  contextTurns?: 2,
 ): CrewRequest {
   const langs = cleanLanguages(languages);
   const picked = ROLE_IDS.filter((r) => roles.includes(r) && (r !== 'translate' || (share.text && langs.length > 0)));
@@ -124,6 +134,7 @@ export function crewRequest(
     shareFrames,
     shareText,
     consent: true,
+    ...(contextTurns === 2 ? { contextTurns } : {}),
     ...(Object.keys(over).length ? { overrides: over } : {}),
     ...(picked.includes('translate') ? { languages: langs } : {}),
   };
@@ -196,39 +207,42 @@ function AgentRow({ agent, data }: { agent: CrewAgent; data: AgentSettingsData |
 export function ModelPill(p: { role: DirectorRoleId; data: AgentSettingsData; value: CrewOverride | undefined; disabled: boolean; onChange: (v: CrewOverride | undefined) => void; /** Test id prefix; the centre composer mounts its own pills. */ idPrefix?: string }) {
   const pid = p.idPrefix ?? 'crew';
   const mapped = assignedModel(p.data, p.role);
-  const providerId = p.value?.provider ?? mapped?.provider?.id ?? p.data.recommended ?? '';
+  const providerId = p.value?.provider ?? mapped?.providerId ?? p.data.recommended ?? '';
   const provider = p.data.providers.find((x) => x.id === providerId) ?? null;
   const model = p.value?.model ?? (p.value?.provider ? provider?.defaultModel : (mapped?.model ?? provider?.defaultModel)) ?? '';
   const effort = p.value?.effort ?? (p.value?.provider ? undefined : mapped?.effort);
   const set = (next: CrewOverride) => p.onChange({ ...p.value, ...next });
   const subs = p.data.providers;
+  const native = nativeCatalog(subs);
+  const shown = provider ? pillLabel(provider, model) : providerId ? providerId + tr(' · 사용 불가', ' · unavailable') : tr('모델 선택', 'Select model');
   const twice = (x: AgentProvider) => subs.filter((y) => subscriptionOf(y) === subscriptionOf(x)).length > 1;
   return (
     <Popover>
-      <Tip label={pillLabel(provider, model).slice(0, 28)} side="top">
+      <Tip label={shown} side="top">
         <PopoverTrigger asChild>
-          <Button variant="ghost" className={cn(pill, 'shrink justify-start', p.value && 'border-line-2 text-fg')} data-testid={pid + '-model-' + p.role} aria-label={tr(`${ROLE_COPY[p.role].label} 모델 ${pillLabel(provider, model)}`, `${ROLE_COPY[p.role].label} model ${pillLabel(provider, model)}`)} disabled={p.disabled}>
-            <span className="min-w-0 truncate">{pillLabel(provider, model)}</span>
+          <Button variant="ghost" className={cn(pill, 'shrink justify-start', p.value && 'border-line-2 text-fg')} data-testid={pid + '-model-' + p.role} aria-label={tr(`${ROLE_COPY[p.role].label} 모델 ${shown}`, `${ROLE_COPY[p.role].label} model ${shown}`)} disabled={p.disabled}>
+            <span className="min-w-0 truncate">{shown}</span>
           </Button>
         </PopoverTrigger>
       </Tip>
       <PopoverContent className="flex flex-col gap-2.5" data-testid={pid + '-override'}>
-        <Field label={tr('구독', 'Subscription')}>
+        <Field label={native ? tr('로컬 모델 연결', 'Local model connection') : tr('구독', 'Subscription')}>
           <Select
-            aria-label={tr('구독', 'Subscription')}
+            aria-label={native ? tr('로컬 모델 연결', 'Local model connection') : tr('구독', 'Subscription')}
             data-testid={pid + '-override-provider'}
             placeholder={tr('연결 없음', 'No connection')}
             value={providerId || undefined}
             onValueChange={(v) => p.onChange({ provider: v })}
-            options={subs.map((x) => ({ value: x.id, label: subscriptionOf(x) + (twice(x) ? ` · ${viaOf(x)}` : ''), disabled: !x.available }))}
+            options={[...(providerId && !provider ? [{value:providerId, label:providerId, disabled:true}] : []), ...subs.map((x) => ({ value: x.id, label: subscriptionOf(x) + (twice(x) ? ` · ${viaOf(x)}` : ''), disabled: !x.available }))]}
           />
         </Field>
         <Tip label={tr('이 담당이 쓸 모델', 'Model for this role')} side="left">
           <Field label={tr('모델', 'Model')}>
-            <Input data-testid={pid + '-override-model'} aria-label={tr('모델', 'Model')} list={pid + '-models-' + p.role} placeholder={provider?.defaultModel || tr('기본', 'Default')} maxLength={80} value={p.value?.model ?? ''} aria-invalid={!!p.value?.model && !MODEL_RE.test(p.value.model)} onChange={(e) => set({ model: e.target.value.trim() || undefined })} />
-            <datalist id={pid + '-models-' + p.role}>{provider?.models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</datalist>
+            {native ? <Select data-testid={pid + '-override-model'} aria-label={tr('모델', 'Model')} value={model || undefined} disabled={!provider?.available} placeholder={tr('모델 없음', 'No model')} options={provider ? modelsFor(provider).map(m => ({value:m.id, label:m.label, disabled:m.enabled === false})) : []} onValueChange={v => p.onChange({provider:providerId, model:v})} /> : <><Input data-testid={pid + '-override-model'} aria-label={tr('모델', 'Model')} list={pid + '-models-' + p.role} placeholder={provider?.defaultModel || tr('기본', 'Default')} maxLength={80} value={p.value?.model ?? ''} aria-invalid={!!p.value?.model && !MODEL_RE.test(p.value.model)} onChange={(e) => set({ model: e.target.value.trim() || undefined })} />
+            <datalist id={pid + '-models-' + p.role}>{provider?.models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</datalist></>}
           </Field>
         </Tip>
+        {native && providerId && !modelUsable(provider, model) && <p className="text-xs text-warn">{mappingHint(providerId)}</p>}
         {!!provider?.efforts.length && (
           <Tip label={tr('높을수록 느리고 사용량 증가', 'Higher is slower and uses more')} side="left">
             <Field label={tr('추론', 'Reasoning')}>
@@ -326,14 +340,15 @@ export function PresetMenu(p: { prompt: string; roles: DirectorRoleId[] | null; 
     </Popover>
   );
 }
-type Ask = { roles: DirectorRoleId[]; brief: string; text: boolean; frames: boolean; languages: CaptionLang[] };
+type Ask = { roles: DirectorRoleId[]; brief: string; text: boolean; frames: boolean; languages: CaptionLang[]; contextTurns?: 2 };
 
 export type CrewControllerProps = Omit<Props, 'onCreate'>;
 /** The ONE crew composer state machine: prompt, routing, roles, sharing opt-ins, plan (cost), start / poll / cancel and
  * the proposal hand-off. CrewPanel (right dock) and PromptComposer (centre) are two views of the same instance when
  * they sit under a CrewControllerProvider; a lone CrewPanel creates its own. */
 export function useCrewController({ project, projectId, blocked, latest, onBusy, onCrewChange, onPreview, pollMs = 700, planMs = 400 }: CrewControllerProps) {
-  const { data } = useAgentSettings();
+  const { data, loading } = useAgentSettings();
+  const connections = useConnections();
   const [choice, setChoice] = useState<Choice>(['cut']);
   /** true: typing the prompt re-routes the roles. A chip click is a manual override and switches it off. */
   const [auto, setAuto] = useState(true);
@@ -346,9 +361,10 @@ export function useCrewController({ project, projectId, blocked, latest, onBusy,
     [running, setRunning] = useState(false),
     [error, setError] = useState<{ message: string; stale?: boolean } | null>(null),
     [directorBusy, setDirectorBusy] = useState(false),
-    [planned, setPlanned] = useState<{ key: string; plan: CrewPlan } | null>(null);
+    [planned, setPlanned] = useState<{ key: string; base: EditorProject; plan: CrewPlan } | null>(null);
   const run = useRef(0),
-    jobId = useRef<string | null>(null),
+    jobId = useRef<{id:string; projectId?:string} | null>(null),
+    pendingStart = useRef<{cancelledAt:number|null} | null>(null),
     lastProject = useRef(projectId),
     crewRef = useRef(onCrewChange),
     busyRef = useRef(onBusy),
@@ -402,16 +418,17 @@ export function useCrewController({ project, projectId, blocked, latest, onBusy,
   }
   function cancel(message = '', stale = false) {
     run.current++;
-    const id = jobId.current;
+    if (pendingStart.current) pendingStart.current.cancelledAt = run.current;
+    const job = jobId.current;
     jobId.current = null;
-    if (id) { const gen=run.current;void api.delete<CrewJob>(`/editor/crew/jobs/${encodeURIComponent(id)}`).then(j=>{if(run.current===gen && j.events) report(j);}).catch(e=>{if(run.current===gen)setError({message:errorText(e)});}); }
+    if (job) { const gen=run.current;void api.delete<CrewJob>(agentJobPath('crew', job.id, job.projectId)).then(j=>{if(run.current===gen && j.events) report(j);}).catch(e=>{if(run.current===gen)setError({message:errorText(e)});}); }
     setRunning(false);
     report(null);
     setError(message ? { message, stale } : null);
   }
   // Observe jobs from another tab or the local CLI; reconnect never applies a proposal or cancels a server job.
   useEffect(()=>{let disposed=false,timer:ReturnType<typeof setTimeout>;const previous=lastProject.current;
-    lastProject.current=projectId; if(previous!==projectId){setPicked(null);setError(null);setRunning(false);report(null);}
+    lastProject.current=projectId; if(previous!==projectId){setShareText(false);setShareFrames(false);setPicked(null);setError(null);setRunning(false);report(null);}
     let lastKey='';const discover=async()=>{const gen=run.current;
       try{if(!jobId.current){const result=await api.get<{job:CrewJob|null}>('/editor/crew/jobs/latest?projectId='+encodeURIComponent(projectId));
         if(disposed||gen!==run.current||jobId.current)return;const j=result?.job;
@@ -430,12 +447,13 @@ export function useCrewController({ project, projectId, blocked, latest, onBusy,
     if (!planKey || planOff.current || busy) return;
     let live = true;
     const t = setTimeout(() => {
-      const { consent: _c, overrides: _o, instruction: _i, ...body } = crewRequest(planDoc.current, roles, '', { text: textOn, frames: framesOn }, {}, languages);
+      const base = planDoc.current;
+      const { consent: _c, overrides: _o, instruction: _i, ...body } = crewRequest(base, roles, '', { text: textOn, frames: framesOn }, {}, languages);
       api
         .post<unknown>('/editor/crew/plan', body)
         .then((v) => {
           const plan = parsePlan(v, body.roles);
-          if (live && plan) setPlanned({ key: planKey, plan });
+          if (live && plan) setPlanned({ key: planKey, base, plan });
         })
         .catch((e) => {
           // Older API without the route: keep the one-call-per-role estimate and stop asking.
@@ -447,15 +465,26 @@ export function useCrewController({ project, projectId, blocked, latest, onBusy,
       clearTimeout(t);
     };
   }, [planKey, busy, project]);
-  const plan = planned && planned.key === planKey ? planned.plan : fallbackPlan(roles);
+  const plan = planned && planned.key === planKey && planned.base === project ? planned.plan : fallbackPlan(roles);
 
+  function unavailableRole(selected: readonly DirectorRoleId[]) {
+    return selected.find(r => {
+      if (!data) return false;
+      const mapped = assignedModel(data,r), override = overrides[r];
+      const id = override?.provider ?? mapped?.providerId;
+      const p = data.providers.find(x => x.id === id), model = override?.model ?? (id === mapped?.providerId ? mapped?.model : undefined);
+      return !modelUsable(p, model) || (!!nativeVia(id) && !!(override?.effort ?? (id === mapped?.providerId ? mapped?.effort : undefined))) || connections.data?.providers.find(x => x.id === id)?.enabled === false;
+    });
+  }
   async function start(ask: Ask = { roles, brief, text: shareText, frames: shareFrames, languages }) {
-    if (busy || blocked || !ask.roles.length || !ask.brief.trim() || !project.clips.length) return false;
+    if (loading || busy || blocked || !ask.roles.length || !ask.brief.trim() || !project.clips.length) return false;
     const base = project,
       index = ++run.current,
       live = () => run.current === index;
-    const body = crewRequest(base, ask.roles, ask.brief, { text: ask.text, frames: ask.frames }, overrides, ask.languages);
-    if (!body.roles.length) return false;
+    const body = crewRequest(base, ask.roles, ask.brief, { text: ask.text, frames: ask.frames }, overrides, ask.languages, ask.contextTurns);
+    if (!body.roles.length || unavailableRole(body.roles)) return false;
+    const attempt = {cancelledAt:null as number|null};
+    pendingStart.current = attempt;
     setError(null);
     setRunning(true);
     report(null);
@@ -467,15 +496,30 @@ export function useCrewController({ project, projectId, blocked, latest, onBusy,
     };
     void (async () => {
       try {
-        let j = await api.post<CrewJob>('/editor/crew/jobs', {...body,projectId});
+        const baseFingerprint = await theiaBaseFingerprint(base);
         if (!live()) return;
-        jobId.current = j.id;
+        if (latest() !== base) { done(); return setError({ stale: true, message: tr('편집본이 바뀌어서 모델을 호출하지 않았습니다.', 'The edit changed. No model call was made.') }); }
+        let j = await api.post<CrewJob>('/editor/crew/jobs', {...body, projectId, nativeOnly:true, ...(baseFingerprint ? {baseFingerprint} : {})});
+        if (!live()) {
+          // An explicit stop can arrive after the POST, before its job id is known. A project switch alone is not a stop.
+          if (attempt.cancelledAt !== null && j.status === 'running' && (j.projectId === undefined || j.projectId === projectId)) {
+            try { await api.delete(agentJobPath('crew', j.id, j.projectId)); }
+            catch (e) { if (run.current === attempt.cancelledAt) setError({message:errorText(e)}); }
+          }
+          return;
+        }
+        if (pendingStart.current === attempt) pendingStart.current = null;
+        if (j.projectId !== undefined && j.projectId !== projectId) { done(); return setError({stale:true,message:tr('다른 프로젝트의 크루 응답을 열지 않았습니다.', 'Ignored a crew response for a different project.')}); }
+        // Current servers echo the submitted project id. An old unscoped start keeps its historical by-id URL.
+        const job = {id:j.id, projectId:j.projectId};
+        jobId.current = job;
         report(j);
         while (j.status === 'running') {
           await new Promise((r) => setTimeout(r, pollMs));
           if (!live()) return;
-          j = await api.get<CrewJob>(`/editor/crew/jobs/${encodeURIComponent(j.id)}`);
+          j = await api.get<CrewJob>(agentJobPath('crew', job.id, job.projectId));
           if (!live()) return;
+          if (j.id !== job.id || (j.projectId !== undefined && j.projectId !== projectId)) { done(); return setError({stale:true,message:tr('다른 프로젝트의 크루 응답을 열지 않았습니다.', 'Ignored a crew response for a different project.')}); }
           report(j);
         }
         done();
@@ -491,6 +535,8 @@ export function useCrewController({ project, projectId, blocked, latest, onBusy,
         if (!live()) return;
         done();
         setError({ message: errorText(e) });
+      } finally {
+        if (pendingStart.current === attempt) pendingStart.current = null;
       }
     })();
     return true;
@@ -499,12 +545,12 @@ export function useCrewController({ project, projectId, blocked, latest, onBusy,
   const startRef = useRef<(o: StartCrewOptions) => boolean>(() => false);
   startRef.current = (o) => {
     const asked = ROLE_IDS.filter((r) => o.roles.includes(r));
-    if (busy || blocked || !asked.length || !project.clips.length) return false;
+    if (loading || busy || blocked || !asked.length || !project.clips.length) return false;
     const text = (o.message ?? '').trim() || ROLE_COPY[asked[0]!].presets[0]!.text;
     const langs = o.languages ? CAPTION_LANGS.filter((l) => o.languages!.includes(l)) : languages;
     // A caller cannot opt in to sharing: translation runs only when the owner already switched the text toggle on.
     const usable = asked.filter((r) => r !== 'translate' || (shareText && langs.length > 0));
-    if (!usable.length) return false;
+    if (!usable.length || unavailableRole(usable)) return false;
     setChoice(usable);
     setAuto(false);
     setDraft(text);
@@ -520,17 +566,13 @@ export function useCrewController({ project, projectId, blocked, latest, onBusy,
     };
   }, []);
 
-  const unavailable = roles.find((r) => {
-    if (!data) return false;
-    const id = overrides[r]?.provider ?? assignedModel(data, r)?.provider?.id;
-    return !data.providers.find((p) => p.id === id)?.available;
-  });
+  const unavailable = unavailableRole(roles);
   const why = !project.clips.length
     ? tr('클립 없음', 'No clips')
     : blocked && !busy
       ? tr('제안 검토 중', 'Reviewing proposal')
       : unavailable
-        ? tr(`${ROLE_COPY[unavailable].label} 구독 연결 없음`, `${ROLE_COPY[unavailable].label}: no subscription connected`)
+        ? (nativeCatalog(data?.providers) ? mappingHint(overrides[unavailable]?.provider ?? assignedModel(data, unavailable)?.providerId ?? ROLE_COPY[unavailable].label) : tr(`${ROLE_COPY[unavailable].label} 모델 연결 없음`, `${ROLE_COPY[unavailable].label}: no model connection`))
         : translating && !project.captions.length
           ? tr('번역할 자막 없음', 'No captions to translate')
           : translating && !shareText
@@ -540,7 +582,7 @@ export function useCrewController({ project, projectId, blocked, latest, onBusy,
               : !brief.trim()
                 ? tr('요청을 입력하세요', 'Enter a request')
                 : '';
-  const disabled = busy || blocked || !roles.length || !!why;
+  const disabled = !!loading || busy || blocked || !roles.length || !!why;
   const working = job?.agents.filter((a) => a.state === 'thinking' || a.state === 'acting') ?? [];
   const who = working.length === 1 ? working[0]!.title : working.length > 1 ? tr(`${working.length}명 작업`, `${working.length} working`) : tr('준비', 'Ready');
   const autoRoute = () => { if (busy) return; setAuto(true); if (route.roles.length) setChoice(route.roles as DirectorRoleId[]); };
@@ -548,6 +590,7 @@ export function useCrewController({ project, projectId, blocked, latest, onBusy,
   return {
     data, draft, all, roles, busy, running, brief, languages, translating, route, resolved, auto, overrides, shareText, shareFrames, job, error, plan, why, disabled, unavailable, who, pin,
     typed, applyPreset, toggle, cancel, start, autoRoute, togglePin, setOverrides, setShareText, setShareFrames, setPicked, setDraft, setError, setDirectorBusy,
+    awaitingJob: running && !jobId.current,
   };
 }
 export type CrewController = ReturnType<typeof useCrewController>;
@@ -570,9 +613,30 @@ function CrewView({ c, project, projectId, blocked, latest, onPreview, onCreate 
   const { locale, t } = useTheiaLocale();
   const { data, all, roles, busy, running, brief, languages, translating, route, resolved, auto, overrides, shareText, shareFrames, job, error, plan, why, disabled, who, pin,
     typed, applyPreset, toggle, cancel, start, setOverrides, setShareText, setShareFrames, setPicked, setDraft, setError, setDirectorBusy } = c;
+  // A dock grant belongs to this request, not to chat/style/another project or a later retry.
+  const grant = useContextGrant(project, JSON.stringify([projectId, brief, roles, overrides, roles.map(r => assignedModel(data,r)?.providerId), data?.settings.roles, plan.total, plan.estimated, languages, shareText, shareFrames, busy, all]));
+  const startHere = () => {
+    const turns = grant.allowed && !plan.estimated ? 2 as const : undefined;
+    grant.set(false);
+    void start({roles, brief, text:shareText, frames:shareFrames, languages, contextTurns:turns});
+  };
+  const native = nativeCatalog(data?.providers);
+  const [runtimeInfo, setRuntimeInfo] = useState<RuntimeInfo | null>(null);
+  const reportedRuntime = runtimeOf(data);
+  useEffect(() => {
+    if (!native || reportedRuntime) return;
+    let current = true;
+    void api.get<RuntimeInfo>('/editor/director/status').then(s => { if(current) setRuntimeInfo(s); }).catch(() => {});
+    return () => { current=false; };
+  },[native, reportedRuntime]);
+  const projectedCalls = plan.total * (grant.allowed ? 2 : 1);
+  const liveCap = running && job?.contextTurns === 2 ? count(job.maxProviderCalls) : null;
+  const liveUsage = liveCap !== null ? t(`모델 ${count(job?.providerCalls) ?? 0} / 최대 ${liveCap}회`, `${count(job?.providerCalls) ?? 0} of ${liveCap} model calls`) : null;
+  const budgetTip = liveUsage ?? (grant.allowed ? t(`재분할 포함 최대 ${projectedCalls}회`, `Up to ${projectedCalls} calls, splits included`) : planTip(plan));
 
   return (
     <section className="flex min-w-0 flex-col gap-2 p-2.5" aria-label={tr('에이전트 크루', 'Agent crew')} data-testid="crew-panel">
+      {!all && <TheiaAgentHeader native={native} runtimeInfo={reportedRuntime ? data : runtimeInfo} key={projectId} projectId={projectId} project={project} latest={latest} onPreview={onPreview} blocked={blocked || busy} />}
       <div className="grid min-w-0 grid-cols-2 gap-x-2 gap-y-0.5" role="group" aria-label={tr('맡길 담당', 'Roles to assign')} data-testid="agent-roles">
         {ROLE_IDS.map((id) => (
           <span key={id} className="flex min-w-0 items-center gap-0.5">
@@ -601,6 +665,7 @@ function CrewView({ c, project, projectId, blocked, latest, onPreview, onCreate 
               <small data-testid="crew-route-override">{t('수동', 'Manual')}: {[...resolved.added.map((r) => '+' + ROLE_COPY[r as DirectorRoleId].label), ...resolved.removed.map((r) => '−' + ROLE_COPY[r as DirectorRoleId].label)].join(' ')}</small>
             )}
           </div>
+          <ContextTurnConsent allowed={grant.allowed} set={grant.set} disabled={busy || !!plan.estimated} needsPlan={plan.estimated} windowed />
           <div className="flex min-w-0 items-center gap-1">
             <PresetMenu prompt={brief} roles={auto ? null : roles} languages={languages} disabled={busy} onApply={applyPreset} />
             <IdeaMenu groups={roles.map((r) => ({ label: ROLE_COPY[r].label, items: ROLE_COPY[r].presets }))} disabled={busy} onPick={setDraft} />
@@ -615,17 +680,19 @@ function CrewView({ c, project, projectId, blocked, latest, onPreview, onCreate 
             {translating && <LanguagePicker value={languages} disabled={busy} onChange={setPicked} />}
             <RunButton
               running={running}
+              preparing={c.awaitingJob}
               who={who}
-              calls={plan.total}
+              calls={projectedCalls}
+              costHint={grant.allowed ? budgetTip : !native && data?.providers.some(p => p.subscription) ? t(`구독 호출 ${projectedCalls}회`, `${projectedCalls} subscription calls`) : undefined}
               disabled={disabled}
               reason={why}
               label={tr(`${roles.map((r) => ROLE_COPY[r].label).join('·')} 담당에게 맡기기`, `Assign to ${roles.map((r) => ROLE_COPY[r].label).join('·')}`)}
-              onStart={() => void start()}
+              onStart={startHere}
               onStop={() => cancel()}
             />
-            <Tip label={planTip(plan)} side="top">
-              <span className="shrink-0 text-xs text-fg-2 tabular-nums" tabIndex={0} data-testid="crew-cost" data-estimated={plan.estimated ? '' : undefined} aria-label={tr(`구독 호출 ${plan.total}회: ${planTip(plan)}`, `${plan.total} subscription calls: ${planTip(plan)}`)}>
-                {tr(`호출 ${plan.total}회`, `${plan.total} calls`)}
+            <Tip label={budgetTip} side="top">
+              <span className="shrink-0 text-xs text-fg-2 tabular-nums" tabIndex={0} data-testid="crew-cost" data-estimated={plan.estimated ? '' : undefined} aria-label={liveUsage ?? (grant.allowed ? budgetTip : tr(`모델 호출 ${plan.total}회: ${planTip(plan)}`, `${plan.total} model calls: ${planTip(plan)}`))}>
+                {liveUsage ?? (grant.allowed ? t(`최대 ${projectedCalls}회`, `Up to ${projectedCalls} calls`) : tr(`호출 ${plan.total}회`, `${plan.total} calls`))}
               </span>
             </Tip>
           </div>
@@ -636,7 +703,7 @@ function CrewView({ c, project, projectId, blocked, latest, onPreview, onCreate 
           )}
           {!!job?.events?.length && <details className="ed-receipt-log" data-testid="crew-receipts"><summary title={tr('서버에서 관측한 작업 기록을 펼칩니다.', 'Expands the job log observed on the server.')}>{tr('작업 기록', 'Job log')} <b>{job.events.length}</b><span>{job.status==='running'?tr('실시간', 'Live'):tr('지난 작업', 'Past job')}</span></summary>
             <ol>{[...job.events].reverse().map(e=><li key={e.seq}><button type="button" title={e.target?tr('재생 헤드를 옮기지 않고 이 기록의 위치를 표시합니다.', 'Marks this entry\'s position without moving the playhead.'):tr('위치가 없는 작업 기록입니다.', 'This log entry has no position.')} disabled={!e.target} aria-pressed={pin===e.seq} onClick={()=>c.togglePin(e.seq)}><small>#{e.seq}</small><span>{e.role?job.agents.find(a=>a.role===e.role)?.title+' · ':''}{e.kind==='command.validated'?tr('명령 검증 · ', 'Command check · '):''}{e.label}</span>{e.target?.seqStartMs!==undefined&&<time>{(e.target.seqStartMs/1000).toFixed(1)}s</time>}</button></li>)}</ol></details>}
-          {error && <ErrorRow message={error.message} testid={error.stale ? 'director-stale' : 'director-error'} onRetry={() => void start()} retryDisabled={disabled} onClose={() => setError(null)} />}
+          {error && <ErrorRow message={error.message} testid={error.stale ? 'director-stale' : 'director-error'} onRetry={startHere} retryDisabled={disabled} onClose={() => setError(null)} />}
         </>
       )}
     </section>

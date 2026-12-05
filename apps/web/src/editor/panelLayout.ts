@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 /** Resizable Studio frame: left sidebar, right sidebar, timeline height. Persisted per browser. */
 export type PanelKey = 'left' | 'right' | 'timeline';
 export type PanelSizes = Record<PanelKey, number>;
-export const PANEL_DEFAULTS: PanelSizes = { left: 264, right: 312, timeline: 306 };
+export const PANEL_DEFAULTS: PanelSizes = { left: 264, right: 312, timeline: 224 };
 export const PANEL_BOUNDS: Record<PanelKey, [number, number]> = { left: [200, 420], right: [240, 480], timeline: [180, 640] };
 export const PANEL_STORAGE = 'theia.studio.panels.v1';
 

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from '../lib/api.ts';
+import { nativeVia, type RuntimeInfo } from './nativeModels.ts';
 import { ExternalLink } from 'lucide-react';
 import { Button, Tip } from './ui/index.ts';
 
@@ -11,18 +12,26 @@ export interface AgentSettings { roles: Partial<Record<AgentRole, RoleSetting>>;
 export interface AgentProvider {
   id: string; label: string; available: boolean; detail: string; color: string; defaultModel: string;
   efforts: AgentEffort[]; models: { id: string; label: string; suggested?: boolean; enabled?: boolean; reason?: string; frames?: boolean; efforts?: string[] }[];
+  listedModels?: { id: string; images?: boolean; efforts?: string[] }[];
   /** Whose plan pays for it (agents3). Absent on an older API: derived from the id by `subscriptionOf`. */
   subscription?: string | null;
-  readiness?: 'ready' | 'installed-blocked' | 'not-detected' | 'unavailable';
+  readiness?: 'ready' | 'installed-blocked' | 'not-detected' | 'unavailable' | 'setup_needed';
   inputs?: { text: boolean; frames: boolean; video: boolean };
-  /** The local CLI the request travels through; shown only as a 경유 tooltip. */
+  /** Local model service, or the route name on a legacy connection. */
   via?: string;
 }
 export const subscriptionOf = (p: Pick<AgentProvider, 'id' | 'label' | 'subscription'>): string =>
-  p.subscription || (/^(gjc|codex|openai|chatgpt)/i.test(p.id) ? 'ChatGPT' : /^claude/i.test(p.id) ? 'Claude' : p.id === 'google-antigravity' ? 'Google Antigravity' : p.label);
+  nativeVia(p.id) || p.subscription || (/^(gjc|codex|openai|chatgpt)/i.test(p.id) ? 'ChatGPT' : /^claude/i.test(p.id) ? 'Claude' : p.id === 'google-antigravity' ? 'Google Antigravity' : p.label);
 export const viaOf = (p: Pick<AgentProvider, 'id' | 'label' | 'via'>): string =>
-  p.via || (/^gjc/i.test(p.id) ? 'GJC' : /^codex/i.test(p.id) ? 'Codex' : /^claude/i.test(p.id) ? 'Claude Code' : p.id === 'google-antigravity' ? 'agy' : p.label);
-export interface AgentSettingsData {
+  p.via || nativeVia(p.id) || (/^gjc/i.test(p.id) ? 'GJC' : /^codex/i.test(p.id) ? 'Codex' : /^claude/i.test(p.id) ? 'Claude Code' : p.id === 'google-antigravity' ? 'agy' : p.label);
+/** Native choices are server-discovered, not arbitrary model strings. */
+export function modelsFor(p: AgentProvider): AgentProvider['models'] {
+  if (!nativeVia(p.id)) return p.models ?? [];
+  const rows = p.listedModels?.map(m => ({id:m.id, label:m.id, ...p.models?.find(x => x.id === m.id)})) ?? p.models ?? [];
+  return rows.length || !p.available || !p.defaultModel ? rows : [{id:p.defaultModel, label:p.defaultModel}];
+}
+export const modelUsable = (p: AgentProvider | undefined | null, model?: string) => !!p?.available && (!nativeVia(p.id) || modelsFor(p).some(m => m.id === (model || p.defaultModel) && m.enabled !== false));
+export interface AgentSettingsData extends RuntimeInfo {
   settings: AgentSettings;
   providers: AgentProvider[];
   recommended: string | null;
@@ -33,6 +42,8 @@ export interface AgentSettingsData {
 export interface AgentSettingsValue {
   /** null while loading or when the server has no settings route (older API): features that need it hide. */
   data: AgentSettingsData | null;
+  loading?: boolean;
+  managed?: boolean;
   /** Saves at once. Resolves with the server's view; rejects with the server's message (the caller toasts). */
   save: (next: AgentSettings) => Promise<AgentSettingsData>;
   reload: () => Promise<void>;
@@ -58,6 +69,7 @@ export function mergeSettingsEdit(base: AgentSettings, edit: AgentSettings, late
 }
 export function AgentSettingsProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AgentSettingsData | null>(null);
+  const [loading, setLoading] = useState(true);
   const seq = useRef(0), confirmed = useRef<AgentSettingsData | null>(null), writes = useRef<Promise<unknown>>(Promise.resolve());
   const reload = useCallback(async () => {
     const n = ++seq.current;
@@ -66,7 +78,7 @@ export function AgentSettingsProvider({ children }: { children: ReactNode }) {
       if (n === seq.current) { confirmed.current = valid(d) ? d : null; setData(confirmed.current); }
     } catch {
       if (n === seq.current) setData(null);
-    }
+    } finally { if (n === seq.current) setLoading(false); }
   }, []);
   const save = useCallback(async (next: AgentSettings) => {
     const n = ++seq.current;
@@ -80,7 +92,7 @@ export function AgentSettingsProvider({ children }: { children: ReactNode }) {
     writes.current=write.catch(()=>{}); return write;
   }, [data]);
   useEffect(() => { void reload(); }, [reload]);
-  const value = useMemo(() => ({ data, save, reload }), [data, save, reload]);
+  const value = useMemo(() => ({ data, save, reload, loading, managed:true }), [data, save, reload, loading]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -89,11 +101,11 @@ export function useAgentSettings(): AgentSettingsValue {
 }
 
 /** The provider + model a role runs with right now (saved mapping, else the recommended provider's default). */
-export function assignedModel(data: AgentSettingsData | null, role: AgentRole): { provider: AgentProvider | null; model: string; effort?: AgentEffort } | null {
-  const a = data?.roles.find((r) => r.id === role)?.assigned;
+export function assignedModel(data: AgentSettingsData | null, role: AgentRole): { providerId: string; provider: AgentProvider | null; model: string; effort?: AgentEffort } | null {
+  const a = data?.settings.roles[role] ?? data?.roles.find((r) => r.id === role)?.assigned ?? (data?.recommended ? {provider:data.recommended} : null);
   if (!data || !a) return null;
   const provider = data.providers.find((p) => p.id === a.provider) ?? null;
-  return { provider, model: a.model || provider?.defaultModel || '', ...(a.effort ? { effort: a.effort } : {}) };
+  return { providerId:a.provider, provider, model: a.model || provider?.defaultModel || '', ...(a.effort ? { effort: a.effort } : {}) };
 }
 
 /** A blocked automatic route is never a hidden fallback. Manual launch does not change any role setting. */

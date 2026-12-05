@@ -107,8 +107,15 @@ export function registerEditorAssist(app: FastifyInstance, root: string, transpo
         if (asset.id !== c.assetId || !Number.isSafeInteger(asset.durationMs) || c.outMs > asset.durationMs) throw new AssistError("클립의 끝이 원본 영상 길이를 벗어납니다.", "asset_bounds", 400);
       }
       let result: Proposal;
-      if (b.kind === "command") result = await command(b.project, b.instruction ?? "", b.timeMs, b.clipId);
-      else {
+      if (b.kind === "command") {
+        // IncomingMessage 'close' can mean a JSON request body finished normally. A prematurely
+        // closed *response* means a streaming/long-running preview no longer has a client.
+        const abort = new AbortController();
+        const disconnected = () => { if (!reply.raw.writableFinished) abort.abort(); };
+        reply.raw.once('close', disconnected);
+        try { if (reply.raw.destroyed) disconnected(); result = await command(b.project, b.instruction ?? "", b.timeMs, b.clipId, abort.signal); }
+        finally { reply.raw.removeListener('close', disconnected); }
+      } else {
         if (analyzing) throw new AssistError("다른 오디오 분석이 진행 중입니다. 끝난 뒤 다시 시도해 주세요.", "analysis_busy", 429);
         analyzing = true;
         try { result = await audioProposal(b, assets); } finally { analyzing = false; }

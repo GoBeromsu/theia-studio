@@ -2,12 +2,15 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 const fail=(code,hint)=>Object.assign(new Error(hint),{failure:{code,path:'workflow',hint}});
-export const workflowUsage=`pnpm cutroom workflow preview PROJECT [--provider local|mock] [--out plan.json]
-pnpm cutroom workflow crew-plan PROJECT --roles cut,audio --brief '...' --share-text no --share-frames no
-pnpm cutroom workflow crew-start PROJECT [same flags] --consent-provider [--provider ID --model MODEL]
-pnpm cutroom workflow crew-status JOB
-pnpm cutroom workflow crew-preview JOB [--out plan.json]
-pnpm cutroom workflow save plan.json --confirm FULL_PLAN_ID`;
+const crewProviders = ['lmstudio-local', 'ollama-local'];
+export const workflowUsage=`pnpm theia workflow preview PROJECT [--provider local|mock] [--out plan.json]
+pnpm theia workflow crew-plan PROJECT --roles cut,audio --brief '...' --share-text no --share-frames no
+pnpm theia workflow crew-start PROJECT [same flags] --consent-provider [--provider ${crewProviders.join('|')}] [--model CONFIGURED_MODEL_ID]
+pnpm theia workflow crew-status JOB
+pnpm theia workflow crew-preview JOB [--out plan.json]
+pnpm theia workflow save plan.json --confirm FULL_PLAN_ID
+preview and crew-plan do not run a model. crew-start uses the server's native Theia agent and local model configuration.
+The pnpm cutroom workflow alias accepts the same commands.`;
 function proposal(project,measured,maxOps){
   const cs=project.sequence.clips,caps=project.sequence.captions;let budget=Math.floor(project.duration_ms/5),last=Infinity;
   const ranges=measured.clips.flatMap(x=>x.ranges.map(r=>({...r,clip:cs.find(c=>c.clip_id===x.clip_id)}))).sort((a,b)=>b.start_ms-a.start_ms),commands=[];
@@ -49,10 +52,13 @@ export async function runWorkflow(argv,base){
     }
     if(action==='crew-plan'||action==='crew-start'){
       if(!v.roles||!v.brief||!['yes','no'].includes(v['share-text'])||!['yes','no'].includes(v['share-frames']))throw fail('sharing_required','Provide --roles, --brief, --share-text yes|no and --share-frames yes|no.');
-      if(action==='crew-start'&&!v['consent-provider'])throw fail('consent_required','Read crew-plan; then explicitly allow subscription provider use with --consent-provider. This does not authorize a save.');
+      if(v.provider!==undefined&&!crewProviders.includes(v.provider))throw fail('unknown_provider',`Native Theia crews support ${crewProviders.join(' or ')}. Omit --provider to use the server configuration.`);
+      if(action==='crew-start'&&!v['consent-provider'])throw fail('consent_required','Read crew-plan, then use --consent-provider to share the selected inputs with the configured local model. This does not authorize a save.');
       const p=await get(),roles=v.roles.split(','),shared={roles,shareText:v['share-text']==='yes',shareFrames:v['share-frames']==='yes',projectId:id};
       const overrides=v.provider||v.model?Object.fromEntries(roles.map(r=>[r,{...(v.provider?{provider:v.provider}:{}),...(v.model?{model:v.model}:{})}])):undefined;
-      const data={...shared,project:p.project,instruction:v.brief,consent:action==='crew-start',...(overrides?{overrides}:{})};const start=action==='crew-start';
+      // Older crew servers reject this unknown body key before probing a provider. Never retry without it:
+      // consent for local inference is not consent for a subscription on a stale server.
+      const data={...shared,nativeOnly:true,project:p.project,instruction:v.brief,consent:action==='crew-start',...(overrides?{overrides}:{})};const start=action==='crew-start';
       const body=await request('route',action,'/editor/crew/'+(start?'jobs':'plan'),data,start?jobView:b=>b,shared);return {result:start?jobView(body):body,calls};
     }
     if(action==='crew-status')return {result:jobView(await getJob()),calls};

@@ -207,8 +207,7 @@ test('stale: switching project mid-run discards the result and creates no copy',
   const { log } = await open(page, request, 'hang');
   await ui(page, 'director-submit').click();
   await expect.poll(() => log.submits.length).toBe(1);
-  await page.getByTestId('project-menu').click();
-  await page.getByTestId('new-project').click();
+  await page.getByTestId('session-new').click();
   await expect(page.getByTestId('project-menu')).not.toContainText('해안선의 기록');
   await page.getByTestId('chat-details-toggle').click(); // a true project switch returns the dock to 컷 편집
   await expect(ui(page, 'director-stale')).toBeVisible();

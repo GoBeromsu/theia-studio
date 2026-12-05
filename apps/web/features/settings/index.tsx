@@ -5,7 +5,27 @@ import type { DenoiseStrength, Settings, SettingsPatch } from "@studio/contracts
 import { api, errorText } from "../../src/lib/api.ts";
 import { useApi } from "../../src/lib/useApi.ts";
 
-const ADAPTER_PATTERN = "^(claude-cli|codex-cli|fake|api-[a-z0-9-]+)$";
+// These are order worker IDs, not model providers. The server configures the local model independently.
+const ADAPTER_LABELS: Record<string, string> = {
+  "api-theia-work": "Theia 로컬 작업",
+  "api-theia-verify": "Theia 로컬 검증",
+  fake: "테스트용 작업 응답",
+  "api-fake-verifier": "테스트용 검증 응답",
+};
+
+function OrderAdapterSelect({ role, value, onChange }: { role: "work" | "verify"; value: string; onChange: (value: string) => void }) {
+  const choices = [`api-theia-${role}`, "fake", "api-fake-verifier"];
+  return (
+    <label>
+      {role === "work" ? "작업 어댑터" : "검증 어댑터"}
+      <br />
+      <select value={value} onChange={(e) => onChange(e.target.value)} data-testid={`${role}-adapter`}>
+        {!choices.includes(value) && <option value={value} disabled>{value} (이전 설정 · 새로 선택할 수 없음)</option>}
+        {choices.map((id) => <option key={id} value={id}>{ADAPTER_LABELS[id]} ({id})</option>)}
+      </select>
+    </label>
+  );
+}
 const LANGUAGE_PATTERN = "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$";
 const MINUTE = 60_000;
 
@@ -136,16 +156,9 @@ export default function SettingsScreen() {
             testId="rate-limit-cap-min"
           />
           <NumberField label="쇼츠 개수" value={form.shorts_count} min={0} onChange={(v) => set("shorts_count", v)} testId="shorts-count" />
-          <label>
-            작업 어댑터
-            <br />
-            <input required pattern={ADAPTER_PATTERN} value={form.work_adapter} onChange={(e) => set("work_adapter", e.target.value)} data-testid="work-adapter" />
-          </label>
-          <label>
-            검증 어댑터
-            <br />
-            <input required pattern={ADAPTER_PATTERN} value={form.verify_adapter} onChange={(e) => set("verify_adapter", e.target.value)} data-testid="verify-adapter" />
-          </label>
+          <OrderAdapterSelect role="work" value={form.work_adapter} onChange={(id) => set("work_adapter", id)} />
+          <OrderAdapterSelect role="verify" value={form.verify_adapter} onChange={(id) => set("verify_adapter", id)} />
+          <p className="muted">Theia는 작업과 검증을 별도 세션에서 실행합니다. 모델은 서버의 LM Studio 또는 Ollama 설정을 따릅니다. 테스트 어댑터는 모델을 호출하지 않습니다.</p>
           <label>
             데이터 폴더
             <br />

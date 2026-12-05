@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditorProject } from '../../../contracts/editor.ts';
 import {
-  AGENT_PROVIDER_IDS, DEFAULT_AGENT_SETTINGS, PROVIDER_CATALOG, SETTING_ROLES, assign, hashColor, parseAgentSettings, providerColor,
-  readAgentSettings, settingsPath, writeAgentSettings, type AgentSettings,
+  AGENT_PROVIDER_IDS, DEFAULT_AGENT_SETTINGS, LEGACY_PROVIDER_IDS, PROVIDER_CATALOG, SETTING_ROLES, assign, hashColor, parseAgentSettings, providerColor,
+  readAgentSettings, settingsForSave, settingsPath, settingsView, writeAgentSettings, type AgentSettings, type ProviderRow,
 } from '../src/editor/agent-settings.ts';
 import {
   CLAUDE_FORBIDDEN_ENV, DirectorProviderError, claudeArgs, claudeImageInput, claudeStreamParser, createDirectorProviderLayer, defaultConfig, pickClaudeLogin,
@@ -21,11 +21,15 @@ const tmp = async (p: string) => { const d = await mkdtemp(join(tmpdir(), p)); c
 const good = (): AgentSettings => ({ roles: { director: { provider: 'gjc-openai-codex', model: 'gpt-6-sol', effort: 'medium' }, audio: { provider: 'gjc-openai-codex', model: 'gpt-6-astra' }, motion: { provider: 'claude-code', model: 'claude-opus-5-5', effort: 'xhigh' }, shorts: { provider: 'claude-code' } }, showAgentsAtWork: false });
 
 describe('agent settings: strict validation', () => {
-  it('accepts the eight roles, the five providers, free-text model ids and the five efforts', () => {
+  it('keeps legacy role files readable while the active ids name native local connections only', () => {
     expect(parseAgentSettings(good())).toEqual({ ok: true, settings: good() });
     expect(parseAgentSettings({ roles: {}, showAgentsAtWork: true })).toEqual({ ok: true, settings: DEFAULT_AGENT_SETTINGS });
     expect(SETTING_ROLES).toEqual(['director', 'cut', 'audio', 'caption', 'motion', 'translate', 'color', 'shorts']);
-    expect(AGENT_PROVIDER_IDS).toEqual(['gjc-openai-codex', 'codex-chatgpt', 'claude-code', 'google-antigravity', 'omo']);
+    expect(AGENT_PROVIDER_IDS).toEqual(['lmstudio-local', 'ollama-local']);
+    expect(LEGACY_PROVIDER_IDS).toEqual(['gjc-openai-codex', 'codex-chatgpt', 'claude-code', 'google-antigravity', 'omo']);
+    for (const provider of [...AGENT_PROVIDER_IDS, ...LEGACY_PROVIDER_IDS]) {
+      expect(parseAgentSettings({ roles: { cut: { provider } }, showAgentsAtWork: true }).ok).toBe(true);
+    }
     for (const model of ['opus', 'gpt-6.2-astra', 'openai-codex/gpt-6-sol', 'claude-opus-5-5:1m', 'A_b.C-9', 'x'.repeat(80)])
       expect(parseAgentSettings({ roles: { cut: { provider: 'claude-code', model } }, showAgentsAtWork: true }).ok, model).toBe(true);
   });
@@ -39,6 +43,7 @@ describe('agent settings: strict validation', () => {
     ['model of 81 characters', { roles: { cut: { provider: 'claude-code', model: 'x'.repeat(81) } }, showAgentsAtWork: true }],
     ['unknown effort', { roles: { cut: { provider: 'claude-code', effort: 'ultra' } }, showAgentsAtWork: true }],
     ['an effort the connection does not have', { roles: { cut: { provider: 'codex-chatgpt', effort: 'xhigh' } }, showAgentsAtWork: true }],
+    ['effort on a native model', { roles: { cut: { provider: 'ollama-local', effort: 'low' } }, showAgentsAtWork: true }],
     ['extra key in a role', { roles: { cut: { provider: 'claude-code', apiKey: 'sk-x' } }, showAgentsAtWork: true }],
     ['extra top-level key', { roles: {}, showAgentsAtWork: true, apiKey: 'sk-x' }],
     ['role that is not an object', { roles: { cut: 'claude-code' }, showAgentsAtWork: true }],
@@ -91,9 +96,49 @@ describe('agent settings: file', () => {
   });
 });
 
+const literalModel = 'owner/local-model:8b@Q4_K_M';
+const LOCAL_ROWS: ProviderRow[] = [
+  { id: 'lmstudio-local', label: 'LM Studio', available: true, detail: 'ok', defaultModel: literalModel, listedModels: [
+    { id: 'installed-but-not-selected', images: true, efforts: ['high'] }, { id: literalModel, images: false, efforts: [] },
+  ] },
+  { id: 'ollama-local', label: 'Ollama', available: false, detail: '설정 필요', listedModels: [] },
+];
+
+describe('native model catalog', () => {
+  it('shows only the configured literal, never arbitrary installed models, reasoning efforts, subscriptions or invented defaults', () => {
+    const v = settingsView(DEFAULT_AGENT_SETTINGS, { providers: LOCAL_ROWS, recommended: 'lmstudio-local' });
+    expect(v.providers.map(p => p.id)).toEqual(AGENT_PROVIDER_IDS);
+    expect(v.providers[0]).toMatchObject({ label: 'LM Studio · 로컬 모델', native: true, via: 'LM Studio', subscription: null,
+      defaultModel: literalModel, defaultModelLabel: literalModel, efforts: [], models: [{ id: literalModel, label: literalModel, frames: false, efforts: [] }],
+      inputs: { text: true, frames: false, video: false } });
+    expect(v.providers[0]!.models[0]).not.toHaveProperty('suggested');
+    expect(v.providers[1]).toMatchObject({ label: 'Ollama · 로컬 모델', native: true, via: 'Ollama', subscription: null, defaultModel: '', models: [], efforts: [], readiness: 'unavailable' });
+    expect(v.efforts).toEqual([]); expect(v.subscriptions).toEqual([]);
+    expect(new RegExp(v.modelPattern).test(literalModel)).toBe(true);
+    for (const provider of ['ollama-local', 'claude-code']) expect(parseAgentSettings({roles: {cut: {provider, model: literalModel}}, showAgentsAtWork: true }).ok).toBe(false);
+    expect(v.roles[0]).toMatchObject({ assigned: { provider: 'lmstudio-local' }, assignedLabel: { model: literalModel, via: 'LM Studio', subscription: null } });
+    expect(JSON.stringify(v)).not.toContain('installed-but-not-selected');
+    const unlisted = settingsView(DEFAULT_AGENT_SETTINGS, { providers: [{ ...LOCAL_ROWS[0]!, defaultModel: '' }], recommended: null });
+    expect(unlisted.providers[0]).toMatchObject({ defaultModel: '', models: [], inputs: { frames: false } });
+  });
+  it('requires an exact configured model on new assignments but leaves obsolete owner choices alone on unrelated saves', () => {
+    const old: AgentSettings = { roles: { cut: { provider: 'lmstudio-local', model: 'old-and-unloaded' }, director: { provider: 'claude-code', effort: 'high' } }, showAgentsAtWork: false, connections: { disconnected: ['codex-chatgpt'], inbound: false } };
+    const unchanged = { ...old, showAgentsAtWork: true, connections: { disconnected: [], inbound: true } };
+    expect(settingsForSave(old, unchanged, LOCAL_ROWS)).toEqual({ ...old, showAgentsAtWork: true });
+    const change = (model: string) => ({ ...old, roles: { ...old.roles, audio: { provider: 'lmstudio-local', model } } });
+    for (const id of ['installed-but-not-selected', literalModel.toLowerCase(), 'old-and-unloaded'])
+      expect(() => settingsForSave(old, change(id), LOCAL_ROWS)).toThrow();
+    expect(settingsForSave(old, change(literalModel), LOCAL_ROWS)).toEqual(change(literalModel));
+    const newLegacy = { ...old, roles: { ...old.roles, audio: { provider: 'claude-code' } } };
+    expect(() => settingsForSave(old, newLegacy, LOCAL_ROWS)).toThrow();
+    expect(() => settingsForSave(old, newLegacy, [], { nativeOnly: true })).toThrow();
+    expect(settingsForSave(old, unchanged, [], { nativeOnly: true })).toEqual({ ...old, showAgentsAtWork: true });
+  });
+});
+
 const project = (): EditorProject => ({ version: 1, title: 't', aspect: '16:9', muted: false, clips: [{ id: 'a', assetId: 'demoasset', inMs: 0, outMs: 1000 }], captions: [] });
 describe('GET/PUT /editor/agents/settings and jobs that use the mapping', () => {
-  async function setup(rows = [{ id: 'gjc-openai-codex', available: true }, { id: 'claude-code', available: false }, { id: 'codex-chatgpt', available: false }, { id: 'omo', available: false }]) {
+  async function setup(rows: (Pick<ProviderRow, 'id' | 'available'> & Partial<ProviderRow>)[] = [{ id: 'gjc-openai-codex', available: true }, { id: 'claude-code', available: false }, { id: 'codex-chatgpt', available: false }, { id: 'omo', available: false }]) {
     const root = await tmp('cutroom-settings-');
     const run = vi.fn(async (_req: Parameters<DirectorServices['run']>[0]) => ({ plan: { summary: '없음', commands: [] }, engine: 'fake' }));
     const services: DirectorServices = { providers: vi.fn(async () => ({ providers: rows.map((p) => ({ ...p, label: `L ${p.id}`, detail: p.available ? '연결됨' : '로그인 필요' })), recommended: rows.find((p) => p.available)?.id ?? null })), run, evidence: vi.fn(async () => ({ prompt: 'P', images: [] })) };
@@ -158,6 +203,27 @@ describe('GET/PUT /editor/agents/settings and jobs that use the mapping', () => 
     expect(c.run.mock.calls[3]![0]).toMatchObject({ provider: 'gjc-openai-codex', effort: 'max' }); expect('model' in c.run.mock.calls[3]![0]).toBe(false);
     for (const bad of [{ model: 'a b' }, { effort: 'ultra' }, { provider: '' }]) expect((await job(c, bad)).statusCode).toBe(400);
     expect(c.run).toHaveBeenCalledTimes(4);
+  });
+  it('old CLI roles stay readable and fail closed until an owner picks native; old model and effort are not inherited', async () => {
+    const c = await setup(LOCAL_ROWS);
+    const old: AgentSettings = { roles: { director: { provider: 'claude-code', model: 'opus', effort: 'max' } }, showAgentsAtWork: true, connections: { disconnected: ['codex-chatgpt'], inbound: false } };
+    const bytes = JSON.stringify(old); await writeFile(settingsPath(c.root), bytes);
+    const v = (await c.get()).json(); expect(v.settings.roles).toEqual(old.roles);
+    expect(v.roles.find((r: {id: string}) => r.id === 'director').assigned).toEqual(old.roles.director);
+    expect((await job(c, {})).statusCode).toBe(409); expect(c.run).not.toHaveBeenCalled();
+    expect(await readFile(settingsPath(c.root), 'utf8')).toBe(bytes);
+    // A harmless full PUT from a prior client preserves the absent provider and disconnected list.
+    expect((await c.put({ roles: old.roles, showAgentsAtWork: false })).statusCode).toBe(200);
+    expect(await readAgentSettings(c.root)).toEqual({ ...old, showAgentsAtWork: false });
+    const next = (model?: string) => ({ roles: { director: { provider: 'lmstudio-local', ...(model ? {model} : {}) } }, showAgentsAtWork: false });
+    const invalid = await c.put(next('installed-but-not-selected')); expect(invalid.statusCode, invalid.body).toBe(400);
+    expect((await readAgentSettings(c.root)).roles).toEqual(old.roles);
+    expect((await job(c, { provider: 'lmstudio-local' })).statusCode).toBe(202);
+    expect(c.run.mock.calls[0]![0]).not.toHaveProperty('effort'); expect(c.run.mock.calls[0]![0].model).not.toBe('opus');
+    expect((await readAgentSettings(c.root)).roles).toEqual(old.roles); // one-run override is not a migration
+    expect((await c.put(next(literalModel))).statusCode).toBe(200);
+    expect(await readAgentSettings(c.root)).toEqual({ ...next(literalModel), connections: old.connections });
+    expect((await job(c, {})).statusCode).toBe(202); expect(c.run.mock.calls[1]![0]).toMatchObject({ provider: 'lmstudio-local', model: literalModel });
   });
   it('a mapped connection that is not available stops the job; nothing else is tried', async () => {
     const c = await setup();
@@ -351,13 +417,13 @@ describe('runMapped: one mapped provider call for a role owned by another module
   });
   it('shares the single flight and can be cancelled', async () => {
     const c = await setup(true);
-    const p = c.runMapped(req); await new Promise((r) => setTimeout(r, 30));
+    const p = c.runMapped(req); await vi.waitFor(() => expect(c.run).toHaveBeenCalledTimes(1));
     await expect(c.runMapped(req)).rejects.toMatchObject({ code: 'director_busy' });
     c.open(); await p;
-    const ac = new AbortController(); const q = c.runMapped({ ...req, signal: ac.signal }); await new Promise((r) => setTimeout(r, 30)); ac.abort();
+    const ac = new AbortController(); const q = c.runMapped({ ...req, signal: ac.signal }); await vi.waitFor(() => expect(c.run).toHaveBeenCalledTimes(2)); ac.abort();
     await expect(q).rejects.toMatchObject({ code: 'director_cancelled' });
     // The flight is free again: the next call starts (and is released here).
-    const n = c.runMapped(req); await new Promise((r) => setTimeout(r, 30)); c.open(); await expect(n).resolves.toMatchObject({ provider: 'gjc-openai-codex' });
+    const n = c.runMapped(req); await vi.waitFor(() => expect(c.run).toHaveBeenCalledTimes(3)); c.open(); await expect(n).resolves.toMatchObject({ provider: 'gjc-openai-codex' });
     expect(c.run).toHaveBeenCalledTimes(3);
   });
 });

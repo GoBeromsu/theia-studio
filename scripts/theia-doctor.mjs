@@ -1,4 +1,4 @@
-// `pnpm theia doctor`: checks what Theia needs on this Mac and says how to fix what is missing. Reads only; installs nothing.
+// `pnpm theia doctor`: checks the local editing toolchain. Installs nothing and makes no model or account calls.
 import { spawnSync } from 'node:child_process';
 import { accessSync, constants, existsSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -15,7 +15,7 @@ export async function doctor() {
   const add = (name, level, ok, detail, fix = null) => checks.push({ name, level, ok, detail, ...(ok || !fix ? {} : { fix }) });
   add('macOS', 'required', process.platform === 'darwin', process.platform === 'darwin' ? `macOS (${process.arch})` : `${process.platform}: Theia is built and tested on macOS`, 'Run on a Mac; other systems are untested.');
   const node = process.versions.node;
-  add('Node.js', 'required', newer(node, '22.18.0'), `v${node}`, 'Install Node 22.18 or newer: brew install node');
+  add('Node.js', 'required', newer(node, '24.0.0'), `v${node}`, 'Install Node 24 or newer for the embedded Senpi runtime: brew install node');
   const pnpm = (run('pnpm', ['--version']) ?? '').trim();
   add('pnpm', 'required', !!pnpm, pnpm ? `v${pnpm}` : 'not found', 'npm install -g pnpm@10');
   const ffmpeg = run('ffmpeg', ['-hide_banner', '-version']), ffprobe = which('ffprobe');
@@ -33,8 +33,19 @@ export async function doctor() {
   const audio = existsSync(join(homedir(), '.local/share/uv/tools/mlx-audio/bin/python'));
   add('Local noise reduction and speakers (mlx-audio)', 'optional', audio, audio ? 'present' : 'not installed', 'uv tool install mlx-audio   (Apple silicon)');
   add('Local speech-to-text (mlx-whisper)', 'optional', !!which('mlx_whisper'), which('mlx_whisper') ? 'present: word-timed captions' : 'not installed: caption timing uses estimates', 'uv tool install mlx-whisper');
-  for (const [name, cmd, hint] of [['Claude Code', 'claude', 'npm install -g @anthropic-ai/claude-code, then run `claude` once to log in'], ['Codex', 'codex', 'npm install -g @openai/codex, then `codex login`'], ['GJC', 'gjc', 'install GJC and log in with your ChatGPT plan'], ['Antigravity', 'agy', 'install the Antigravity CLI']])
-    add(`Agent CLI: ${name}`, 'optional', !!which(cmd), which(cmd) ? 'installed (connection status is in Settings > Agents)' : 'not installed: editing works without it', hint);
+  // Check declarations only: no provider discovery, inference, process launch, or account lookup.
+  const runtime = process.env.THEIA_AGENT_RUNTIME ?? 'senpi';
+  const validRuntime = runtime === 'senpi' || runtime === 'pi';
+  add('Theia agent runtime', 'optional', validRuntime, validRuntime ? `${runtime} selected (not started)` : 'invalid THEIA_AGENT_RUNTIME', 'Select senpi (default) or pi with THEIA_AGENT_RUNTIME.');
+  const modelVars = { 'lmstudio-local': 'THEIA_LMSTUDIO_MODEL', 'ollama-local': 'THEIA_OLLAMA_MODEL' };
+  const configured = Object.keys(modelVars).filter((id) => process.env[modelVars[id]]?.trim());
+  const preferred = process.env.THEIA_NATIVE_DEFAULT;
+  const usableSelection = preferred === undefined ? configured.length > 0 : configured.includes(preferred);
+  const detail = preferred !== undefined && !Object.hasOwn(modelVars, preferred) ? 'invalid THEIA_NATIVE_DEFAULT'
+    : preferred !== undefined && !usableSelection ? `no model ID configured for ${preferred}`
+    : configured.length ? `model ID set for ${configured.join(', ')}${preferred ? `; preferred: ${preferred}` : configured.length > 1 ? '; select a provider or set THEIA_NATIVE_DEFAULT' : ''}; connection not tested`
+    : 'no model ID configured; deterministic editing does not need one';
+  add('Native model configuration', 'optional', usableSelection, detail, 'Set THEIA_LMSTUDIO_MODEL or THEIA_OLLAMA_MODEL to a locally served model ID. If set, THEIA_NATIVE_DEFAULT must name its provider (lmstudio-local or ollama-local).');
   const root = process.env.STUDIO_DATA_ROOT || join(homedir(), 'StudioData', 'cutroom');
   let writable = true; try { mkdirSync(root, { recursive: true }); accessSync(root, constants.W_OK); } catch { writable = false; }
   add('Data folder', 'required', writable, root, `Make this folder writable or set STUDIO_DATA_ROOT`);

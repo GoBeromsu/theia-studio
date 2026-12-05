@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -15,6 +15,11 @@ import {
   ShortsPickError, parseShortsRole, provideShortsRunner, registerEditorShorts, shortRows, shortShifts, shortsRoleSpec, shortsTools, wireShortsRunner,
   type ShortsRankJob, type ShortsRunRequest, type ShortsServices,
 } from '../src/editor/shorts.ts';
+
+// The wired fixtures and the default OFF path must never load either model transport.
+const unexpectedTransport = vi.hoisted(() => vi.fn((name: string): never => { throw Error(`Unexpected model transport: ${name}`); }));
+vi.mock('../src/theia-agent/native-provider.ts', () => unexpectedTransport('local-http'));
+vi.mock('../src/editor/director-provider.ts', () => unexpectedTransport('retired CLI'));
 
 // 12 spoken sentences of 4.5 s every 5 s on a 60 s sequence (two clips of one asset). The words are unique markers so a leak is greppable.
 const WORDS = ['비밀문장하나 왜 그럴까요?', '비밀문장둘 3배 빨라집니다.', '비밀문장셋 하지만 조심하세요.', '비밀문장넷 여러분 차례입니다.', '비밀문장다섯 끝.', '비밀문장여섯 다음.', '비밀문장일곱 계속.', '비밀문장여덟 거의.', '비밀문장아홉 마무리.', '비밀문장열 정리.', '비밀문장열하나 요약.', '비밀문장열둘 안녕.'];
@@ -318,6 +323,7 @@ describe('POST /editor/shorts/rank wired to the director (fake provider, never a
     for (let i = 0; i < 400; i++) { const j = (await a.inject(`/editor/shorts/rank/${id}`)).json<ShortsRankJob>(); if (j.status !== 'analyzing' && j.status !== 'planning') return j; await new Promise((r) => setTimeout(r, 10)); }
     throw new Error('rank job did not finish');
   };
+  const unavailable = '선택한 모델 연결을 사용할 수 없습니다. 연결 상태를 새로 확인하세요.';
   const good = { summary: '두 번째 후보가 숫자로 시작합니다.', picks: [{ candidate: 's2', title: '3배 빨라지는 이유', shiftStartMs: 0, shiftEndMs: 0 }, { candidate: 's1', title: '왜 다들 여기서 멈출까', shiftStartMs: 0, shiftEndMs: 0 }] };
   const wired = async (o: { run?: (q: Run) => Promise<{ plan: unknown; engine: string }>; services?: DirectorServices; providers?: { id: string; available: boolean }[]; mediaRoot?: boolean } = {}) => {
     // Settings live in their own folder unless a test needs the director to resolve the uploaded asset.
@@ -325,13 +331,13 @@ describe('POST /editor/shorts/rank wired to the director (fake provider, never a
     const seen: Run[] = [];
     const list = o.providers ?? [{ id: 'gjc-openai-codex', available: true }, { id: 'claude-code', available: true }];
     const services: DirectorServices = o.services ?? {
-      providers: async () => ({ providers: list.map((p) => ({ ...p, label: p.id, detail: p.available ? 'ok' : '로그인이 필요합니다.' })), recommended: list.find((p) => p.available)?.id ?? null }),
+      providers: async () => ({ providers: list.map((p) => ({ ...p, label: p.id, detail: p.available ? 'ok' : '로컬 모델이 준비되지 않았습니다.' })), recommended: list.find((p) => p.available)?.id ?? null }),
       run: async (q) => { seen.push(q); return o.run ? o.run(q) : { plan: structuredClone(good), engine: `fake/${q.provider}` }; },
       evidence: async () => ({ prompt: 'NO_ROLE', images: [] }),
     };
     const a = Fastify(); errors(a);
     // Same order as app.ts: director, then shorts, then the wiring.
-    const director = o.services ? registerEditorDirector(a, data) : registerEditorDirector(a, data, services);
+    const director = registerEditorDirector(a, data, services);
     registerEditorShorts(a, root, fakes); wireShortsRunner(a, director);
     await a.ready();
     return { a, seen, data, close: async () => { await a.close(); if (data !== root) rmSync(data, { recursive: true, force: true }); } };
@@ -397,20 +403,24 @@ describe('POST /editor/shorts/rank wired to the director (fake provider, never a
     await w.close();
   });
   it('answers a clean 409 before any job when no connection can run, and 400 for bad overrides', async () => {
-    const off = await wired({ providers: [{ id: 'gjc-openai-codex', available: false }] });
+    const before = { ...calls };
+    const off = await wired({ providers: [{ id: 'ollama-local', available: false }] });
     const r = await post('/editor/shorts/rank', { project: base, shareText: false, consent: true }, off.a);
-    expect([r.status, r.body.error.code]).toEqual([409, 'director_unavailable']);
-    expect(r.body.error.message).toMatch(/구독 연결/);
-    const named = await post('/editor/shorts/rank', { project: base, shareText: false, consent: true, provider: 'gjc-openai-codex' }, off.a);
-    expect([named.status, named.body.error.message]).toEqual([409, '로그인이 필요합니다.']);
+    expect([r.status, r.body.error.code, r.body.error.message]).toEqual([409, 'director_unavailable', unavailable]);
+    const named = await post('/editor/shorts/rank', { project: base, shareText: false, consent: true, provider: 'ollama-local' }, off.a);
+    expect([named.status, named.body.error.code, named.body.error.message]).toEqual([409, 'director_unavailable', '로컬 모델이 준비되지 않았습니다.']);
     expect(off.seen).toHaveLength(0);
     await off.close();
-    const w = await wired();
+    const w = await wired({ providers: [{ id: 'ollama-local', available: true }, { id: 'claude-code', available: true }] });
     expect((await post('/editor/shorts/rank', { project: base, shareText: false }, w.a)).body.error.code).toBe('shorts_consent');
     const bad = await post('/editor/shorts/rank', { project: base, shareText: false, consent: true, model: 'bad model!' }, w.a);
     expect([bad.status, bad.body.error.code]).toEqual([400, 'shorts_invalid']);
     const ghost = await post('/editor/shorts/rank', { project: base, shareText: false, consent: true, provider: 'nobody' }, w.a);
     expect([ghost.status, ghost.body.error.code]).toEqual([409, 'director_unavailable']);
+    // Even an available legacy fixture must not run, or silently switch to the available local model.
+    const legacy = await post('/editor/shorts/rank', { project: base, shareText: false, consent: true, nativeOnly: true, provider: 'claude-code' }, w.a);
+    expect([legacy.status, legacy.body.error.code]).toEqual([409, 'director_unavailable']);
+    expect(calls).toEqual(before); // no local analysis, much less a model dispatch
     expect(w.seen).toHaveLength(0);
     await w.close();
   });
@@ -424,8 +434,8 @@ describe('POST /editor/shorts/rank wired to the director (fake provider, never a
       await a.ready();
       const n = { ...calls };
       const r = await post('/editor/shorts/rank', { project: base, shareText: false, consent: true }, a);
-      expect([r.status, r.body.error.code]).toEqual([409, 'director_unavailable']);
-      expect(r.body.error.message).toMatch(/구독 연결/);
+      expect([r.status, r.body.error.code, r.body.error.message]).toEqual([409, 'director_unavailable', unavailable]);
+      expect(unexpectedTransport).not.toHaveBeenCalled();
       expect(calls).toEqual(n); // not even the local analysis started
       expect((await post('/editor/shorts/suggest', { project: base }, a)).status).toBe(200); // the deterministic path is unaffected
     } finally {

@@ -20,6 +20,8 @@ test('말한 내용: index status, hits with the match in bold, preview at the m
       hits: indexed ? [{ assetId: 'shore-2', name: 'shore-2.mp4', language: 'ko', startMs: 1200, endMs: 2600, text: '파도가 지나간 자리에 잠시 머뭅니다', score: 1.2 }] : [] } });
   });
   const { project } = await sample(page, request);
+  await expect(t(page, 'media-search')).toHaveCount(0);
+  await t(page, 'media-search-toggle').click();
   await t(page, 'media-search-mode').getByRole('radio', { name: '말한 내용' }).click();
   await expect(t(page, 'search-index-chip')).toHaveText('색인 안 됨 3');
   await t(page, 'search-index-run').click();

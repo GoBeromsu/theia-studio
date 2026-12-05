@@ -16,10 +16,13 @@ async function withMusic(page: Page, request: APIRequestContext) {
 const clip = (page: Page) => page.locator('[data-testid="tl-music"][data-music-id="mu1"]');
 const song = (page: Page) => page.getByTestId('mon-music');
 
-test('no music: A2 and A3 are thin empty tracks and the music element is absent', async ({ page }) => {
+test('no music: A2 and A3 stay out of sight until used; "all tracks" shows them as thin empty tracks; the music element is absent', async ({ page }) => {
   await ready(page);
-  await expect(page.getByTestId('tl-music-lane')).toHaveCount(2);
+  await expect(page.getByTestId('tl-music-lane')).toHaveCount(0);
+  await page.getByTestId('tl-all-tracks').click();
   await expect(page.locator('[data-testid="tl-music-lane"][data-empty]')).toHaveCount(2);
+  await page.getByTestId('tl-all-tracks').click();
+  await expect(page.getByTestId('tl-music-lane')).toHaveCount(0);
   await expect(page.getByTestId('tl-music')).toHaveCount(0);
   await expect(song(page)).toHaveCount(0);
 });
@@ -75,7 +78,7 @@ test('music context menu: ducking, gain, fade and delete are commands', async ({
   await c.click({ button: 'right' });
   await menu.getByRole('menuitem', { name: '삭제' }).click();
   await persisted(request, id, p => !p.music?.length);
-  await expect(page.locator('[data-testid="tl-music-lane"][data-empty]')).toHaveCount(2);
+  await expect(page.getByTestId('tl-music-lane')).toHaveCount(0); // the emptied track folds away again
 });
 
 test('preview: the music element follows the scrub position and plays with the transport', async ({ page, request }) => {

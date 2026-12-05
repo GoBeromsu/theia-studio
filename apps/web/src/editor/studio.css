@@ -280,7 +280,9 @@
   color: var(--c-text-2);
 }
 
-/* ---------- Left panel ---------- */
+/* ---------- Tool panel (미디어 · 자막 · 스타일 · 클립) ----------
+ * Quiet rows on the panel surface: --ui-row tall, hover is --ui-hover, the current row is --ui-selected.
+ * Text sits 10px from the panel edge (list padding 4px + row padding 6px), the same inset as the bars. */
 .ed-app .ed-tool-body {
   display: flex;
   flex: 1 1 0;
@@ -288,9 +290,10 @@
   min-height: 0;
   overflow-y: auto;
 }
-.ed-app .ed-tool-body[data-drop='true'] {
-  outline: 1.5px dashed var(--c-text-2);
-  outline-offset: -4px;
+.ed-app .ed-tool-body[data-drop='true']:not(:has(.ed-media-drop)) {
+  outline: 1px dashed var(--c-line-2);
+  outline-offset: calc(-1 * var(--ui-space-1));
+  background: color-mix(in srgb, var(--ui-hover) 50%, transparent);
 }
 .ed-app .ed-panel-bar {
   display: flex;
@@ -312,12 +315,108 @@
   color: var(--c-text);
 }
 
+/* Small list header: muted label, count, one trailing action. */
+.ed-app .ed-list-head {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--ui-space-1-5);
+  height: var(--ui-row);
+  padding: 0 var(--ui-space-1-5) 0 var(--ui-space-2-5);
+  color: var(--c-text-3);
+  font-size: var(--fs-1);
+}
+.ed-app .ed-list-head h4 {
+  margin: 0;
+  color: var(--c-text-2);
+  font-size: var(--fs-1);
+  font-weight: 500;
+}
+
+/* Settings-style label/control rows (caption look). */
+.ed-app .ed-field-rows {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  padding: var(--ui-space-1) var(--ui-space-2-5);
+  border-bottom: 1px solid var(--c-line);
+}
+.ed-app .ed-field-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-height: var(--ui-row);
+}
+.ed-app .ed-field-row > span:first-child {
+  flex: none;
+  width: 44px;
+  color: var(--c-text-2);
+  font-size: var(--fs-2);
+}
+
+/* Empty views: soft icon tile, one line, one hint, one action. */
+.ed-app .ed-panel-empty {
+  gap: var(--ui-space-1-5);
+  padding: var(--ui-space-8) var(--ui-space-4);
+}
+.ed-app .ed-panel-empty > span:nth-child(2) {
+  color: var(--c-text);
+  font-size: var(--fs-3);
+  font-weight: 500;
+}
+.ed-app .ed-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: var(--ui-space-1);
+  border-radius: var(--r-3);
+  background: var(--c-raise);
+  color: var(--c-text-2);
+}
+.ed-app .ed-empty-hint {
+  max-width: 220px;
+  color: var(--c-text-2);
+  font-size: var(--fs-2);
+  line-height: 1.45;
+}
+.ed-app .ed-empty-action {
+  display: inline-flex;
+  margin-top: var(--ui-space-2);
+}
+.ed-app .ed-empty-foot {
+  margin-top: var(--ui-space-1);
+  color: var(--c-text-3);
+  font-size: var(--fs-1);
+}
+/* Media filter row: compact scope switch, count, view toggle. */
+.ed-app .ed-media-filter {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--ui-space-1-5);
+  height: var(--ui-row);
+  margin-top: calc(-1 * var(--ui-space-1));
+  padding: 0 var(--ui-space-1-5) 0 var(--ui-space-2-5);
+}
+
+/* Media: files the app derived from another item wait behind this one row. */
+.ed-app .ed-media-tuck {
+  flex: none;
+  justify-content: flex-start;
+  gap: var(--ui-space-1);
+  height: var(--ui-row);
+  margin: 0 var(--ui-space-1);
+  padding: 0 var(--ui-space-1-5);
+  color: var(--c-text-2);
+  font-weight: 400;
+}
 /* Media: two-column thumbnails by default, compact rows as the alternative view. */
 .ed-app .ed-assets {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: var(--ui-space-3) var(--ui-space-2);
-  padding: 0 var(--ui-space-2-5) var(--ui-space-3);
+  padding: var(--ui-space-1) var(--ui-space-2-5) var(--ui-space-3);
 }
 .ed-app .ed-asset {
   position: relative;
@@ -328,41 +427,60 @@
   display: block;
   overflow: hidden;
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 9;
-  border-radius: var(--r-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2);
   background: var(--c-field);
+  color: inherit;
+}
+.ed-app .ed-thumb::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: 1px solid color-mix(in srgb, var(--c-text) 8%, transparent);
+  outline-offset: -1px;
+  content: '';
+  pointer-events: none;
 }
 .ed-app .ed-thumb img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: opacity 120ms;
+}
+.ed-app .ed-asset:hover .ed-thumb img {
+  opacity: 0.88;
 }
 .ed-app .ed-thumb time {
   position: absolute;
-  right: 3px;
-  bottom: 3px;
+  right: var(--ui-space-1);
+  bottom: var(--ui-space-1);
   padding: 0 var(--ui-space-1);
   border-radius: var(--r-1);
-  background: color-mix(in srgb, var(--c-gap) 78%, transparent);
+  background: color-mix(in srgb, var(--c-gap) 72%, transparent);
   color: var(--c-text);
   font-size: var(--fs-1);
+  font-weight: 500;
   line-height: 16px;
 }
-.ed-app .ed-asset.is-current .ed-thumb {
+.ed-app .ed-asset.is-current .ed-thumb::after {
   outline: 1.5px solid var(--c-text);
   outline-offset: -1.5px;
 }
 .ed-app .ed-asset-copy {
   min-width: 0;
-  padding-top: var(--ui-space-1);
+  padding-top: var(--ui-space-1-5);
 }
 .ed-app .ed-asset-copy b {
   display: block;
   overflow: hidden;
   color: var(--c-text-2);
-  font-size: var(--fs-1);
+  font-size: var(--fs-2);
   font-weight: 400;
+  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -380,51 +498,102 @@
 }
 .ed-app .ed-asset-add {
   position: absolute;
-  top: 3px;
-  right: 3px;
+  top: var(--ui-space-1);
+  right: var(--ui-space-1);
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--r-1);
-  background: color-mix(in srgb, var(--c-gap) 78%, transparent);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--c-gap) 72%, transparent);
   color: var(--c-text);
   opacity: 0;
+  transition: opacity 120ms;
 }
 .ed-app .ed-asset:hover .ed-asset-add,
+.ed-app .ed-asset:focus-within .ed-asset-add,
 .ed-app .ed-asset-add:focus-visible {
   opacity: 1;
 }
 .ed-app .ed-asset .ed-asset-add:hover:not(:disabled) {
-  background: var(--c-text);
-  color: var(--c-gap);
+  background: var(--ui-primary);
+  color: var(--ui-primary-fg);
 }
+.ed-app .ed-thumb-audio {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--c-raise);
+  color: var(--c-audio-fg, var(--c-text-2));
+}
+/* Multi-selection in the media bin (⌘/Ctrl or Shift click): dragging one carries all of them. */
+.ed-app .ed-asset[data-picked] .ed-thumb {
+  outline: 2px solid var(--ui-selected-fg);
+  outline-offset: 1px;
+}
+
+/* List view: one quiet row per item; duration moves from the thumbnail into the meta line. */
 .ed-app .ed-asset-list {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ui-space-half);
   padding: 0 var(--ui-space-1) var(--ui-space-2);
 }
 .ed-app .ed-asset-list .ed-asset {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 56px minmax(0, 1fr);
   align-items: center;
   gap: var(--ui-space-2);
+  min-height: 40px;
   padding: 4px 28px 4px 6px;
-  border-radius: var(--r-1);
+  border-radius: var(--r-2);
+  transition: background-color 120ms;
 }
 .ed-app .ed-asset-list .ed-asset:hover {
-  background: var(--c-raise);
+  background: var(--ui-hover);
+}
+.ed-app .ed-asset-list .ed-asset.is-current,
+.ed-app .ed-asset-list .ed-asset[data-picked] {
+  background: var(--ui-selected);
+}
+.ed-app .ed-asset-list .ed-thumb {
+  border-radius: var(--r-1);
+}
+.ed-app .ed-asset-list .ed-thumb::after {
+  border-radius: var(--r-1);
+}
+.ed-app .ed-asset-list .ed-asset.is-current .ed-thumb::after {
+  outline: 1px solid color-mix(in srgb, var(--c-text) 8%, transparent);
+  outline-offset: -1px;
+}
+.ed-app .ed-asset-list .ed-asset[data-picked] .ed-thumb {
+  outline: 0;
+}
+.ed-app .ed-asset-list .ed-thumb time {
+  display: none;
 }
 .ed-app .ed-asset-list .ed-asset-copy {
   padding: 0;
 }
+.ed-app .ed-asset-list .ed-asset-copy b {
+  color: var(--c-text);
+}
 .ed-app .ed-asset-list .ed-asset-meta {
   display: block;
 }
+.ed-app .ed-asset-dur {
+  display: none;
+}
+.ed-app .ed-asset-list .ed-asset-dur {
+  display: inline;
+}
 .ed-app .ed-asset-list .ed-asset-add {
   top: 50%;
-  right: 4px;
+  right: var(--ui-space-1);
   background: none;
+  color: var(--c-text-2);
   transform: translateY(-50%);
 }
 
@@ -433,34 +602,54 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  padding: 0 var(--ui-space-1);
+  gap: var(--ui-space-half);
+  padding: 0 var(--ui-space-1) var(--ui-space-2);
 }
 .ed-app .ed-cue {
   display: grid;
-  grid-template-columns: 58px minmax(0, 1fr);
-  align-items: baseline;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
   gap: var(--ui-space-2);
-  padding: var(--ui-space-1-5);
-  border-radius: var(--r-1);
+  width: 100%;
+  height: auto;
+  min-height: var(--ui-row);
+  padding: 0 var(--ui-space-1-5);
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--c-text-2);
+  font-size: var(--fs-2);
+  font-weight: 400;
   text-align: left;
+  transition: background-color 120ms;
+}
+.ed-app .ed-cue span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ed-app .ed-cue:hover {
-  background: var(--c-raise);
+  background: var(--ui-hover);
+  color: var(--c-text);
 }
 .ed-app .ed-cue time {
   color: var(--c-text-3);
   font-size: var(--fs-1);
 }
-.ed-app .ed-cue.active {
+.ed-app .ed-cue.active,
+.ed-app .ed-cue.active:hover {
   background: var(--ui-selected);
   color: var(--ui-selected-fg);
-  font-weight: 600;
+  font-weight: 500;
+}
+.ed-app .ed-cue.active time {
+  color: var(--c-text-2);
 }
 
-/* Clip properties. */
+/* Clip properties: the selected clip's identity row. */
 .ed-app .ed-inspect {
   display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
+  grid-template-columns: 72px minmax(0, 1fr);
   align-items: center;
   gap: var(--ui-space-2-5);
   padding: var(--ui-space-2-5);
@@ -476,9 +665,15 @@
 .ed-app .ed-inspect strong {
   display: block;
   overflow: hidden;
+  font-size: var(--fs-2);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ed-app .ed-inspect .ed-dim {
+  display: block;
+  margin-top: var(--ui-space-half);
+  color: var(--c-text-3);
 }
 
 /* ---------- Dialogs (projects, shortcuts, graphic editor) ---------- */
@@ -670,20 +865,8 @@
     display: none;
   }
 }
-.ed-app .ed-thumb-audio {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  color: var(--c-audio-fg, var(--c-text-2));
-}
 .ed-app .ed-save {
   display: inline-flex;
   align-items: center;
   gap: var(--ui-space-1);
-}
-/* Multi-selection in the media bin (⌘/Ctrl or Shift click): dragging one carries all of them. */
-.ed-app .ed-asset[data-picked] .ed-thumb {
-  outline: 2px solid var(--ui-selected-fg);
-  outline-offset: 1px;
 }

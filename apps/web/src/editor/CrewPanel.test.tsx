@@ -176,7 +176,7 @@ describe('CrewPanel', () => {
     expect(screen.getByTestId('crew-cost').textContent).toBe('호출 1회');
     fireEvent.click(screen.getByTestId('agent-role-translate'));
     await waitFor(() => expect(screen.getByTestId('crew-cost').textContent).toBe('호출 4회'));
-    expect(screen.getByTestId('crew-cost').getAttribute('aria-label')).toBe('구독 호출 4회: 컷 1 · 번역 3');
+    expect(screen.getByTestId('crew-cost').getAttribute('aria-label')).toBe('모델 호출 4회: 컷 1 · 번역 3');
     expect(plans().at(-1)!.body).toMatchObject({ roles: ['cut', 'translate'], shareText: true, languages: ['en'] });
     expect(submits()).toHaveLength(0);
   });

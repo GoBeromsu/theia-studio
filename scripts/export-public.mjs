@@ -25,7 +25,7 @@ for (const path of REMOVE) rmSync(join(out, path), { recursive: true, force: tru
 const publicRunGuides = {
   'docs/IC1.md': ['IC1: first integration check', 'This is a public guide, not the result of a live run. The offline checks use the fake server, adapters and generated role data. See the [server tests](../apps/server/test) and the [development instructions](../README.md#run-it).'],
   'docs/IC2.md': ['IC2: card integration', 'This is a public guide, not the result of a live run. See the [offline harness tests](../apps/server/test/ic2-harness.test.ts) for the behavior of the fake adapters. A passing harness is not a live provider check.'],
-  'docs/IC3.md': ['IC3: review and resume', 'This is a public guide, not the result of a live channel run. The [offline resume test](../apps/server/test/ic3-resume.test.ts) uses generated narration and a simulated channel. It still needs the [pinned local transcription toolchain](../contracts/schemas/tools/transcribe.in.schema.json). No real upload or channel change is required.'],
+  'docs/IC3.md': ['IC3: review and resume', 'This is a public guide, not the result of a live channel run. The [offline resume test](../apps/server/test/ic3-resume.test.ts) uses generated narration and a simulated channel. This test explicitly selects fixture media: FFmpeg prepares the input, but no transcription model runs. An ordinary `--fake` run still uses the real media tools unless fixture media is selected. Separate native transcription tests use the [pinned local toolchain](../contracts/schemas/tools/transcribe.in.schema.json), including FFmpeg 9.0.2. No real upload or channel change is required.'],
 };
 const publicGuidesWritten = [];
 for (const [file, [title, body]] of Object.entries(publicRunGuides)) {

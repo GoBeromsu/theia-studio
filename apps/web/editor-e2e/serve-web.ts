@@ -9,7 +9,8 @@ if (!cache || !/^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.STUDIO_API_URL ?? 
 const server = await createServer({
   // Ignore any developer .env.local or VITE_* secrets in the checkout.
   envDir: false, cacheDir: join(cache, 'vite'),
-  server: { host: '127.0.0.1', port: 0, strictPort: true },
+  // Each test starts a fresh Vite. An unrelated working-tree edit must not remount an active test page.
+  server: { host: '127.0.0.1', port: 0, strictPort: true, hmr: false, watch: null },
 });
 await server.listen();
 const address = server.httpServer?.address();

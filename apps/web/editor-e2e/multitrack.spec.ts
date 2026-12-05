@@ -7,6 +7,8 @@ import type { EditorAsset, EditorProject, ProjectFile } from '../../../contracts
 import { expect, persisted, ready, saved, scrub, test, toolsPath } from './fixtures.ts';
 
 const headers = { 'x-studio-client': 'web' };
+/** Every track on screen, as with the header's "all tracks" toggle: for the tests that are about the tracks themselves. */
+const allTracks = (page: Page) => page.addInitScript(() => localStorage.setItem('theia:timeline:all-tracks', 'on'));
 const SHOTS = process.env.THEIA_SHOTS || join(tmpdir(), 'theia-multitrack-shots');
 const ff = (...args: string[]) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y', ...args], { env: { ...process.env, PATH: toolsPath }, maxBuffer: 256_000_000 });
 type RGB = [number, number, number];
@@ -69,6 +71,7 @@ test('multi-track: three clips staggered on V1/V2/V3, monitor shows the upper tr
   test.setTimeout(240_000);
   mkdirSync(SHOTS, { recursive: true });
   await page.setViewportSize({ width: 1440, height: 900 });
+  await allTracks(page);
   await ready(page);
   const files = makeClips(studio.temp);
   await page.getByTestId('media-files').setInputFiles(files);
@@ -175,7 +178,8 @@ test('playback with three stacked 1080p tracks: dropped frames per picture', asy
   await page.waitForTimeout(2000); // all three upper clips run 0..3 s: measure while they are all on screen
   const during = await quality();
   await page.getByRole('button', { name: '일시 정지', exact: true }).click();
-  const rows = during.map((d, i) => { const b = before[i]!; return { id: d.id, frames: d.total - b.total, dropped: d.dropped - b.dropped, t: Number(d.t.toFixed(3)) }; });
+  // Paired by track, not by position: the monitor may mount another <video> (its preload slot) once playback starts.
+  const rows = ['V1', 'V2', 'V3', 'V4'].map(id => { const d = during.find(x => x.id === id), b = before.find(x => x.id === id); expect(d, `${id} is playing`).toBeTruthy(); expect(b, `${id} was mounted before play`).toBeTruthy(); return { id, frames: d!.total - b!.total, dropped: d!.dropped - b!.dropped, t: Number(d!.t.toFixed(3)) }; });
   console.log(`three stacked 1080p tracks (+V1), 2 s of playback: ${JSON.stringify(rows)}`);
   // Sync: every picture is within 0.25 s (the drift tolerance) of the main picture's source time (all start at 0).
   const main = rows.find(r => r.id === 'V1')!;
@@ -183,7 +187,7 @@ test('playback with three stacked 1080p tracks: dropped frames per picture', asy
   for (const r of rows) expect(r.frames).toBeGreaterThan(30);
 });
 
-test('media bin: ⌘-click two items and drag them onto V2: laid end to end, one undo step', async ({ page, request, studio }) => {
+test('media bin, default tracks: ⌘-click two library items and drag them onto V2, which opens with the drag: laid end to end, one undo step', async ({ page, request, studio }) => {
   test.setTimeout(180_000);
   await ready(page);
   await page.getByTestId('media-files').setInputFiles(makeClips(studio.temp));
@@ -194,17 +198,40 @@ test('media bin: ⌘-click two items and drag them onto V2: laid end to end, one
   expect(put.ok(), await put.text()).toBe(true);
   await page.reload(); await expect(page.locator('[data-clip-id="red"]')).toBeVisible();
   const item = (n: string) => page.locator(`[data-testid="media-item"][data-asset-id="${id(n)}"]`);
+  // The media panel opens on this session's media (red only): the other two are in the library.
+  await expect(item('green')).toHaveCount(0);
+  await page.getByTestId('media-scope').getByText('전체', { exact: true }).click();
+  await expect(item('green')).toBeVisible(); await expect(item('blue')).toBeVisible();
   await item('green').locator('.ed-asset-copy').click({ modifiers: ['ControlOrMeta'] });
   await item('blue').locator('.ed-asset-copy').click({ modifiers: ['ControlOrMeta'] });
   await expect(page.locator('[data-testid="media-item"][data-picked]')).toHaveCount(2);
-  const v2 = lane(page, 'V2'), box = (await v2.boundingBox())!;
-  await item('green').dragTo(v2, { targetPosition: { x: 40, y: box.height / 2 } });
+  // Default view: only the tracks in use. V2 is not on screen until the drag starts.
+  const v2 = lane(page, 'V2'), work = page.locator('.ed-tl-work');
+  await expect(work).toHaveAttribute('data-tracks', 'V1 A1');
+  await expect(v2).toHaveCount(0);
+  // A real pointer drag (Chromium turns it into dragstart / dragover / drop): the tracks open, the timeline grows, and the drag survives that.
+  const from = (await item('green').boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 3); await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 3 + 12, { steps: 4 });
+  await expect(work).toHaveAttribute('data-tracks', 'V1 V4 V3 V2 A1 A2 A3');
+  await expect(v2).toBeVisible();
+  const box = (await v2.boundingBox())!;
+  await page.mouse.move(box.x + 30, box.y + box.height / 2, { steps: 8 });
+  // Entering the track is a dragenter; the note follows dragover. A browser repeats dragover while the pointer rests, the driver sends one per move.
+  await page.mouse.move(box.x + 40, box.y + box.height / 2, { steps: 2 });
+  await expect(page.getByTestId('tl-drop-note')).toContainText('V2');
+  await expect(page.getByTestId('tl-drop-note')).not.toHaveAttribute('data-bad', 'true');
+  await page.mouse.up();
   const p = await persisted(request, file.id, x => x.overlays?.length === 2);
   const [a, b] = [...p.overlays!].sort((x, y) => x.startMs - y.startMs);
   const order = (await page.locator('[data-testid="media-item"][data-picked]').evaluateAll(els => els.map(e => (e as HTMLElement).dataset.assetId)));
   expect([a!.assetId, b!.assetId]).toEqual(order);
   expect(a).toMatchObject({ lane: 2, fit: 'contain' }); expect(b).toMatchObject({ lane: 2, fit: 'contain' });
   expect(b!.startMs).toBe(a!.startMs + 3000); // end to end, bin order
+  // V2 is in use now, so it stays; the tracks that only opened for the drag are gone again.
+  await expect(work).toHaveAttribute('data-tracks', 'V1 V2 A1');
+  await expect(page.locator('[data-testid="tl-overlay"][data-lane="2"]')).toHaveCount(2);
   await page.getByRole('button', { name: '실행 취소' }).click();
   await persisted(request, file.id, x => !x.overlays?.length);
+  await expect(work).toHaveAttribute('data-tracks', 'V1 A1'); // emptied: folds away
 });

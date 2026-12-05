@@ -4,9 +4,10 @@
  *
  * STABLE SIGNATURE: useConnections() -> { data, refresh, setEnabled, check }. */
 import { useEffect, useSyncExternalStore } from 'react';
+import { nativeVia } from './nativeModels.ts';
 import { api } from '../lib/api.ts';
 
-export type ConnectionState = 'connected' | 'login_needed' | 'not_installed' | 'disconnected' | 'blocked';
+export type ConnectionState = 'connected' | 'setup_needed' | 'login_needed' | 'not_installed' | 'disconnected' | 'blocked';
 export interface ConnectionRow {
   id: string; label: string; subscription: string | null; via: string | null;
   installed: boolean | null; available: boolean; enabled: boolean; detail: string;
@@ -38,7 +39,7 @@ export const validConnections = (v: unknown): v is ConnectionsData => {
 };
 /** Server state when present; derived for a row from an older server. */
 export const stateOf = (p: ConnectionRow): ConnectionState =>
-  p.state ?? (!p.enabled ? 'disconnected' : p.installed === false ? 'not_installed' : p.available ? 'connected' : 'login_needed');
+  p.state ?? (!p.enabled ? 'disconnected' : nativeVia(p.id) ? (p.available ? 'connected' : 'setup_needed') : p.installed === false ? 'not_installed' : p.available ? 'connected' : 'login_needed');
 /** True when a role assigned to this provider id would be refused or cannot run. Unknown id or no data: false (no false alarm). */
 export const providerDisconnected = (data: ConnectionsData | null, id: string | null | undefined): boolean =>
   !!id && data?.providers.find((p) => p.id === id)?.enabled === false;
@@ -72,9 +73,9 @@ async function check(id: string): Promise<ConnectionRow> {
 }
 const actions = { refresh, setEnabled, check };
 
-export function useConnections(): ConnectionsValue {
+export function useConnections(needed = true): ConnectionsValue {
   const current = useSyncExternalStore(subscribe, get, get);
-  useEffect(() => { if (!loaded) void refresh(); }, []);
+  useEffect(() => { if (needed && !loaded) void refresh(); }, [needed]);
   return { data: current, ...actions };
 }
 /** Tests only: forget the shared state between cases. */

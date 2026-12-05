@@ -1,4 +1,6 @@
-# Subscription editing routes, checked 2026-12-03
+# Historical subscription editing routes (0.10 and earlier)
+
+These CLI-backed routes are not editor inference options in 0.11. Use the [native agent guide](agents.md) for editing and [optional account settings](provider-accounts.md) for sign-in. The rest of this document is the 2026-12-03 audit of the former integration.
 
 The name in the picker identifies a subscription and an execution route. An entry in a model catalog is not proof of entitlement, authentication, or remaining quota. The settings page never starts a model or changes a login. No inference or media was sent as part of this audit.
 
@@ -28,6 +30,8 @@ Current [Google Antigravity Additional Terms §6](https://antigravity.google/ter
 [Interactive CLI attachments](https://antigravity.google/docs/cli/prompting) prove clipboard image/video support **only in the official interactive surface**. The manual launcher verifies the signed Google macOS app, passes no media/project/prompt, and is distinct from a validated edit-plan roundtrip. It does not report successful model access.
 
 ### Connecting and disconnecting
+
+This section describes legacy CLI-backed agent connections, not the current editor’s [Settings → Accounts](provider-accounts.md). A Claude Console or ChatGPT account connected in that panel is not an editor-agent model assignment.
 
 Settings > Agents > Connections lists every route with one status word: connected, login needed, not installed, disconnected, or blocked. Theia never logs in for you. It calls the CLI you already installed and signed into, and shows the terminal command to run yourself (`codex login`, `claude auth login`, `gjc auth-broker login openai-codex`, or the install command when the CLI is missing). "Check again" re-runs only that route's status command (`accounts list`, `login status`, `auth status`) with a 10 second limit. It never sends a prompt and never spends usage.
 

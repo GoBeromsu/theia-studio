@@ -1,7 +1,10 @@
 import { expect, persisted, ready, sample, saved, scrub, test } from './fixtures.ts';
 
 test('Theia layout: resize both sidebars and timeline, reset, keyboard, persistence', async ({ page, request }) => {
+  // Classic (editing-first) arrangement: tools | monitor | results. The agent layout flips the handles and is covered by agent-sessions.spec.
+  await page.addInitScript(() => localStorage.setItem('theia.studio.layout.v1', 'classic'));
   await sample(page, request);
+  await expect(page.getByTestId('cutroom')).toHaveAttribute('data-layout', 'classic');
   await expect(page.locator('.ed-brand b')).toHaveText('Theia');
   const src = page.locator('.ed-source'), dock = page.locator('.wb-dock'), slot = page.locator('.ed-timeline-slot');
   const w0 = (await src.boundingBox())!.width;
@@ -104,7 +107,8 @@ test('Theia: thumbnails tab shows three recommendations by itself (no generate b
   await expect(page.getByTestId('thumb-generate')).toHaveCount(0);
   await expect(page.getByTestId('thumb-rec').first().or(page.getByTestId('thumb-error'))).toBeVisible({ timeout: 60_000 });
   expect(asked).toBeGreaterThanOrEqual(1);
-  const tabs = await page.locator('.ed-source nav button').allTextContents();
+  // Only the tool tabs: the agent layout adds an icon-only collapse button to the same nav.
+  const tabs = await page.locator('.ed-source nav button[data-testid^="tool-"]').allTextContents();
   expect(tabs).toEqual(['미디어', '자막', '스타일', '클립']);
   await page.getByTestId('tool-captions').click();
   const fin = page.getByTestId('prep-caption-finish');

@@ -5,7 +5,7 @@
  * Agent part: shortsRoleSpec is pure (schema, evidence, prompt, validation). POST /editor/shorts/rank runs it
  * through an injected runner that owns the provider call; without a runner the route answers 501 and the
  * deterministic order stands. The model's reply is untrusted: it can only pick candidate ids, title them and move
- * an edge to a neighbouring sentence edge. Nothing in the rank path saves anything.
+ * an edge to a neighbouring sentence edge. Ranking never writes edits or saves ranking payloads; only bounded local run metadata persists.
  * Batch (no model): POST /editor/shorts/batch cuts the top N candidates that do not overlap each other, applies one
  * template (shorts-templates.ts) to each through applyCommands and saves them as drafts. GET /editor/shorts/templates
  * lists the templates. A client-supplied batchId makes the batch idempotent (shorts-batches.json). */
@@ -26,6 +26,8 @@ import { analyzeLoudness, analyzeSilence } from './analysis.ts';
 import { AssistError } from './assist-edits.ts';
 import { editorProjectStore } from './projects.ts';
 import type { MappedReady, MappedRun } from './director.ts';
+import type { TheiaEvent } from '../theia-agent/host.ts';
+import type { TheiaStore } from '../theia-agent/store.ts';
 import { DEFAULT_SHORT_TEMPLATE, SHORT_TEMPLATE_IDS, applyShortTemplate, isShortTemplate, shortTemplateList, type ShortTemplateId } from './shorts-templates.ts';
 import type { EditorTool } from './tools.ts';
 
@@ -34,8 +36,10 @@ import type { EditorTool } from './tools.ts';
 export interface ShortRow extends ShortCandidate { /** 's1' = best. Valid for the list it came in. */ id: string; scoreMax: number }
 export interface ShortsRunRequest {
   role: 'shorts'; prompt: string; schema: Record<string, unknown>; images: string[]; signal: AbortSignal;
+  /** Host-only scope, never serialized in the provider prompt. Ranking remains one call, not adaptive. */
+  theia?: { projectId?: string; shareText: boolean; onEvent?: (event: TheiaEvent) => void };
   /** Optional overrides of the saved mapping for role 'shorts'. */
-  provider?: string; model?: string; effort?: string;
+  nativeOnly?: true; provider?: string; model?: string; effort?: string;
 }
 /** The provider call for role 'shorts'. The runner owns the connection check, the saved mapping, the single
  * flight and the scratch folder; it returns the parsed, still untrusted JSON reply. */
@@ -521,28 +525,29 @@ export function shortsTools(root: string, services: Pick<ShortsServices, 'analyz
 // ---------------------------------------------------------------------------------------------
 // REST
 type RankStatus = 'analyzing' | 'planning' | 'ready' | 'failed' | 'cancelled';
-export interface ShortsRankJob { id: string; status: RankStatus; message: string; result?: { summary: string; engine: string; shorts: ShortPick[] }; error?: string }
+export interface ShortsRankJob { id: string; status: RankStatus; message: string; /** Older clients still treat an interrupted run as terminal/cancelled. */ interrupted?: true; result?: { summary: string; engine: string; shorts: ShortPick[] }; error?: string }
 /** Optional connection check run BEFORE a rank job is accepted (no provider call): throws the HTTP error to answer with. */
-export type ShortsReady = (override: { provider?: string; model?: string; effort?: string }) => Promise<void>;
-const runners = new WeakMap<FastifyInstance, { run: ShortsRunRole; ready?: ShortsReady }>();
+export type ShortsReady = (override: { provider?: string; model?: string; effort?: string; nativeOnly?: true }) => Promise<void>;
+type RankJournal = { store: () => TheiaStore; emit: (id: string, event: TheiaEvent) => void };
+const runners = new WeakMap<FastifyInstance, { run: ShortsRunRole; ready?: ShortsReady; journal?: RankJournal }>();
 /** Called by the owner of the provider layer (app.ts, with director.ts's runMapped) with the SAME app instance.
  * Order of registration does not matter: the runner is looked up when a rank job starts. */
-export function provideShortsRunner(app: FastifyInstance, run: ShortsRunRole, ready?: ShortsReady) { runners.set(app, { run, ...(ready ? { ready } : {}) }); }
+export function provideShortsRunner(app: FastifyInstance, run: ShortsRunRole, ready?: ShortsReady, journal?: RankJournal) { runners.set(app, { run, ready, journal }); }
 /** Request overrides are free text from the client: the same rules as director jobs, or a clean 400. */
 function override(o: { provider?: string; model?: string; effort?: string }): { provider?: string; model?: string; effort?: AgentEffort } {
-  if ((o.model !== undefined && !isModelId(o.model)) || (o.effort !== undefined && !isEffort(o.effort)))
-    throw new HttpError(400, 'shorts_invalid', '모델 이름은 영문, 숫자와 . _ : / - 로 된 1~80자, 추론 강도는 low, medium, high, xhigh, max 가운데 하나여야 합니다.');
+  if ((o.model !== undefined && !isModelId(o.model,o.provider)) || (o.effort !== undefined && !isEffort(o.effort)))
+    throw new HttpError(400, 'shorts_invalid', '허용된 모델 ID와 추론 옵션인지 확인하세요.');
   return { ...(o.provider !== undefined ? { provider: o.provider } : {}), ...(o.model !== undefined ? { model: o.model } : {}), ...(o.effort !== undefined ? { effort: o.effort as AgentEffort } : {}) };
 }
 /** Role 'shorts' on the director's mapped runner: the mapping saved for 'shorts' (request override first), the one
- * server-wide subscription flight, the director's limits. The rank route has already checked consent. */
-export function wireShortsRunner(app: FastifyInstance, director: { runMapped: MappedRun; ready?: MappedReady }) {
+ * server-wide model-call slot, the director's limits. The rank route has already checked consent. */
+export function wireShortsRunner(app: FastifyInstance, director: { runMapped: MappedRun; ready?: MappedReady; agentJournal?: RankJournal }) {
   provideShortsRunner(app,
     async (q) => {
-      const { plan, engine } = await director.runMapped({ role: 'shorts', prompt: q.prompt, schema: q.schema, consent: true, signal: q.signal, override: override(q) });
+      const { plan, engine } = await director.runMapped({ role: 'shorts', prompt: q.prompt, schema: q.schema, consent: true, signal: q.signal, override: override(q), nativeOnly:q.nativeOnly, theia: q.theia });
       return { plan, engine };
     },
-    director.ready ? async (o) => director.ready!('shorts', override(o)) : undefined);
+    director.ready ? async (o) => director.ready!('shorts', override(o),o.nativeOnly) : undefined, director.agentJournal);
 }
 
 const bad = (message: string) => new HttpError(400, 'shorts_invalid', message);
@@ -584,30 +589,54 @@ export function registerEditorShorts(app: FastifyInstance, root: string, service
     return r.code(replayed ? 200 : 201).header('Cache-Control', 'no-store').send(result);
   });
 
-  // Rank with the shorts role. One job at a time; the runner additionally holds the server-wide subscription flight.
-  type Entry = { value: ShortsRankJob; created: number; abort: AbortController; done?: Promise<void>; timeout: boolean };
+  // Rank with the shorts role. One job at a time; the runner additionally holds the server-wide model-call slot.
+  type Entry = { value: ShortsRankJob; projectId?: string; created: number; abort: AbortController; done?: Promise<void>; timeout: boolean };
   const jobs = new Map<string, Entry>();
   let current: Entry | null = null, closing = false;
   const active = (s: RankStatus) => s === 'analyzing' || s === 'planning';
-  const lookup = (id: string) => { const e = jobs.get(id); if (!e) throw new HttpError(404, 'shorts_job_missing', '쇼츠 순위 작업을 찾을 수 없습니다.'); return e; };
+  const missing = () => new HttpError(404, 'shorts_job_missing', '이 쇼츠 순위 작업을 찾을 수 없습니다.');
+  const key = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(v);
+  const journalError = () => new HttpError(503, 'theia_journal_unavailable', '로컬 작업 기록을 저장하거나 읽을 수 없습니다. 디스크와 권한을 확인하세요.');
+  // An explicit rank ID remains a local read capability. With a project parameter both keys must match.
+  // Reconnected clients never start (or claim to stop) a model call held by another process.
+  const lookup = (id: string, projectId: unknown, cancelling = false): { value: ShortsRankJob; live?: Entry } => {
+    if (!key(id)) throw missing();
+    if (projectId !== undefined && !key(projectId)) throw bad('프로젝트 번호를 확인하세요.');
+    const live = jobs.get(id);
+    if (live) { if (projectId !== undefined && projectId !== live.projectId) throw missing(); return { value: live.value, live }; }
+    // Query run headers only; even an unrelated, valid job ID must not materialize a saved proposal or fingerprint.
+    let saved; try { saved = runners.get(app)?.journal?.store().metadata(id, 'shorts', projectId); } catch { throw journalError(); }
+    if (!saved) throw missing();
+    if (saved.state === 'ready') throw new HttpError(410, 'shorts_rank_result_expired', '작업은 완료됐지만 순위와 제목은 보관하지 않습니다. ' + (saved.projectId ? '프로젝트 작업 기록에 완료 상태만 남아 있습니다.' : '프로젝트 번호 없이 시작한 작업으로, 완료 상태만 남아 있습니다.') + ' 다시 실행하지 않았습니다.');
+    if (saved.state === 'running' && cancelling) throw new HttpError(409, 'shorts_rank_owned_elsewhere', '이 서버가 시작한 순위 작업이 아닙니다. 실행한 서버에서 취소하세요.');
+    const status = saved.state === 'interrupted' ? 'cancelled' : saved.state === 'running' ? 'planning' : saved.state;
+    const message = saved.state === 'interrupted' ? '서버가 중단됐습니다. 순위 작업을 자동으로 다시 실행하지 않았습니다.' : saved.state === 'running' ? '다른 서버가 실행한 순위 작업입니다. 마지막 기록은 진행 중입니다.' : saved.state === 'failed' ? '이전 쇼츠 순위 작업이 실패했습니다.' : '이전 쇼츠 순위 작업을 취소했습니다.';
+    return { value: { id, status, message, ...(saved.state === 'interrupted' ? {interrupted:true} : {}), ...(status === 'failed' ? {error:message} : {}) } };
+  };
   const text = (v: unknown, max: number) => v === undefined || (typeof v === 'string' && v.length >= 1 && v.length <= max);
   app.post('/editor/shorts/rank', { bodyLimit: 1_048_576 }, async (q, r) => {
     r.header('Cache-Control', 'no-store');
     const wired = runners.get(app);
     const runRole = services.runRole ?? wired?.run;
     if (!runRole) throw new HttpError(501, 'shorts_agent_unwired', '쇼츠 에이전트가 아직 연결되지 않았습니다. 점수 순위를 그대로 씁니다.');
-    const b = body(q.body, ['project', 'count', 'instruction', 'shareText', 'consent', 'provider', 'model', 'effort']);
-    if (b.consent !== true) throw new HttpError(409, 'shorts_consent', '선택한 구독 에이전트에 후보 자료를 보내도록 확인한 경우에만 실행할 수 있습니다.');
+    const b = body(q.body, ['project', 'projectId', 'count', 'instruction', 'shareText', 'consent', 'provider', 'model', 'effort', 'nativeOnly']);
+    if(b.nativeOnly!==undefined && b.nativeOnly!==true)throw bad('nativeOnly는 true만 허용합니다.');
+    const projectId = b.projectId;
+    if (projectId !== undefined && !key(projectId)) throw bad('프로젝트 번호를 확인하세요.');
+    if (b.consent !== true) throw new HttpError(409, 'shorts_consent', '선택한 로컬 모델에 후보 자료를 보내도록 확인한 경우에만 실행할 수 있습니다.');
     if (typeof b.shareText !== 'boolean' || !text(b.instruction, SHORTS_LIMITS.instructionChars) || !text(b.provider, 64) || !text(b.model, 80) || !text(b.effort, 16)) throw bad('공유 범위와 지시(400자 이내), 연결 설정을 확인하세요.');
     const project = b.project as EditorProject, count = countOf(b.count), shareText = b.shareText;
     // Bad overrides (400) and a connection that cannot run (409, e.g. CUTROOM_DIRECTOR_OFF) are answered here, before any job exists.
-    if (!services.runRole && wired?.ready) await wired.ready({ ...(typeof b.provider === 'string' ? { provider: b.provider } : {}), ...(typeof b.model === 'string' ? { model: b.model } : {}), ...(typeof b.effort === 'string' ? { effort: b.effort } : {}) });
+    if (!services.runRole && wired?.ready) await wired.ready({ ...(b.nativeOnly===true?{nativeOnly:true}:{}), ...(typeof b.provider === 'string' ? { provider: b.provider } : {}), ...(typeof b.model === 'string' ? { model: b.model } : {}), ...(typeof b.effort === 'string' ? { effort: b.effort } : {}) });
     // No await between this check and the reservation below.
     if (closing || current) throw new HttpError(429, 'shorts_busy', '이미 쇼츠 순위를 정하는 중입니다. 끝나거나 취소한 뒤 다시 실행하세요.');
     for (const [id, j] of jobs) if (!active(j.value.status) && (Date.now() - j.created > 3600_000 || jobs.size >= 16)) jobs.delete(id);
     const id = randomUUID();
     const e: Entry = { value: { id, status: 'analyzing', message: '이 컴퓨터에서 후보를 찾고 있습니다.' }, created: Date.now(), abort: new AbortController(), timeout: false };
-    current = e; jobs.set(id, e);
+    // Synchronous begin after consent, availability and the flight check. On a storage failure no paid work starts.
+    const journal = wired?.journal;
+    try { journal?.store().begin({ id, kind: 'shorts', role: 'shorts', projectId }); } catch { throw journalError(); }
+    e.projectId = projectId; current = e; jobs.set(id, e);
     const first = { ...e.value }, signal = e.abort.signal;
     e.done = (async () => {
       const timer = setTimeout(() => { e.timeout = true; e.abort.abort(); }, services.deadlineMs ?? 240_000); timer.unref();
@@ -620,7 +649,8 @@ export function registerEditorShorts(app: FastifyInstance, root: string, service
         e.value = { id, status: 'planning', message: '쇼츠 에이전트가 순위와 제목을 정하고 있습니다.' };
         const data = shortsRoleSpec.buildEvidence(project, rows, shareText);
         const { plan, engine } = await runRole({
-          role: 'shorts', prompt: shortsRoleSpec.prompt(data, { count: picks, ...(typeof b.instruction === 'string' ? { instruction: oneLine(b.instruction) } : {}) }), schema: shortsRoleSpec.schema, images: [], signal,
+          theia: { projectId, shareText, ...(journal ? { onEvent: (ev: TheiaEvent) => journal.emit(id, ev) } : {}) },
+          ...(b.nativeOnly===true?{nativeOnly:true}:{}), role: 'shorts', prompt: shortsRoleSpec.prompt(data, { count: picks, ...(typeof b.instruction === 'string' ? { instruction: oneLine(b.instruction) } : {}) }), schema: shortsRoleSpec.schema, images: [], signal,
           ...(typeof b.provider === 'string' ? { provider: b.provider } : {}), ...(typeof b.model === 'string' ? { model: b.model } : {}), ...(typeof b.effort === 'string' ? { effort: b.effort } : {}),
         });
         signal.throwIfAborted();
@@ -631,18 +661,26 @@ export function registerEditorShorts(app: FastifyInstance, root: string, service
         else if (signal.aborted) e.value = { id, status: 'cancelled', message: '쇼츠 순위 정하기를 중단했습니다.' };
         else {
           const known = err instanceof HttpError || err instanceof AssistError || (err instanceof Error && ['DirectorProviderError', 'DirectorPlanError'].includes(err.name));
-          if (!known) app.log.error(err);
-          e.value = { id, status: 'failed', message: '쇼츠 순위 실패', error: known ? (err as Error).message : '쇼츠 순위를 정하지 못했습니다. 구독 연결을 확인하세요. 점수 순위는 그대로입니다.' };
+          if (!known) app.log.error({ code: 'shorts_rank_failed' }, 'Shorts ranking failed'); // never log prompts, paths or raw provider errors
+          e.value = { id, status: 'failed', message: '쇼츠 순위 실패', error: known ? (err as Error).message : '쇼츠 순위를 정하지 못했습니다. 모델 연결을 확인하세요. 점수 순위는 그대로입니다.' };
         }
-      } finally { clearTimeout(timer); if (current === e) current = null; }
+      } finally {
+        clearTimeout(timer);
+        const state = e.value.status === 'ready' ? 'ready' : e.value.status === 'cancelled' ? 'cancelled' : 'failed';
+        // A model reply is not a completed ranking until applyPicks has validated its candidate IDs and bounds.
+        try { journal?.store().finish(id, { state }); } catch { e.value = { id, status: 'failed', message: journalError().message }; }
+        if (current === e) current = null;
+      }
     })();
     return r.code(202).send(first);
   });
-  app.get<{ Params: { id: string } }>('/editor/shorts/rank/:id', async (q, r) => r.header('Cache-Control', 'no-store').send(lookup(q.params.id).value));
-  app.delete<{ Params: { id: string } }>('/editor/shorts/rank/:id', async (q, r) => {
-    const e = lookup(q.params.id);
-    if (active(e.value.status)) { e.abort.abort(); e.value = { id: e.value.id, status: 'cancelled', message: '쇼츠 순위 정하기를 중단했습니다.' }; await e.done; }
-    return r.header('Cache-Control', 'no-store').send(e.value);
+  type RankLookup = { Params: { id: string }; Querystring: { projectId?: string } };
+  app.get<RankLookup>('/editor/shorts/rank/:id', async (q, r) => r.header('Cache-Control', 'no-store').send(lookup(q.params.id, q.query.projectId).value));
+  app.delete<RankLookup>('/editor/shorts/rank/:id', async (q, r) => {
+    r.header('Cache-Control', 'no-store');
+    const { value, live } = lookup(q.params.id, q.query.projectId, true);
+    if (live && active(live.value.status)) { live.abort.abort(); live.value = { id: live.value.id, status: 'cancelled', message: '쇼츠 순위 정하기를 중단했습니다.' }; await live.done; }
+    return r.send(live?.value ?? value);
   });
   app.addHook('onClose', async () => { closing = true; current?.abort.abort(); await current?.done; });
 }

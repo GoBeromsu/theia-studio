@@ -9,12 +9,13 @@ const ARROWS: Record<PanelKey, { grow: string; shrink: string }> = {
 };
 
 /** Separator for one panel edge. Drag, arrows (Shift = 40px), Home/End, double-click or Enter resets. */
-export function ResizeHandle({ panel, value, onChange, onReset }: { panel: PanelKey; value: number; onChange: (v: number) => void; onReset: () => void }) {
+/** `flip`: the panel sits on the other side of this edge (the agent layout puts the chat left of the monitor). */
+export function ResizeHandle({ panel, value, onChange, onReset, flip = false, label }: { panel: PanelKey; value: number; onChange: (v: number) => void; onReset: () => void; flip?: boolean; label?: string }) {
   const drag = useRef<{ pid: number; from: number; base: number } | null>(null);
   const vertical = panel !== 'timeline';
   const [lo, hi] = PANEL_BOUNDS[panel];
   // Dragging right grows left panel, shrinks right panel; dragging up grows the timeline.
-  const sign = panel === 'left' ? 1 : -1;
+  const sign = (panel === 'left' ? 1 : -1) * (flip ? -1 : 1);
   const pos = (e: PointerEvent) => (vertical ? e.clientX : e.clientY);
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -25,7 +26,7 @@ export function ResizeHandle({ panel, value, onChange, onReset }: { panel: Panel
   const move = (e: PointerEvent<HTMLDivElement>) => { const d = drag.current; if (d && d.pid === e.pointerId) onChange(d.base + sign * (pos(e) - d.from)); };
   const up = (e: PointerEvent<HTMLDivElement>) => { if (drag.current?.pid === e.pointerId) drag.current = null; };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = e.shiftKey ? 40 : 10, { grow, shrink } = ARROWS[panel];
+    const step = e.shiftKey ? 40 : 10, arrows = ARROWS[panel], { grow, shrink } = flip && vertical ? { grow: arrows.shrink, shrink: arrows.grow } : arrows;
     let next: number | null = null;
     if (e.key === grow) next = value + step; else if (e.key === shrink) next = value - step;
     else if (e.key === 'Home') next = lo; else if (e.key === 'End') next = hi;
@@ -34,7 +35,7 @@ export function ResizeHandle({ panel, value, onChange, onReset }: { panel: Panel
     e.preventDefault(); e.stopPropagation(); onChange(next);
   };
   return <div role="separator" tabIndex={0} className={'th-resize th-resize-' + panel} data-testid={`resize-${panel}`}
-    aria-orientation={vertical ? 'vertical' : 'horizontal'} aria-label={t(...NAMES[panel])} aria-valuenow={value} aria-valuemin={lo} aria-valuemax={hi}
+    aria-orientation={vertical ? 'vertical' : 'horizontal'} aria-label={label ?? t(...NAMES[panel])} aria-valuenow={value} aria-valuemin={lo} aria-valuemax={hi}
     title={t('끌어서 크기 조절 · 더블클릭으로 초기화', 'Drag to resize · double-click to reset')}
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={onReset} onKeyDown={key} />;
 }

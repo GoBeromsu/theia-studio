@@ -61,3 +61,13 @@
 @media (max-width:480px){.ed-app .ed-param,.ed-app .ed-gr{grid-template-columns:3.75rem minmax(0,1fr) 3rem 1.25rem}}
 /* A teaching tip never takes a click meant for the control under it. */
 .ed-app [data-radix-popper-content-wrapper]:has([data-ui=teach]){pointer-events:none}
+/* One rhythm for the whole tab: section titles at one weight, sub-stage titles quieter, every value in tabular figures.
+ * Trim rows reuse the .ed-param grid (label left, value right) without a slider. */
+.ed-app .ed-insp-head>button:first-child{font-size:var(--fs-2,12px);font-weight:600}
+.ed-app .ed-insp .ed-strip-head{color:var(--c-text-2);font-size:var(--fs-1);font-weight:500}
+.ed-app .ed-insp .ed-param-num,.ed-app .ed-insp output,.ed-app .ed-insp .ed-audio-value,.ed-app .ed-insp .ed-frame-value{font-variant-numeric:tabular-nums}
+.ed-app .ed-insp .ed-param-num{border-color:transparent;background:transparent}
+.ed-app .ed-insp .ed-param:hover .ed-param-num,.ed-app .ed-insp .ed-param-num:focus{border-color:var(--c-line);background:var(--c-field)}
+.ed-app .ed-trim{display:flex;flex-direction:column;gap:var(--ui-space-half);min-width:0}
+.ed-app .ed-trim-row{grid-template-columns:4.25rem minmax(0,1fr) 1.5rem}
+.ed-app .ed-trim-apply{align-self:flex-end}

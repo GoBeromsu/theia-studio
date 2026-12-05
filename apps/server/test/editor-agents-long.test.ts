@@ -543,7 +543,7 @@ describe('routes: plan, role job and crew on the 104-clip vlog', () => {
     expect(job.agents.find((a) => a.role === 'color')!.steps[0]).toMatchObject({ op: 'set_grade', target: { lane: 'video', clipId: `${SECRET.clip}0_c4000` } });
     expect(job.agents.find((a) => a.role === 'translate')!.steps[0]).toMatchObject({ op: 'set_translations', target: { lane: 'caption' } });
     for (const s of c.prompts) for (const secret of [SECRET.title, SECRET.file, SECRET.asset, SECRET.clip, SECRET.caption, c.root]) expect(s.prompt, s.role).not.toContain(secret);
-    expect((await readdir(c.root)).sort()).toEqual(['assets']); // nothing saved
+    expect((await readdir(c.root)).sort()).toEqual(['agent','assets']); // only agent metadata, never a project or render
     // Guards: translate without the words, languages without translate, an unknown role.
     const post = (payload: unknown) => c.app.inject({ method: 'POST', url: '/editor/crew/jobs', payload: payload as Record<string, unknown> });
     expect((await post(crewBody(['translate'], { shareText: false }))).json()).toMatchObject({ code: 'translate_needs_text' });

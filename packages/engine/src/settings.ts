@@ -40,6 +40,14 @@ export function checkSettingsPatch(current: Settings, patch: SettingsPatch): voi
   if (next.verify_adapter === next.work_adapter) {
     throw new HttpError(400, "invalid_settings", `verify_adapter ${next.verify_adapter} equals work_adapter; the verify adapter must differ from the work adapter (4.5 rule 2)`);
   }
+  // Existing assignments are historical data. Retire CLI executors and keep Theia phases distinct,
+  // without disallowing other trusted registries or changing the settings schema's api-* extension point.
+  for (const key of ['work_adapter','verify_adapter'] as const) {
+    const id=patch[key]; if (id===undefined || id===current[key])continue;
+    const opposite=key==='work_adapter' ? 'api-theia-verify' : 'api-theia-work';
+    if (['claude-cli','codex-cli',opposite].includes(id))
+      throw new HttpError(400,'invalid_settings',`${key}: cannot select a retired CLI or another native phase. Use ${key==='work_adapter'?'api-theia-work':'api-theia-verify'} for Theia.`);
+  }
   const bounds = next.insight.outlier.bucket_bounds_days;
   if (bounds.some((b, i) => i > 0 && b <= bounds[i - 1]!)) {
     throw new HttpError(400, "invalid_settings", `insight.outlier.bucket_bounds_days must be strictly ascending, got [${bounds.join(", ")}]`);

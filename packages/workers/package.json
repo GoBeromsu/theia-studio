@@ -5,7 +5,8 @@
   "type": "module",
   "description": "C3 worker adapters (WS2): claude-cli and codex-cli, launched with the S1 isolation flags and the S7 sandbox recipe, plus the adapter registry keyed by id (AC17).",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./request": "./src/request.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

@@ -33,6 +33,10 @@ const FOREIGN_ACTIVITY = new Set((routesJson.routes as RouteRow[]).filter((r) =>
 
 export interface BuildOptions {
   logger?: boolean;
+  /** Trusted code-level extension point. Never derived from HTTP, project files or settings. */
+  theiaReadRegistry?: import('./theia-agent/tools.ts').TheiaReadRegistry;
+  /** Trusted in-process seam for offline tests. No HTTP, project, or agent input can select an account driver. */
+  accountDriver?: import('./editor/local-provider-accounts.ts').LocalAccountDriver;
   /** Module loader handed to registerPlugins (tests). */
   load?: ModuleLoader;
 }
@@ -60,6 +64,10 @@ export async function buildServer(deps: AppDeps, opts: BuildOptions = {}): Promi
     deps.engine.kick();
   });
 
+  const { registerProviderAccounts } = await import('./editor/provider-accounts.ts');
+  const accountDriver = opts.accountDriver ?? (await import('./editor/local-provider-accounts.ts')).createLocalAccountDriver();
+  const accounts = registerProviderAccounts(app, accountDriver);
+  (await import('./editor/plan-model-route.ts')).registerPlanModelRoute(app, accounts, accountDriver.models);
   const editorRoot = join(dataRoot(readSettings(deps.db)), "editor");
   await registerEditorMedia(app, editorRoot);
   (await import('./editor/waveform-peaks.ts')).registerEditorWaveformPeaks(app, editorRoot);
@@ -75,7 +83,7 @@ export async function buildServer(deps: AppDeps, opts: BuildOptions = {}): Promi
   (await import('./editor/visual-review.ts')).registerVisualReview(app, editorRoot);
   registerEditorInterchange(app, editorRoot);
   await registerEditorAssist(app, editorRoot);
-  const director = registerEditorDirector(app, editorRoot);
+  const director = registerEditorDirector(app, editorRoot, undefined, opts.theiaReadRegistry);
   (await import("./editor/tools.ts")).registerEditorTools(app, editorRoot);
   const shorts = await import("./editor/shorts.ts");
   shorts.registerEditorShorts(app, editorRoot);

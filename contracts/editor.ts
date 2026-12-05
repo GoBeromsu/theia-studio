@@ -203,6 +203,8 @@ export const MAX_MARKER_LABEL = 80;
 export interface EditorProject {
   version: 1;
   title: string;
+  /** Optional project this edit session belongs to (sessions sidebar group, max 60 chars, trimmed). Absent = not grouped. */
+  collection?: string;
   aspect: '16:9' | '9:16' | '1:1';
   muted: boolean;
   clips: EditorClip[];
@@ -246,7 +248,9 @@ export interface ProjectFile {
   updatedAt: string;
   project: EditorProject;
 }
-export type ProjectRow = Pick<ProjectFile, 'id' | 'revision' | 'updatedAt'> & { title: string };
+export type ProjectRow = Pick<ProjectFile, 'id' | 'revision' | 'updatedAt'> & { title: string; collection?: string };
+export const MAX_COLLECTION = 60;
+export const validCollection = (v: unknown): v is string => typeof v === 'string' && !!v.trim() && v === v.trim() && v.length <= MAX_COLLECTION;
 export const durationOf = (p: Pick<EditorProject, 'clips'>) => p.clips.reduce((t, c) => t + c.outMs - c.inMs, 0);
 export function clipAt(p: Pick<EditorProject, 'clips'>, timeMs: number) {
   if (!Number.isFinite(timeMs)) return null;
@@ -465,6 +469,7 @@ export function validateEditorProjectShape(v: unknown): v is EditorProject {
     duration += c.outMs - c.inMs;
   }
   if (duration > 86_400_000) return false;
+  if (v.collection !== undefined && !validCollection(v.collection)) return false;
   const ids = new Set<string>();
   for (const c of v.captions) {
     if (

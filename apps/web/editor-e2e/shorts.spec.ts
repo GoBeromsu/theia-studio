@@ -87,9 +87,14 @@ test('에이전트로 고르기: refused by this fixture => disabled with the re
   await ui(page, 'shorts-find').click();
   await expect(ui(page, 'shorts-row')).toHaveCount(2);
   const rank = ui(page, 'shorts-rank');
-  if (await rank.isEnabled()) { await rank.click(); }
+  if (await rank.isEnabled()) {
+    const [refusal] = await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/editor/shorts/rank'), rank.click()]);
+    expect([404, 409, 501]).toContain(refusal.status());
+    await expect(rank).toHaveAttribute('aria-label', refusal.status() === 409 ? '모델 연결을 확인하세요' : '에이전트 미연결');
+  } else {
+    await expect(rank).toHaveAttribute('aria-label', '모델 연결을 확인하세요'); // native fixture has no usable model
+  }
   await expect(rank).toBeDisabled();
-  await expect(rank).toHaveAttribute('aria-label', /미연결|연결 없음/);
   await expect(ui(page, 'shorts-row').first()).toHaveAttribute('data-candidate', 's1');
   // Faked agent: reload with the rank + settings routes answered in-page.
   const sent: any[] = [];

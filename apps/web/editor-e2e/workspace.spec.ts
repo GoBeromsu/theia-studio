@@ -4,10 +4,9 @@ import { demoImport, expect, nativeVideo, persisted, sample, saved, scrub, test 
 
 test('blank project, actual file input, append, byte ranges, editable captions and independent projects', async ({ page, request }) => {
   const original = await sample(page, request);
-  await page.getByTestId('project-menu').click();
   const [created] = await Promise.all([
     page.waitForResponse(r => new URL(r.url()).pathname === '/api/editor/projects' && r.request().method() === 'POST'),
-    page.getByTestId('new-project').click(),
+    page.getByTestId('session-new').click(),
   ]);
   expect(created.status()).toBe(201);
   const blank: ProjectFile = await created.json();
@@ -15,6 +14,7 @@ test('blank project, actual file input, append, byte ranges, editable captions a
   expect(original.project.captionStyle).toBeUndefined(); // the example keeps its legacy look
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('[data-clip-id]')).toHaveCount(0);
+  await page.getByTestId('session-surface').getByRole('radio', { name: '편집실' }).click();
   await expect(page.getByRole('button', { name: '재생', exact: true })).toBeDisabled();
   await page.getByTestId('tool-media').click();
   const [upload] = await Promise.all([
@@ -62,12 +62,10 @@ test('blank project, actual file input, append, byte ranges, editable captions a
   await page.getByTestId('caption-preset').click(); await page.getByRole('option', { name: '단어 강조' }).click();
   const edited = await persisted(request, blank.id, p => p.captionStyle?.preset === 'word-pop');
   await expect(page.getByTestId('save-indicator')).toContainText('저장됨');
-  await page.getByTestId('project-menu').click(); await page.getByTestId('open-project').click();
-  await page.getByRole('dialog').getByRole('button', { name: original.project.title, exact: true }).click();
+  await page.getByTestId('session-row').filter({ hasText: original.project.title }).first().click();
   await expect(page.locator('[data-clip-id]')).toHaveCount(original.project.clips.length);
   expect((await saved(request, original.id)).project).toEqual(original.project);
-  await page.getByTestId('project-menu').click(); await page.getByTestId('open-project').click();
-  await page.getByRole('dialog').getByRole('button', { name: blank.project.title, exact: true }).click();
+  await page.getByTestId('session-row').filter({ hasText: blank.project.title }).first().click();
   await expect(page.locator('[data-clip-id]')).toHaveCount(2);
   await page.reload();
   await expect(page.getByRole('button', { name: `자막 선택: ${caption}` })).toBeVisible();
@@ -211,18 +209,21 @@ test('external revision: unsaved or failed local edits are never replaced', asyn
 
 test.describe('first run', () => {
   test.use({ starter: false });
-  test('opens an EMPTY project with one import affordance; 예제 is in the project menu', async ({ page, request }) => {
+  test('opens an EMPTY project with one import affordance; 예제 opens from the session sidebar', async ({ page, request }) => {
     await page.goto('/');
     await expect(page.getByTestId('project-menu')).toContainText('제목 없는 프로젝트');
     await expect(page.locator('[data-clip-id]')).toHaveCount(0);
     const rows = (await (await request.get('/api/editor/projects')).json() as { projects: { id: string }[] }).projects;
     expect(rows).toHaveLength(1); expect(rows[0]!.id).not.toBe('coastline');
-    const source = page.getByRole('complementary', { name: '준비와 설정' });
+    await expect(page.getByTestId('chat-input')).toBeVisible();
+    await expect(page.locator('.ed-source')).toBeHidden();
+    await expect(page.locator('.ed-timeline-slot')).toBeHidden();
+    await page.getByTestId('session-surface').getByRole('radio', { name: '편집실' }).click();
+    const source = page.getByRole('complementary', { name: '파일과 편집 결과' });
     await expect(source.getByText('미디어 없음')).toBeVisible();
     await expect(source.getByRole('button', { name: '가져오기', exact: true })).toHaveCount(1);
     await expect(page.getByTestId('media-item')).toHaveCount(0);
-    await page.getByTestId('project-menu').click();
-    await page.getByTestId('open-starter').click();
+    await page.getByTestId('session-starter').click();
     await expect(page.getByTestId('project-menu')).toContainText('해안선의 기록');
     await expect(page.locator('[data-clip-id]')).toHaveCount(3);
     expect((await (await request.get('/api/editor/projects/coastline')).json() as ProjectFile).project.clips).toHaveLength(3);

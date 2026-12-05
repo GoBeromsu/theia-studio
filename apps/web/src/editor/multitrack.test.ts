@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { sequenceOverlays, type EditorAsset, type EditorOverlay, type EditorProject } from '../../../../contracts/editor.ts';
-import { Timeline } from './Timeline.tsx';
+import { Timeline, trackShown } from './Timeline.tsx';
 import { Monitor } from './Monitor.tsx';
 import { overlayRoom, overlaySlot, overlaysAt } from './timelineTransport.ts';
 
@@ -36,9 +36,25 @@ describe('upper tracks: overlap, snapping room and track moves', () => {
 });
 
 describe('track headers', () => {
-  it('V4..V1 and A1..A3 always have headers; empty tracks are thin; the eye, lock, M, S states come from the project', () => {
-    const empty = tl({ ...project, overlays: undefined });
+  it('progressive disclosure: only V1 and A1 by default; a track appears once it holds a clip or a switch is on', () => {
+    const bare = tl({ ...project, overlays: undefined });
+    for (const t of ['V1', 'A1']) expect(bare).toContain(`data-testid="tl-track-head-${t}"`);
+    for (const t of ['V4', 'V3', 'V2', 'A2', 'A3']) expect(bare).not.toContain(`data-testid="tl-track-head-${t}"`);
+    expect(bare).not.toContain('data-testid="tl-overlay-lane"'); expect(bare).not.toContain('data-testid="tl-music-lane"');
+    expect(bare).toContain('data-tracks="V1 A1"'); expect(bare).not.toContain('ed-tl-text-row'); // no captions: no C1 row
+    expect(bare).toMatch(/data-testid="tl-all-tracks"[^>]*aria-pressed="false"/);
+    // In use: V3 holds a clip, A3 is soloed (a switch that changes the sound is never out of sight).
+    const some = tl({ ...project, overlays: [full('o3', 3, 2000)], tracks: { A3: { solo: true } } });
+    expect(some).toContain('data-tracks="V1 V3 A1 A3"');
+    expect(some).not.toContain('data-testid="tl-track-head-V2"');
+    const off = { used: false, touched: false, all: false, drag: false };
+    expect(trackShown(off)).toBe(false);
+    for (const k of ['used', 'touched', 'all', 'drag'] as const) expect(trackShown({ ...off, [k]: true })).toBe(true);
+  });
+  it('all tracks: V4..V1 and A1..A3 have headers; empty tracks are thin; the eye, lock, M, S states come from the project', () => {
+    const empty = tl({ ...project, overlays: undefined }, { allTracks: true });
     for (const t of ['V4', 'V3', 'V2', 'V1', 'A1', 'A2', 'A3']) expect(empty).toContain(`data-testid="tl-track-head-${t}"`);
+    expect(empty).not.toContain('data-testid="tl-all-tracks"'); // a host that fixes the choice gets no toggle
     expect(empty.match(/class="ed-tl-gutter-row ed-tl-overlay-row" data-lane="\d" data-empty="true"/g)).toHaveLength(3);
     const used = tl({ ...project, tracks: { V3: { hidden: true }, V2: { locked: true }, A2: { muted: true, solo: true } } }, { onCommands: noop });
     expect(used).not.toMatch(/ed-tl-overlay-row" data-lane="\d" data-empty/);

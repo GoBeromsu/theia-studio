@@ -4,7 +4,9 @@ import { Captions, FolderOpen, LoaderCircle, Play, Search, Smartphone, Sparkles,
 import { Slider as S } from 'radix-ui';
 import type { EditorProject, ProjectFile } from '../../../../contracts/editor.ts';
 import { ApiError, api, errorText } from '../lib/api.ts';
-import { assignedModel, useAgentSettings } from './agentSettings.tsx';
+import { mappingHint, nativeCatalog, nativeVia } from './nativeModels.ts';
+import { useConnections } from './connections.ts';
+import { modelUsable, assignedModel, useAgentSettings } from './agentSettings.tsx';
 import { ErrorRow, sanitizeForDirector } from './DirectorPanel.tsx';
 import { shortTime } from './model.ts';
 import './dock.css';
@@ -61,7 +63,7 @@ const seconds = (ms: number) => tr(`${Math.round(ms / 1000)}초`, `${Math.round(
 /** Why the agent button is off for a failed start; '' = a transient failure (toast only). */
 export function rankBlock(e: unknown): string {
   if (!(e instanceof ApiError)) return '';
-  return e.status === 501 || e.status === 404 ? tr('에이전트 미연결', 'Agent not connected') : e.status === 409 ? tr('구독 연결 없음', 'No subscription connected') : '';
+  return e.status === 501 || e.status === 404 ? tr('에이전트 미연결', 'Agent not connected') : e.status === 409 ? tr('모델 연결을 확인하세요', 'Check the model connection') : '';
 }
 
 
@@ -168,7 +170,7 @@ type Props = {
 };
 
 export function ShortsPanel({ project, projectId, readonly = false, onPreviewRange, onOpenProject, onBands, pollMs = 900 }: Props) {
-  const { data } = useAgentSettings();
+  const { data, loading } = useAgentSettings();
   const [count, setCount] = useState<Count>('3');
   const [list, setList] = useState<ShortCandidate[] | null>(null),
     [finding, setFinding] = useState(false),
@@ -267,14 +269,14 @@ export function ShortsPanel({ project, projectId, readonly = false, onPreviewRan
     }
   }
   async function askAgent() {
-    if (ranking || !list?.length) return;
+    if (ranking || readonly || agentWhy || !list?.length) return;
     const run = ++rank.current.run,
       live = () => rank.current.run === run;
     setRanking(true);
     setError('');
     try {
       // Leaves the machine: numbers only unless 자막 글자 is on for this run.
-      let job = await api.post<RankJob>('/editor/shorts/rank', { project: sanitizeForDirector(project, shareText), count: CANDIDATES, shareText, consent: true });
+      let job = await api.post<RankJob>('/editor/shorts/rank', { projectId, nativeOnly:true, project: sanitizeForDirector(project, shareText), count: CANDIDATES, shareText, consent: true });
       if (!live()) return void api.delete(`/editor/shorts/rank/${encodeURIComponent(job.id)}`).catch(() => {});
       rank.current.id = job.id;
       while (job.status === 'analyzing' || job.status === 'planning') {
@@ -293,12 +295,14 @@ export function ShortsPanel({ project, projectId, readonly = false, onPreviewRan
       rank.current.id = null;
       setRanking(false);
       const why = rankBlock(e);
-      if (why) setBlockedWhy(why);
+      if (why && !(native && e instanceof ApiError && e.status === 409)) setBlockedWhy(why);
       else toast.error(errorText(e));
     }
   }
-  const mapped = data ? assignedModel(data, 'shorts') : null;
-  const agentWhy = blockedWhy || (data && !mapped?.provider?.available ? tr('구독 연결 없음', 'No subscription connected') : '') || (!list?.length ? tr('후보를 먼저 찾으세요', 'Find candidates first') : '');
+  const mapped = assignedModel(data, 'shorts'), native = nativeCatalog(data?.providers);
+  const connection = useConnections(native).data?.providers.find(p => p.id === mapped?.providerId);
+  const unavailable = data && (!modelUsable(mapped?.provider, mapped?.model) || connection?.enabled === false || (native && mapped?.effort));
+  const agentWhy = (loading ? tr('모델 연결 확인 중', 'Checking model connections') : '') || (readonly ? tr('제안 검토 중', 'Reviewing proposal') : '') || blockedWhy || (unavailable ? (native && mapped ? mappingHint(mapped.providerId) : tr('모델 연결을 확인하세요', 'Check the model connection')) : '') || (!list?.length ? tr('후보를 먼저 찾으세요', 'Find candidates first') : '');
 
   const batchWhy = empty ? tr('클립 없음', 'No clips') : readonly ? tr('제안 검토 중', 'Reviewing proposal') : batchOff ? tr('서버 미지원', 'Not supported by server') : '';
 
@@ -358,11 +362,12 @@ export function ShortsPanel({ project, projectId, readonly = false, onPreviewRan
             <Square />
           </IconButton>
         ) : (
-          <IconButton label={agentWhy || tr('에이전트로 고르기 · 구독 호출 1회', 'Pick with agent · 1 subscription call')} data-testid="shorts-rank" disabled={!!agentWhy} onClick={() => void askAgent()}>
+          <IconButton label={agentWhy || tr('에이전트로 고르기 · 모델 호출 1회', 'Pick with agent · 1 model call')} data-testid="shorts-rank" disabled={!!agentWhy} onClick={() => void askAgent()}>
             <Sparkles />
           </IconButton>
         )}
       </div>
+      {native && <p data-testid="shorts-model" className="px-2.5 text-xs text-fg-2">{unavailable && mapped ? mappingHint(mapped.providerId) : [tr('내장 SDK · 로컬 모델', 'Embedded SDK · local model'), nativeVia(mapped?.providerId), mapped?.model].filter(Boolean).join(' · ')}</p>}
       {error && (
         <div className="px-2.5 pt-2">
           <ErrorRow message={error} testid="shorts-error" onClose={() => setError('')} />

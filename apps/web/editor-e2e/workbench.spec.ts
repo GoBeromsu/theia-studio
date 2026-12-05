@@ -226,16 +226,14 @@ test('transcript line I/O selects that caption range, copy-free edit: delete it,
   await lines.first().getByRole('button', { name: /In\/Out으로 선택/ }).click();
   await expect(t(page, 'cut-duration')).toContainText((len / 1000).toFixed(2));
   // Switching to another project must not carry the range over.
-  await page.getByTestId('project-menu').click();
   const [created] = await Promise.all([
     page.waitForResponse(r => new URL(r.url()).pathname === '/api/editor/projects' && r.request().method() === 'POST'),
-    t(page, 'new-project').click(),
+    page.getByTestId('session-new').click(),
   ]);
   expect(created.status()).toBe(201);
   await expect(page.locator('[data-clip-id]')).toHaveCount(0);
   await noRange(page);
-  await page.getByTestId('project-menu').click(); await t(page, 'open-project').click();
-  await page.getByRole('dialog').getByRole('button', { name: original.title, exact: true }).click();
+  await page.getByTestId('session-row').filter({ hasText: original.title }).first().click();
   await expect(page.locator('[data-clip-id]')).toHaveCount(original.clips.length);
   await noRange(page);
 });
@@ -373,8 +371,8 @@ test('snap on pulls a blade near a cut to the cut exactly; snap off leaves the r
 
 test('a duplicated edit keeps the original bytes intact while static clip framing saves and reloads', async ({ page, request }) => {
   const { id: originalId, project: original } = await openWorkbench(page, request);
-  await t(page, 'project-menu').click();
-  await t(page, 'duplicate-current-project').click();
+  await page.locator('.ss-row[data-current]').getByTestId('session-menu').click();
+  await t(page, 'session-duplicate').click();
   await expect(t(page, 'project-menu')).toContainText('(복사본)');
   const copyId = new URL(page.url()).searchParams.get('project');
   expect(copyId).toBeTruthy(); expect(copyId).not.toBe(originalId);

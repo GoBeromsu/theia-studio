@@ -48,6 +48,13 @@ test('스타일: chips, look and density are saved as project.style; glossary ti
 test('스타일: Auto starts ONE motion run on the crew composer, carrying the saved style profile', async ({ page, request }) => {
   const posts: { roles?: string[]; project?: { style?: unknown } }[] = [];
   page.on('request', r => { if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/editor/crew/jobs') posts.push(r.postDataJSON()); });
+  // A run needs a role with a usable model, and the fixture server has no model connection. Only the settings VIEW is
+  // replaced (the same deterministic mock connection crew.spec uses); the project, the style save and the crew POST stay real.
+  const provider = { id: 'mock', label: '모의 경유', subscription: '모의 구독', via: 'Mock CLI', available: true, detail: 'e2e', color: '#0FA37F', defaultModel: 'mock-1', efforts: ['low', 'high'], models: [{ id: 'mock-1', label: 'Mock 1', suggested: true }] };
+  await page.route('**/api/editor/agents/settings', r => r.fulfill({ json: {
+    settings: { roles: {}, showAgentsAtWork: true }, providers: [provider], recommended: 'mock', efforts: ['low', 'high'], modelPattern: '^[A-Za-z0-9._:/-]{1,80}$',
+    roles: ['director', 'cut', 'audio', 'caption', 'motion', 'shorts', 'translate', 'color'].map(id => ({ id, title: id, assigned: { provider: 'mock', model: 'mock-1' } })),
+  } }));
   await sample(page, request);
   await t(page, 'tool-style').click();
   await t(page, 'style-density').getByRole('radio', { name: '적게' }).click();

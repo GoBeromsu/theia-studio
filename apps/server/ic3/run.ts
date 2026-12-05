@@ -47,7 +47,8 @@ import type { Video } from "@studio/contracts";
 import { KeychainOAuth } from "@studio/youtube/google/auth";
 import { GoogleClient } from "@studio/youtube/google/client";
 import { buildServer } from "../src/app.ts";
-import { REPO_ROOT, createRuntime, type Runtime } from "../src/runtime.ts";
+import { REPO_ROOT, createRuntime, createSteeredRuntime, type Runtime, type RuntimeOptions } from "../src/runtime.ts";
+import { fixtureMediaSteering } from "./fixture-media.ts";
 import { recordingRegistry, type WorkerCallRecord } from "../ic2/workers.ts";
 import { AFTER_APPROVAL, checkAc14, checkAc1ab, type ActionRow, type CardRow, type CheckLine, type EarlierRequests, type LedgerRow, type LoggedRequest } from "./checks.ts";
 import { displayPath, realPreflightDeps, runPreflight, stubPreflightDeps, type PreflightLine } from "./preflight.ts";
@@ -106,6 +107,12 @@ if (RESUME_ARG !== null) {
     process.stderr.write(`pnpm ic3 --resume refused: ${scrubText(err.message, { repoRoot: REPO_ROOT, home: homedir() })}\nNothing was started, written or ordered.\n`);
     process.exit(1);
   }
+}
+// Report a mismatched work dir first. inspectResume is read-only; the native guard still precedes
+// the lock, preflight, runtime, credential access and every write.
+if (!FAKE) {
+  process.stderr.write("IC3 legacy account/recording preflight is disabled for the native runtime. Use --fake for fixtures. No preflight, model or upload was started.\n");
+  process.exit(2);
 }
 const LANG = RESUME?.lang ?? langArg ?? usage("--lang <code> is required: the spoken language of the recording (no default, no detection)");
 function parseDuration(text: string): number {
@@ -365,7 +372,10 @@ if (RESUME) {
 
 // ------------------------------------------------------------------------------------------------ 3 server
 
-const ENV: NodeJS.ProcessEnv = { ...process.env, STUDIO_DB: join(WORK, "studio.db"), STUDIO_DATA_ROOT: DATA, STUDIO_TOOLS: "real", STUDIO_IC3: "1" };
+// A normal dry run still exercises real media. Automated fake-channel scenarios can opt into
+// deterministic C9 media without requiring uv, transcription models or a model download.
+const fixtureMedia = FAKE && process.env.STUDIO_TOOLS === "fixture";
+const ENV: NodeJS.ProcessEnv = { ...process.env, STUDIO_DB: join(WORK, "studio.db"), STUDIO_DATA_ROOT: DATA, STUDIO_TOOLS: fixtureMedia ? "fixture" : "real", STUDIO_IC3: "1" };
 for (const k of ["STUDIO_RUNTIME", "STUDIO_STUB_STEER", "STUDIO_YOUTUBE", "STUDIO_YOUTUBE_LOG", "STUDIO_YOUTUBE_STATE", "STUDIO_FAKE_WORKER_SCRIPT"]) delete ENV[k];
 if (FAKE) {
   // No STUDIO_YOUTUBE_LOG: the replayer's own log holds absolute file paths; the runner writes the sanitized one.
@@ -411,12 +421,13 @@ const writeJson = (name: string, value: unknown) => {
 
 googleLog = FAKE ? null : installGoogleRequestLog(REQUEST_LOG, { seqFrom: EARLIER?.requests.length ?? 0 });
 try {
-  rt = await createRuntime({
+  const options: RuntimeOptions = {
     env: ENV,
     log: (level, message, fields) => (level === "error" || message === "ic3 refusal") && log(`server ${level}: ${message} ${JSON.stringify(scrubPaths(fields ?? {}, ROOTS))}`),
     // Observation only, no answer cache: every worker call of IC3 is live and logged.
     observeWorkers: (registry, dataRoot) => recordingRegistry(registry, { cacheDir: null, logFile: WORKER_LOG, dataRoot, onCall: (r) => void workerCalls.push(r) }),
-  });
+  };
+  rt = fixtureMedia ? await createSteeredRuntime(options, fixtureMediaSteering) : await createRuntime(options);
   if (FAKE !== (rt.youtube !== null)) throw new Error(`YouTube wiring ${rt.youtube ? "fake" : "google"} does not match ${FAKE ? "--fake" : "the real run"}`);
   if (!rt.publishing.guard.ic3) throw new Error("the publishing gate is not in IC3 mode");
   app = await buildServer(rt);
@@ -465,7 +476,7 @@ event(`snapshot before${RESUME ? ` (original, ${before!.taken_at})` : ""}: ${bef
 try {
   if (FAKE && !RESUME) await http("PUT", "/settings", { work_adapter: "fake", verify_adapter: "api-fake-verifier", draft_gate_timeout_ms: FAKE_DRAFT_GATE_MS });
   const settings = await http<{ default_order_settings: Record<string, unknown>; work_adapter: string; verify_adapter: string; draft_gate_timeout_ms: number }>("GET", "/settings");
-  summary.settings = { order: settings.default_order_settings, work_adapter: settings.work_adapter, verify_adapter: settings.verify_adapter, draft_gate_timeout_ms: settings.draft_gate_timeout_ms };
+  summary.settings = { media_tools: ENV.STUDIO_TOOLS, order: settings.default_order_settings, work_adapter: settings.work_adapter, verify_adapter: settings.verify_adapter, draft_gate_timeout_ms: settings.draft_gate_timeout_ms };
   tOrder = Date.now();
   video = RESUME
     ? await http<Video>("GET", `/videos/${RESUME.videoId}`)

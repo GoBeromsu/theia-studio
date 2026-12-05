@@ -339,11 +339,12 @@ describe('music lane: preview and markup', () => {
     el.play = vi.fn(async () => { throw new Error('rejected'); });
     expect(() => mp.sync({ ...base, time: 3100, playing: true })).not.toThrow();
   });
-  it('A2 lane: always has a (thin) header; clip shows name, gain, fade wedge and duck badge; menu and handles only when commands are wired', () => {
+  it('A2 lane: hidden until used (thin with all tracks shown); clip shows name, gain, fade wedge and duck badge; menu and handles only when commands are wired', () => {
     const props = { project, assets: [a, song], time: 0, selectedId: null, onSeek: noop, onSelect: noop, onCaption: noop, onSplit: noop, onDelete: noop, onTrim: noop, onReorder: noop, onAddAsset: noop, onAddCaption: noop, onUndo: noop, onRedo: noop, canUndo: false, canRedo: false };
     const none = renderToStaticMarkup(createElement(Timeline, { ...props, project: { ...project, music: undefined } }));
     expect(none).not.toContain('data-testid="tl-music"');
-    expect(none).toMatch(/aria-label="A2 오디오 트랙" data-testid="tl-music-lane" data-lane="2" data-empty="true"/);
+    expect(none).not.toContain('data-testid="tl-music-lane"');
+    expect(renderToStaticMarkup(createElement(Timeline, { ...props, allTracks: true, project: { ...project, music: undefined } }))).toMatch(/aria-label="A2 오디오 트랙" data-testid="tl-music-lane" data-lane="2" data-empty="true"/);
     const html = renderToStaticMarkup(createElement(Timeline, props));
     expect(html).toContain('aria-label="A2 오디오 트랙"');
     expect(html).toMatch(/aria-label="음악: theme.mp3" data-testid="tl-music" data-music-id="mu1" data-start-ms="1000" data-in-ms="2000" data-out-ms="6000" data-gain-db="-6" data-duck="true" data-fade-in-ms="1000"/);

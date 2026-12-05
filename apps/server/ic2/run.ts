@@ -30,12 +30,17 @@ import { FakeStudio, fakeStudioBrowser } from "../../../packages/publishing/stud
 import { buildServer } from "../src/app.ts";
 import { STUDIO_CLIENT_HEADERS } from "../src/local-guard.ts";
 import { REPO_ROOT, createSteeredRuntime, type Runtime } from "../src/runtime.ts";
-import { runAc20 } from "./ac20.ts";
+// AC20 tests the retired subscription CLIs; fake diagnostics must not even import their launchers.
+const runAc20:typeof import("./ac20.ts").runAc20=(...args)=>import("./ac20.ts").then(m=>m.runAc20(...args));
 import { recordingRegistry, type WorkerCallRecord } from "./workers.ts";
 
 // ------------------------------------------------------------------------------------------------ setup
 
 const FAKE = process.argv.includes("--fake-workers");
+if (!FAKE) {
+  process.stderr.write("IC2 live subscription workers have been retired. Use pnpm ic2 --fake-workers, or run the native Theia acceptance test (theia-native-e2e). No account or model was accessed.\n");
+  process.exit(2);
+}
 const ARTIFACTS = join(REPO_ROOT, "artifacts", "ic2");
 const CACHE = join(REPO_ROOT, "artifacts", "ic2-cache");
 const YT_LOG = join(ARTIFACTS, "youtube-requests.jsonl");

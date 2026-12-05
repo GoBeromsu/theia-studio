@@ -178,9 +178,13 @@ function Sidebar() {
 }
 
 const Cutroom = lazy(() => import("./editor/Studio.tsx"));
+const AccountSettings = lazy(() => import('./editor/AccountsPage.tsx'));
 
 export function App() {
   const { pathname } = useLocation();
+  if (/^\/editor\/accounts\/?$/.test(pathname)) return (
+    <Suspense fallback={<div className="studio-editor-loading" role="status">계정 설정을 여는 중…</div>}><AccountSettings /></Suspense>
+  );
   if (pathname === "/" || /^\/editor\/?$/.test(pathname)) {
     return (
       <Suspense fallback={<div className="studio-editor-loading" role="status">편집기를 여는 중…</div>}>

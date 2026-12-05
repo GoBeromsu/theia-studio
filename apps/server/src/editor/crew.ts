@@ -8,7 +8,7 @@ import { captureCrewSource } from './standalone-plan.ts';
  * job reports planned and finished calls per role. Replies are untrusted: every role's commands pass applyCommands
  * with that role's allow-list, and the results are merged in the fixed order audio -> color -> caption -> motion ->
  * translate. A role that fails is reported and left out; the others still merge.
- * Nothing is saved here. Cancelling aborts every provider call (each kills its whole process group). */
+ * The proposal and its status are local Theia work records, never a write to the editor project. Cancelling aborts every provider call. */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -20,7 +20,8 @@ import { observedCommands } from './agents-events.ts';
 export { stepTarget } from './agents-events.ts';
 import { appendReceipt, type JobReceipt } from '../../../../contracts/editor-presence.ts';
 import { validateEditorProjectShape, type CaptionLang, type EditorProject } from '../../../../contracts/editor.ts';
-import { PROVIDER_CATALOG, assign, parseRoleSetting, providerColor, readAgentSettings, refuseDisconnected, type Assignment, type ProviderRow } from './agent-settings.ts';
+import { THEIA_CONTEXT_TOOL_NAMES } from '../theia-agent/tools.ts';
+import { PROVIDER_CATALOG, assign, isNativeProvider, parseRoleSetting, providerColor, readAgentSettings, refuseDisconnected, type Assignment, type ProviderRow } from './agent-settings.ts';
 import { ROLE_IDS, isRoleId, parseLanguages, planRole, requiresText, role, runRoleWindows, type RoleCalls, type RoleId, type RoleRun } from './agents.ts';
 import { LONG_FORM, WINDOW_BUDGET } from './agents-windows.ts';
 import { AssistError, type Proposal } from './assist-edits.ts';
@@ -28,6 +29,8 @@ import { musicLengths, roleSources, type RoleAnalysis } from './director-evidenc
 import type { ClipColor, ClipLoudness, ClipSilence, ClipSpectrum } from './analysis.ts';
 import type { Flight } from './director.ts';
 import { mediaError } from './media-errors.ts';
+import type { openTheiaStore } from '../theia-agent/store.ts';
+import type { TheiaScope } from '../theia-agent/host.ts';
 
 /** `roleMs` is the deadline of ONE provider call. A role gets calls x roleMs + slackMs; the crew gets totalMs plus
  * roleMs for every call beyond the first of each role, never more than ceilingMs. */
@@ -45,8 +48,8 @@ export type AgentState = 'waiting' | 'thinking' | 'acting' | 'done' | 'partial' 
 /** `calls`: provider calls this agent will make (one per window of a long timeline) and has finished. */
 export interface CrewAgent { role: RoleId; title: string; provider: string; model: string; color: string; state: AgentState; activity: string; steps: CrewStep[]; error?: string; calls: { planned: number; done: number }; /** Window numbers left out, with state 'partial'. */ failedWindows?: number[] }
 /** `calls` repeats the agents' counts as one list, in agent order, so a client can total the cost. */
-export interface CrewJob { id: string; projectId?:string; source?:ReturnType<typeof captureCrewSource>; events?:JobReceipt[]; status: 'running' | 'ready' | 'failed' | 'cancelled'; message: string; agents: CrewAgent[]; calls: RoleCalls[]; proposal?: Proposal; error?: string }
-export interface CrewPlan { total: number; calls: RoleCalls[]; /** Longest this crew may run before everything is stopped. */ deadlineMinutes: number; limits: { clips: number; minutes: number; windowMinutes: number; captionsPerCall: number; clipsPerCall: number; maxMinutes: number } }
+export interface CrewJob { id: string; projectId?:string; contextTurns?: 2; maxProviderCalls?: number; providerCalls?: number; source?:ReturnType<typeof captureCrewSource>; events?:JobReceipt[]; status: 'running' | 'ready' | 'failed' | 'cancelled'; message: string; agents: CrewAgent[]; calls: RoleCalls[]; proposal?: Proposal; error?: string }
+export interface CrewPlan { total: number; calls: RoleCalls[]; /** Adaptive opt-in only: total counts initial windows; this is the hard transport-attempt limit across all roles and split retries. */ contextTurns?: 2; maxProviderCalls?: number; /** Longest this crew may run before everything is stopped. */ deadlineMinutes: number; limits: { clips: number; minutes: number; windowMinutes: number; captionsPerCall: number; clipsPerCall: number; maxMinutes: number } }
 
 const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 type Ctx = { assets: Record<string, { durationMs: number }>; allow: readonly CommandOp[] };
@@ -56,14 +59,17 @@ export function crewSteps(project: EditorProject, commands: readonly unknown[], 
   const steps:CrewStep[]=[]; observedCommands(project,commands,ctx,(_before,cmd,target,i)=>steps.push({op:String(cmd.op),summary:summary[i]??'',...(target?{target:target as StepTarget}:{})})); return steps;
 }
 
-type Body = { projectId?:string; project: EditorProject; roles: RoleId[]; instruction: string; shareFrames: boolean; shareText: boolean; overrides: Partial<Record<RoleId, Partial<Assignment>>>; languages?: CaptionLang[] };
+type Body = { nativeOnly?:true; projectId?:string; baseFingerprint?:string; contextTurns?: 1 | 2; project: EditorProject; roles: RoleId[]; instruction: string; shareFrames: boolean; shareText: boolean; overrides: Partial<Record<RoleId, Partial<Assignment>>>; languages?: CaptionLang[] };
 const ROLE_NAMES = '컷, 음성, 자막, 모션, 번역, 색';
 /** `providers` null = shape check only (before the live connection list is known). `planOnly` = the dry planning route: no consent, no instruction needed. */
 function parse(v: unknown, providers: string[] | null, planOnly = false): Body {
   const bad = (m: string) => mediaError(400, 'crew_invalid', m);
   if (!plain(v)) throw bad('편집할 시퀀스와 담당, 지시를 보내 주세요.');
-  if (Object.keys(v).some((k) => !['project', 'projectId', 'roles', 'instruction', 'shareFrames', 'shareText', 'consent', 'overrides', 'languages'].includes(k))) throw bad('지원하지 않는 크루 설정입니다.');
-  if (!planOnly && v.consent !== true) throw mediaError(409, 'director_consent', '선택한 구독 에이전트에 지시와 편집 자료를 보내도록 확인한 경우에만 실행할 수 있습니다.');
+  if (Object.keys(v).some((k) => !['project', 'projectId', 'roles', 'instruction', 'shareFrames', 'shareText', 'consent', 'overrides', 'languages', 'contextTurns', 'baseFingerprint','nativeOnly'].includes(k))) throw bad('지원하지 않는 크루 설정입니다.');
+  if (v.nativeOnly!==undefined && v.nativeOnly!==true)throw bad('nativeOnly는 true만 허용합니다.');
+  if (v.contextTurns !== undefined && v.contextTurns !== 1 && v.contextTurns !== 2) throw bad('구간별 모델 호출 한도는 1 또는 2를 선택하세요.');
+  if (v.baseFingerprint !== undefined && (typeof v.baseFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(v.baseFingerprint))) throw bad('원본 확인값이 올바르지 않습니다.');
+  if (!planOnly && v.consent !== true) throw mediaError(409, 'director_consent', '선택한 로컬 모델에 지시와 편집 자료를 보내도록 확인한 경우에만 실행할 수 있습니다.');
   if(v.projectId!==undefined && (typeof v.projectId!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(v.projectId))) throw bad('프로젝트 번호가 올바르지 않습니다.');
   const roles = v.roles;
   if (!Array.isArray(roles) || !roles.length || roles.length > ROLE_IDS.length || !roles.every(isRoleId) || new Set(roles).size !== roles.length) throw bad(`담당은 ${ROLE_NAMES} 가운데 하나 이상을 겹치지 않게 고르세요.`);
@@ -81,12 +87,15 @@ function parse(v: unknown, providers: string[] | null, planOnly = false): Body {
     if (!plain(v.overrides) || !Object.keys(v.overrides).every((k) => isRoleId(k) && roles.includes(k))) throw bad('모델 바꾸기는 이번에 고른 담당에만 쓸 수 있습니다.');
     for (const [k, o] of Object.entries(v.overrides)) { const r = parseRoleSetting(o, providers ?? (plain(o) && typeof o.provider === 'string' && o.provider.length <= 64 ? [o.provider] : []), false); if (typeof r === 'string') throw bad(`${role(k as RoleId).title}: ${r}.`); overrides[k as RoleId] = r; }
   }
-  return { ...(typeof v.projectId==='string'?{projectId:v.projectId}:{}), project: v.project, roles: ROLE_IDS.filter((r) => roles.includes(r)), instruction: said.trim(), shareFrames: v.shareFrames, shareText: v.shareText, overrides, ...(languages ? { languages } : {}) };
+  return { ...(v.nativeOnly===true?{nativeOnly:true}:{}), ...(typeof v.projectId==='string'?{projectId:v.projectId}:{}), ...(v.contextTurns !== undefined ? {contextTurns:v.contextTurns} : {}), ...(typeof v.baseFingerprint==='string'?{baseFingerprint:v.baseFingerprint}:{}), project: v.project, roles: ROLE_IDS.filter((r) => roles.includes(r)), instruction: said.trim(), shareFrames: v.shareFrames, shareText: v.shareText, overrides, ...(languages ? { languages } : {}) };
 }
-const publicFail = (e: unknown) => e instanceof HttpError || e instanceof AssistError || (e instanceof Error && ['DirectorProviderError', 'DirectorPlanError'].includes(e.name)) ? e.message : '편집을 마치지 못했습니다. 구독 연결과 원본 영상을 확인한 뒤 다시 실행해 주세요. 다른 제공자로 자동 전환하지 않았습니다.';
+const publicFail = (e: unknown) => e instanceof HttpError || e instanceof AssistError || (e instanceof Error && ['DirectorProviderError', 'DirectorPlanError'].includes(e.name)) ? e.message : '편집을 마치지 못했습니다. 모델 연결과 원본 영상을 확인한 뒤 다시 실행해 주세요. 다른 제공자로 자동 전환하지 않았습니다.';
 
+type CrewStore = ReturnType<typeof openTheiaStore>;
 export interface CrewOptions {
   flight: Flight;
+  /** Local trust boundary: a single store owned/closed by the parent editor instance. */
+  store?: () => CrewStore;
   latestRole?: (projectId:string)=>{created:number;value:CrewJob}|undefined;
   available: () => Promise<{ providers: ProviderRow[]; recommended: string | null }>;
   run: RoleRun;
@@ -99,14 +108,34 @@ export interface CrewOptions {
 type Entry = { value: CrewJob; abort: AbortController; done?: Promise<void>; created: number };
 type Done = { role: RoleId; said: string; batches: { commands: unknown[]; lines: string[] }[]; ctx: Ctx; engine: string; lines: string[]; notes: string[] };
 /** Planned provider calls per role for this request, from the project alone. */
-export function crewPlan(body: { project: EditorProject; roles: RoleId[]; shareText: boolean; languages?: CaptionLang[] }): CrewPlan {
+export function crewPlan(body: { project: EditorProject; roles: RoleId[]; shareText: boolean; languages?: CaptionLang[]; contextTurns?: 1 | 2 }): CrewPlan {
   const calls = body.roles.map((id) => ({ role: id, planned: planRole(id, body.project, { shareText: body.shareText, languages: body.languages }).length, done: 0 }));
-  return { total: calls.reduce((n, c) => n + c.planned, 0), calls, deadlineMinutes: Math.ceil(crewDeadline(calls) / 60_000), limits: { clips: LONG_FORM.clips, minutes: LONG_FORM.minutes, windowMinutes: WINDOW_BUDGET.maxMs / 60_000, captionsPerCall: WINDOW_BUDGET.captionsPerCall, clipsPerCall: WINDOW_BUDGET.clipsPerCall, maxMinutes: CREW_LIMITS.ceilingMs / 60_000 } };
+  const total = calls.reduce((n, c) => n + c.planned, 0);
+  return { total, calls, ...(body.contextTurns === 2 ? { contextTurns: 2, maxProviderCalls: total * 2 } : {}), deadlineMinutes: Math.ceil(crewDeadline(calls) / 60_000), limits: { clips: LONG_FORM.clips, minutes: LONG_FORM.minutes, windowMinutes: WINDOW_BUDGET.maxMs / 60_000, captionsPerCall: WINDOW_BUDGET.captionsPerCall, clipsPerCall: WINDOW_BUDGET.clipsPerCall, maxMinutes: CREW_LIMITS.ceilingMs / 60_000 } };
 }
 
 export function registerCrew(app: FastifyInstance, root: string, o: CrewOptions) {
   const jobs = new Map<string, Entry>();
-  const lookup = (id: string) => { const e = jobs.get(id); if (!e) throw mediaError(404, 'crew_job_missing', '크루 작업을 찾을 수 없습니다. 서버를 재시작했다면 다시 실행하세요.'); return e; };
+  const missing = () => mediaError(404, 'crew_job_missing', '이 크루 작업을 찾을 수 없습니다.');
+  const ledgerUnavailable = () => mediaError(503, 'theia_store_unavailable', 'Theia의 로컬 작업 기록을 읽거나 쓸 수 없습니다. 저장 공간과 접근 권한을 확인하세요.');
+  const fromLedger = <T>(f: () => T): T => { try { return f(); } catch { throw ledgerUnavailable(); } };
+  // Historical status and cancellation must never deserialize a proposal. The fingerprint-bound
+  // POST /editor/agent/runs/:id/review is the sole recovery path for a stored result.
+  function recoveredStatus(row: ReturnType<CrewStore['list']>[number]): CrewJob {
+    const status = row.state === 'interrupted' ? 'cancelled' : row.state;
+    const message = row.state === 'interrupted' ? '서버가 중단되어 크루 작업을 멈췄습니다. 모델은 다시 호출하지 않았습니다.'
+      : status === 'ready' ? '저장된 크루 작업이 완료됐습니다. 편집안은 작업 기록에서 원본을 확인한 뒤 검토하세요.'
+      : status === 'failed' ? '크루 작업이 실패했습니다. 원본은 바뀌지 않았습니다.' : status === 'running' ? '크루가 작업 중입니다.' : '크루 작업이 취소됐습니다.';
+    return {id:row.id,projectId:row.projectId,status,message,agents:[],calls:[]};
+  }
+  function lookup(id: string, projectId?: string): CrewJob {
+    if (projectId !== undefined && !/^[a-zA-Z0-9_-]{1,100}$/.test(projectId)) throw missing();
+    const job = jobs.get(id)?.value;
+    if (job) { if (projectId !== undefined && job.projectId !== projectId) throw missing(); return job; }
+    const row = fromLedger(() => o.store?.().metadata(id,'crew',projectId));
+    if (!row || row.kind !== 'crew' || (projectId !== undefined && row.projectId !== projectId)) throw missing();
+    return recoveredStatus(row);
+  }
   const clean = () => { for (const [id, e] of jobs) if (e.value.status !== 'running' && (Date.now() - e.created > 3600_000 || jobs.size >= 16)) jobs.delete(id); };
   const analysis: RoleAnalysis = {
     loudness: (p, s) => o.analysis.loudness(root, p, s), silence: (p, s) => o.analysis.silence(root, p, undefined, s),
@@ -121,15 +150,25 @@ export function registerCrew(app: FastifyInstance, root: string, o: CrewOptions)
   app.get<{Querystring:{projectId?:string}}>('/editor/crew/jobs/latest',async(q,r)=>{const id=q.query.projectId;
     if(!id || !/^[a-zA-Z0-9_-]{1,100}$/.test(id))throw mediaError(400,'crew_project_missing','프로젝트 번호가 필요합니다.');
     const entry=[...jobs.values()].reverse().find(e=>e.value.projectId===id && (e.value.status==='running'||Date.now()-e.created<3600_000));
-    const other=o.latestRole?.(id), job=other&&(!entry||other.created>entry.created)?other.value:entry?.value;
+    const candidate=o.latestRole?.(id), other=candidate?.value.projectId === id ? candidate : undefined;
+    let last=other&&(!entry||other.created>entry.created)?other:entry;
+    if (!last || last.value.status !== 'running') {
+      // Metadata-only query, filtered by project AND kind before LIMIT. Never load a stored payload for polling.
+      const row = fromLedger(() => o.store?.().list(id, 1, 'crew')[0]);
+      if (row?.kind === 'crew' && row.projectId === id && (!last || (row.id !== last.value.id && row.createdAt > last.created))) last = {created:row.createdAt,value:recoveredStatus(row)};
+    }
+    const job=last?.value;
     // Observation only: do not download an entire proposed project on every discovery tick.
     return r.header('Cache-Control','no-store').send({job:job?{id:job.id,projectId:id,status:job.status,message:job.message,error:job.error,events:job.events,agents:job.agents.map(a=>({...a,steps:[]})),calls:job.calls}:null});
   });
-  app.get<{ Params: { id: string } }>('/editor/crew/jobs/:id', async (q, r) => r.header('Cache-Control', 'no-store').send(lookup(q.params.id).value));
-  app.delete<{ Params: { id: string } }>('/editor/crew/jobs/:id', async (q, r) => {
-    const e = lookup(q.params.id);
-    if (e.value.status === 'running') { e.abort.abort(); stopAll(e.value, 'cancelled', '크루 편집을 중단했습니다. 원본은 바뀌지 않았습니다.', '취소됨'); }
-    return r.header('Cache-Control', 'no-store').send(e.value);
+  app.get<{ Params: { id: string }; Querystring: { projectId?: string } }>('/editor/crew/jobs/:id', async (q, r) => r.header('Cache-Control', 'no-store').send(lookup(q.params.id,q.query.projectId)));
+  app.delete<{ Params: { id: string }; Querystring: { projectId?: string } }>('/editor/crew/jobs/:id', async (q, r) => {
+    const job=lookup(q.params.id,q.query.projectId), e=jobs.get(q.params.id);
+    if (job.status === 'running') {
+      if (!e) throw mediaError(409, 'crew_job_other_instance', '이 크루 작업은 다른 편집기에서 실행 중입니다. 시작한 편집기에서 중단하세요.');
+      e.abort.abort(); stopAll(job, 'cancelled', '크루 편집을 중단했습니다. 원본은 바뀌지 않았습니다.', '취소됨');
+    }
+    return r.header('Cache-Control', 'no-store').send(job);
   });
   function stopAll(job: CrewJob, status: 'cancelled' | 'failed', message: string, activity: string, error?: string) {
     appendReceipt(job.events??=[],{kind:status==='cancelled'?'job.cancelled':'job.failed',label:message});
@@ -140,10 +179,10 @@ export function registerCrew(app: FastifyInstance, root: string, o: CrewOptions)
   app.post('/editor/crew/jobs', { bodyLimit: 1_048_576 }, async (q, r) => {
     // Body shape first (overrides are checked against the live connection list after the reservation).
     const early = parse(q.body, null); roleSources(root, early.project); clean();
-    // No async gap before the reservation: a crew and a director job can never both spend subscription calls.
+    // No async gap before the reservation: a crew and a director job can never both dispatch model calls.
     if (o.flight.closing || o.flight.current) throw mediaError(429, 'director_busy', '이미 자동 편집이 진행 중입니다. 끝나거나 취소가 처리된 뒤 다시 실행하세요.');
     const id = randomUUID();
-    const e: Entry = { value: { id, status: 'running', message: '담당별 구독 연결을 확인합니다.', agents: [], calls: [] }, abort: new AbortController(), created: Date.now() };
+    const e: Entry = { value: { id, status: 'running', message: '담당별 모델 연결을 확인합니다.', agents: [], calls: [] }, abort: new AbortController(), created: Date.now() };
     o.flight.current = e;
     let body: Body; const plan = new Map<RoleId, Assignment>();
     try {
@@ -153,25 +192,49 @@ export function registerCrew(app: FastifyInstance, root: string, o: CrewOptions)
       for (const id of body.roles) {
         // Request override, then the saved mapping, then the recommended connection. A role never falls to another one later.
         const a = assign(settings, id, status.recommended, body.overrides[id]);
+        if (body.nativeOnly && (!a || !isNativeProvider(a.provider)))throw mediaError(409,'director_unavailable','이 크루는 로컬 모델만 사용합니다. 기존 담당 배정을 바꿔 주세요.');
         refuseDisconnected(settings, a?.provider, role(id).title); // switched off by the owner: no run, no other connection instead
         const p = status.providers.find((x) => x.id === a?.provider);
-        if (!a || !p?.available) throw mediaError(409, 'director_unavailable', `${role(id).title} 담당의 구독 연결을 사용할 수 없습니다. ${p?.detail || '에이전트 설정에서 연결을 확인하세요.'}`);
-        plan.set(id, a);
+        if (!a || !p?.available) throw mediaError(409, 'director_unavailable', `${role(id).title} 담당의 모델 연결을 사용할 수 없습니다. ${p?.detail || '에이전트 설정에서 연결을 확인하세요.'}`);
+        plan.set(id, !a.model && p.defaultModel ? {...a,model:p.defaultModel} : a);
       }
     } catch (err) { o.flight.current = null; throw err; }
     const job = e.value, signal = e.abort.signal;
     job.agents = body.roles.map((id) => { const a = plan.get(id)!; return { role: id, title: role(id).title, provider: a.provider, model: a.model ?? PROVIDER_CATALOG[a.provider]?.defaultModel ?? '', color: providerColor(a.provider), state: 'waiting', activity: id !== 'cut' && body.roles.includes('cut') ? '컷 기다리는 중' : '대기', steps: [], calls: { planned: 0, done: 0 } }; });
     const planned = crewPlan(body);
+    if (planned.maxProviderCalls !== undefined) { job.contextTurns = 2; job.maxProviderCalls = planned.maxProviderCalls; job.providerCalls = 0; }
     for (const c of planned.calls) job.agents.find((a) => a.role === c.role)!.calls.planned = c.planned;
     const sync = () => { job.calls = job.agents.map((a) => ({ role: a.role, ...a.calls })); }; sync();
     job.message = '크루가 편집을 시작합니다.';
     job.projectId=body.projectId; job.source=captureCrewSource(root,body.projectId,body.project); job.events=[]; appendReceipt(job.events,{kind:'job.start',label:'크루 작업 시작'});
+    // A failed journal preflight must never leave a reserved flight or start a model call.
+    let ledger: CrewStore | undefined, journalFailed = false;
+    try {
+      if (e.abort.signal.aborted || o.flight.closing) throw mediaError(499, 'director_cancelled', '편집을 시작하기 전에 취소했습니다.');
+      ledger = fromLedger(() => { const store = o.store?.(); store?.begin({id,kind:'crew',projectId:body.projectId,...(body.baseFingerprint?{baseFingerprint:body.baseFingerprint}:{}),...(job.source?{expectedRevision:job.source.revision}:{})}); return store; });
+    } catch (err) { if (o.flight.current === e) o.flight.current = null; throw err; }
     jobs.set(id, e);
     const first = structuredClone(job);
     const agentOf = (id: RoleId) => job.agents.find((a) => a.role === id)!;
     const live = () => job.status === 'running' && !signal.aborted;
 
-    /** One role: own scratch folder, own evidence, one provider call, validated against `project`. */
+    const knownTools = new Set<string>([...THEIA_CONTEXT_TOOL_NAMES,'trusted_read','read_edit_evidence','submit_proposal']);
+    const observe: NonNullable<TheiaScope['onEvent']> = (event) => {
+      if (!ledger || !live() || !['provider.call','model.turn','tool.start','tool.end','runtime.completed'].includes(event.type)) return;
+      // Names and counters only. Arguments, results, instructions, model strings and proof fingerprints stay out.
+      if ((event.type === 'tool.start' || event.type === 'tool.end') && !knownTools.has(event.name ?? '')) return;
+      try { ledger.event(id,{type:event.type, ...(event.name && (knownTools.has(event.name) || event.type==='runtime.completed' && ['pi','senpi'].includes(event.name))?{name:event.name}:{}), ...(Number.isSafeInteger(event.turn) && event.turn! > 0 && event.turn! <= 8 ? {count:event.turn}:{}), ...(typeof event.ok === 'boolean'?{ok:event.ok}:{})}); }
+      catch { journalFailed = true; e.abort.abort(); throw ledgerUnavailable(); }
+    };
+    // Called by the model transport immediately before egress. Reserve in one synchronous section, even across parallel roles.
+    const charge = () => {
+      signal.throwIfAborted();
+      if (job.maxProviderCalls !== undefined) {
+        if ((job.providerCalls ?? 0) >= job.maxProviderCalls) throw new AssistError('승인한 모델 호출 한도에 도달했습니다. 추가 호출은 하지 않았습니다.', 'theia_context_budget');
+        job.providerCalls = (job.providerCalls ?? 0) + 1;
+      }
+    };
+    /** One role: own scratch folder and role/window evidence. Each reply is validated against `project`. */
     async function call(id: RoleId, project: EditorProject): Promise<Done | null> {
       const agent = agentOf(id), a = plan.get(id)!;
       const own = new AbortController(); let late = false;
@@ -188,7 +251,8 @@ export function registerCrew(app: FastifyInstance, root: string, o: CrewOptions)
         const out = await runRoleWindows({
           role: id, dir, signal: own.signal, analysis, sources: roleSources(root, project), music: musicLengths(root, project), languages: body.languages,
           brief: { project, instruction: body.instruction, provider: a.provider, shareFrames: body.shareFrames, shareText: body.shareText, consent: true },
-          run: (req) => o.run({ ...req, ...(a.model ? { model: a.model } : {}), ...(a.effort ? { effort: a.effort } : {}) }),
+          run: (req) => o.run({ ...req, ...(a.model ? { model: a.model } : {}), ...(a.effort ? { effort: a.effort } : {}),
+            theia: {...req.theia, projectId:body.projectId, ...(req.theia?.evidence?{evidence:{...req.theia.evidence,role:req.theia.evidence.role??req.theia.role,projectId:body.projectId}}:{}), contextTurns:body.contextTurns??1, beforeProviderCall:charge, onEvent:observe} }),
           stage: (s) => { if (live()) agent.activity = s === 'analyzing' ? '자료 준비' : agent.calls.planned > 1 ? `편집 구상 ${Math.min(agent.calls.planned, agent.calls.done + 1)}/${agent.calls.planned}` : '편집 구상'; },
           // The plan is recomputed on the project this role actually runs on (the cut result may need fewer windows).
           calls: (c) => { arm(c.planned); if (live()) { agent.calls = { ...c }; sync(); rearm(); } },
@@ -281,8 +345,20 @@ export function registerCrew(app: FastifyInstance, root: string, o: CrewOptions)
       } finally {
         clearTimeout(total);
         if (job.status === 'running') {
-          if (late) stopAll(job, 'failed', '크루 편집 시간 초과', '시간 초과', '제한 시간 안에 끝나지 않아 모든 구독 호출을 중지했습니다. 담당을 줄이거나 더 짧은 영상으로 다시 실행해 주세요.');
+          if (late) stopAll(job, 'failed', '크루 편집 시간 초과', '시간 초과', '제한 시간 안에 끝나지 않아 모든 모델 호출을 중지했습니다. 담당을 줄이거나 더 짧은 영상으로 다시 실행해 주세요.');
           else stopAll(job, 'cancelled', '크루 편집을 취소했습니다. 원본은 바뀌지 않았습니다.', '취소됨');
+        }
+        if (journalFailed) stopAll(job,'failed','작업 기록을 저장하지 못해 크루를 멈췄습니다. 원본은 그대로입니다.','저장 실패');
+        if (ledger) {
+          try {
+            // The separate bounded local snapshot is the validated result only. The journal never receives the request.
+            const {contextTurns:_t,maxProviderCalls:_m,providerCalls:_n,...snapshot}=job;
+            if (job.status === 'running') throw ledgerUnavailable(); // a live job is not a terminal receipt
+            ledger.finish(job.id,{state:job.status,...(job.status === 'ready' ? {snapshot} : {})});
+          } catch {
+            stopAll(job,'failed','작업 결과를 저장하지 못했습니다. 원본은 그대로입니다.','저장 실패');
+            try { ledger.finish(job.id,{state:'failed'}); } catch { /* disk unavailable; next boot detects the interruption */ }
+          }
         }
         if (o.flight.current === e) o.flight.current = null;
       }

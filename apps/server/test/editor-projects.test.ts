@@ -35,6 +35,18 @@ describe('revisioned editor projects', () => {
     expect((await b.inject('/editor/projects')).json().projects).toHaveLength(2);
     await b.close();
   });
+  it('lists the project group after a restart; ungrouping does not touch the edit', async () => {
+    const a = make();
+    const create = (collection: unknown) => a.inject({ method: 'POST', url: '/editor/projects', payload: { project: { ...p, collection } } });
+    for (const invalid of ['', ' ', ' padded', 4, 'x'.repeat(61)]) expect((await create(invalid)).statusCode).toBe(400);
+    const f = (await create('바다 시리즈')).json();
+    await a.close();
+    const b = make();
+    expect((await b.inject('/editor/projects')).json().projects).toEqual([expect.objectContaining({ id: f.id, title: p.title, collection: '바다 시리즈' })]);
+    expect((await b.inject({ method: 'PUT', url: '/editor/projects/' + f.id, payload: { revision: 1, project: p } })).json().project).toEqual(p);
+    expect((await b.inject('/editor/projects')).json().projects[0]).not.toHaveProperty('collection');
+    await b.close();
+  });
   it('refuses a stale writer without losing the first tab’s changes', async () => {
     const a = make();
     const f = (await a.inject({ method: 'POST', url: '/editor/projects', payload: { project: p } })).json();

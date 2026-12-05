@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Until 1.0, a minor version may change project or command formats; the notes say so when it does.
 
+## 0.11.0 - 2026-12-06
+
+- **Native editor agent.** Senpi (`2026.11.21-2`) is embedded by default. Select upstream Pi (`1.8.0`) with `THEIA_AGENT_RUNTIME=pi`. Both use the same host-controlled tools and a locally configured LM Studio or Ollama model. Neither requires a model CLI or logs in to a provider. Requests are scoped and proposals are reviewed before applying. [Runtime and migration](docs/theia-agent-runtime.md).
+- **Optional accounts.** Settings can connect Claude Console or an eligible ChatGPT plan on this Mac. Connecting an account does not route inference to it, charge for a model call, or share a project. [Setup and limitations](docs/provider-accounts.md).
+- **Editing workspace.** A blank session starts in Chat. Switch between **Chat** and **Workbench** in the top bar without opening a different session. In Workbench, the layout setting separately controls panel arrangement. Group sessions without copying media. Drop local video, audio and SRT/WebVTT together in chat; review and explicitly apply subtitles before they replace captions. [Workbench guide](docs/cutroom-workbench.md).
+- **Upgrade from 0.10.** Use Node 24 or newer; select native connections for previously assigned subscription roles. New production databases use separate Theia work and verification roles. Existing assignments are not silently migrated. Manual editing and export still work without a model. This release contains source, not a signed desktop binary or bundled model.
+
 ## 0.10.0 - 2026-12-05
 
 ### Added

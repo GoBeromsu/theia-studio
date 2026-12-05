@@ -3,7 +3,7 @@ import type { EditorAsset, EditorClip } from '../../../../contracts/editor.ts';
 import { activeAudio, AUDIO_MAX_FADE_MS } from '../../../../contracts/editor-audio.ts';
 import type { EditorCommand } from '../../../../contracts/editor-commands.ts';
 import { GRADE_KEYS, GRADE_RANGE, LOOKS, VIDEO_FADE_MAX_MS, activeGrade, clampGrade, gradeSvg, validLook, validVideoFade, type EditorGrade, type GradeKey } from '../../../../contracts/editor-grade.ts';
-import { FadeField, type Preview, type Run } from './AudioInspector.tsx';
+import { FadeField, More, type Preview, type Run } from './AudioInspector.tsx';
 import { Param, Teach, useFrameLoop, useStored } from './inspectKit.tsx';
 import type { MonitorTap } from './monitorTap.ts';
 import { Scopes } from './Scopes.tsx';
@@ -19,6 +19,8 @@ const GRADE_UI: Record<GradeKey, { label: string; en: string; tip: string; tipEn
   tint: { label: '틴트', en: 'Tint', tip: '초록과 자홍 사이를 옮겨 형광등 아래에서 생긴 색 쏠림을 잡습니다.', tipEn: 'Shifts between green and magenta to fix fluorescent-light casts.', step: 1 },
   lift: { label: '리프트', en: 'Lift', tip: '가장 어두운 검정을 띄워 필름처럼 바랜 느낌을 줄 때 씁니다.', tipEn: 'Raises the deepest blacks for a faded, filmic look.', step: 1 },
 };
+/** Corrections most clips never need: folded away until one of them is set. */
+const FINE_KEYS: readonly GradeKey[] = ['tint', 'lift'];
 export const NO_LOOK_TIP = '룩을 벗기고 직접 만진 보정값만 남깁니다.';
 /** Every command that makes a clip's colour exactly this grade + look. */
 export function gradeCommands(clipId: string, grade: EditorGrade | null | undefined, look: string | null | undefined): EditorCommand[] {
@@ -130,9 +132,10 @@ export function ColorInspector({ clip, asset, run, preview, tap, disabled = fals
   };
   return <div className="ed-color" data-testid="color-inspector">
     <div className="ed-strip-stage">
-      {GRADE_KEYS.map((k) => <Param key={k} label={t(GRADE_UI[k].label, GRADE_UI[k].en)} tip={t(GRADE_UI[k].tip, GRADE_UI[k].tipEn)} testId={`grade-${k}`} value={shown?.[k] ?? 0} min={GRADE_RANGE[k][0]} max={GRADE_RANGE[k][1]} step={GRADE_UI[k].step} reset={0} unit={GRADE_UI[k].unit && t(GRADE_UI[k].unit!, GRADE_UI[k].unitEn ?? GRADE_UI[k].unit!)} disabled={disabled || before}
+      {[GRADE_KEYS.filter((k) => !FINE_KEYS.includes(k)), FINE_KEYS].map((keys, fine) => { const rows = keys.map((k) => <Param key={k} label={t(GRADE_UI[k].label, GRADE_UI[k].en)} tip={t(GRADE_UI[k].tip, GRADE_UI[k].tipEn)} testId={`grade-${k}`} value={shown?.[k] ?? 0} min={GRADE_RANGE[k][0]} max={GRADE_RANGE[k][1]} step={GRADE_UI[k].step} reset={0} unit={GRADE_UI[k].unit && t(GRADE_UI[k].unit!, GRADE_UI[k].unitEn ?? GRADE_UI[k].unit!)} disabled={disabled || before}
         onLive={(v) => { if (before) return; const next = v === null ? null : clampGrade({ ...(grade ?? {}), [k]: v }); setLive(next); preview(next ? { grade: next } : null); }}
-        onCommit={(v) => run([{ op: 'set_grade', clip_id: clip.id, [k]: v } as EditorCommand])}/>)}
+        onCommit={(v) => run([{ op: 'set_grade', clip_id: clip.id, [k]: v } as EditorCommand])}/>);
+        return fine ? <More key="fine" label={t('틴트 · 리프트', 'Tint · lift')} tip={t('가끔 쓰는 틴트와 리프트 보정을 펼칩니다.', 'Shows the tint and lift corrections.')} testId="grade-more" active={FINE_KEYS.some((k) => !!shown?.[k])}>{rows}</More> : rows; })}
     </div>
     <div className="ed-strip-stage" data-testid="grade-compare">
       <div className="ed-strip-head">
@@ -142,7 +145,7 @@ export function ColorInspector({ clip, asset, run, preview, tap, disabled = fals
       </div>
     </div>
     <div className="ed-strip-stage" data-testid="grade-presets">
-      <div className="ed-strip-head"><span>{t('그레이드 프리셋', 'Grade presets')}</span></div>
+      <More label={presets.length ? t(`그레이드 프리셋 ${presets.length}`, `Grade presets ${presets.length}`) : t('그레이드 프리셋', 'Grade presets')} tip={t('현재 색을 저장하거나 저장한 프리셋을 적용합니다.', 'Save the current colour or apply a saved preset.')} testId="grade-presets-more" active={!!renaming || !!presetName}>
       <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); if (save(presetName, grade, look)) setPresetName(''); }}>
         <Teach name={t('프리셋 이름', 'Preset name')} tip={t('현재 색을 이 이름으로 저장해 다른 클립과 프로젝트에 씁니다.', 'Saves the current colour for any clip or project.')} side="top"><Input aria-label={t('프리셋 이름', 'Preset name')} data-testid="grade-preset-name" value={presetName} maxLength={40} placeholder={t('현재 색 저장', 'Save current colour')} onChange={(e) => setPresetName(e.target.value)} disabled={disabled}/></Teach>
         <Teach name={t('저장', 'Save')} tip={t('현재 보정값과 룩을 프리셋으로 저장합니다.', 'Saves the current grade and look as a preset.')} side="top"><span className="inline-flex"><Button type="submit" data-testid="grade-preset-save" disabled={disabled || !presetName.trim()}>{t('저장', 'Save')}</Button></span></Teach>
@@ -163,6 +166,7 @@ export function ColorInspector({ clip, asset, run, preview, tap, disabled = fals
               </>}
         </li>)}
       </ul>
+      </More>
     </div>
     <LooksGrid grade={shown} look={look} poster={asset?.posterUrl} tap={tap} disabled={disabled} onPick={(id) => run([{ op: 'set_look', clip_id: clip.id, look: id }])}/>
     <div className="ed-strip-stage" data-testid="grade-settings">

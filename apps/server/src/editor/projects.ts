@@ -40,7 +40,7 @@ export function editorProjectStore(root: string) {
     (existsSync(dir) ? readdirSync(dir) : [])
       .filter((n) => n.endsWith('.json'))
       .map((n) => read(n.slice(0, -5)))
-      .map(({ id, revision, updatedAt, project }) => ({ id, revision, updatedAt, title: project.title }))
+      .map(({ id, revision, updatedAt, project }) => ({ id, revision, updatedAt, title: project.title, ...(project.collection ? { collection: project.collection } : {}) }))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return { file, read, write, list };
 }

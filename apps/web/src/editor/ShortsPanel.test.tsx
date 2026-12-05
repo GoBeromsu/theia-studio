@@ -43,7 +43,7 @@ describe('shorts helpers', () => {
   it('501/404/409 disable the agent button with a reason; other failures do not', () => {
     const err = (s: number) => new ApiError(s, null, 'x');
     expect(rankBlock(err(501))).toBe('에이전트 미연결');
-    expect(rankBlock(err(409))).toBe('구독 연결 없음');
+    expect(rankBlock(err(409))).toBe('모델 연결을 확인하세요');
     expect(rankBlock(err(429))).toBe('');
     expect(rankBlock(new Error('x'))).toBe('');
   });
@@ -166,7 +166,7 @@ describe('ShortsPanel', () => {
     fireEvent.click(screen.getByTestId('shorts-rank'));
     await waitFor(() => expect(screen.getByTestId('shorts-title').textContent).toBe('Numbers first'));
     const sent = calls.find((c) => c.path === '/editor/shorts/rank')!.body;
-    expect(sent).toMatchObject({ consent: true, shareText: false, count: CANDIDATES });
+    expect(sent).toMatchObject({ consent: true, nativeOnly: true, shareText: false, count: CANDIDATES });
     expect(sent.project.title).toBe(NEUTRAL_TITLE);
     expect(JSON.stringify(sent)).not.toContain('안녕하세요');
     expect(screen.getAllByTestId('shorts-row').map((r) => r.getAttribute('data-candidate'))).toEqual(['s2', 's1']);

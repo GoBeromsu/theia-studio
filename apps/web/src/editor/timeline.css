@@ -129,6 +129,10 @@
 .ed-tl-work[data-wave='true'] {
   --tl-wave-h: var(--tl-audio-h);
 }
+/* No captions yet: C1 takes no room (the toolbar's caption button adds the first one). */
+.ed-tl-work:not([data-captions]) {
+  --tl-text-h: 0px;
+}
 /* G rows: 24px each, as many as overlapping graphics need. No height without graphics. */
 .ed-tl-work[data-graphics='true'] {
   --tl-graphic-h: calc(var(--tl-graphic-rows) * var(--tl-graphic-step) + 4px);
@@ -166,6 +170,7 @@
   z-index: 3;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   height: calc(var(--tl-ruler-h) + var(--tl-overview-h));
   background: var(--c-panel);
   padding: 0 var(--ui-space-2-5);
@@ -1458,26 +1463,13 @@
   --tl-cut: color-mix(in srgb, var(--c-gap) 82%, transparent);
 }
 
-/* ---------- Track headers: one 12px icon in the lane's colour, the track name, then the lane's tools. ---------- */
+/* ---------- Track headers: one quiet 12px icon, the track name, then the lane's tools. The clips carry the lane colour; the header strip stays neutral. ---------- */
 .ed-timeline .ed-tl-track-icon {
   flex: none;
   width: 12px;
   height: 12px;
   stroke-width: 1.75;
   color: var(--c-text-3);
-}
-.ed-timeline .ed-tl-graphics-row .ed-tl-track-icon {
-  color: var(--tl-graphic);
-}
-.ed-timeline .ed-tl-text-row .ed-tl-track-icon {
-  color: var(--tl-caption);
-}
-.ed-timeline .ed-tl-video-row .ed-tl-track-icon {
-  color: var(--c-video);
-}
-.ed-timeline .ed-tl-audio-row .ed-tl-track-icon,
-.ed-timeline .ed-tl-music-row .ed-tl-track-icon {
-  color: var(--tl-wave);
 }
 .ed-app .ed-timeline .ed-mix-trigger {
   /* The shared Button sizes itself with utilities that outrank this sheet; a track header is not a toolbar button. */
@@ -1630,8 +1622,8 @@
   }
 }
 
-/* ---------- Multi-track: always-visible track headers V4..V1, A1..A3 ---------- */
-/* An empty track is a thin row; it grows to its full height when a clip lands on it. */
+/* ---------- Multi-track: V1 and A1 always; V2..V4 and A2/A3 once in use, while media is dragged in, or with the header toggle (Timeline.tsx trackShown) ---------- */
+/* A shown but empty track is a thin row; it grows to its full height when a clip lands on it. */
 .ed-tl-overlay-row[data-empty],
 .ed-tl-music-row[data-empty],
 .ed-tl-audio-row[data-empty] {
@@ -1672,6 +1664,10 @@
 .ed-timeline .ed-tl-sw:disabled {
   cursor: default;
   opacity: .5;
+}
+.ed-timeline .ed-tl-sw[data-sw='tracks'][aria-pressed='true'] {
+  background: var(--c-raise-2);
+  color: var(--c-text);
 }
 .ed-timeline .ed-tl-sw[data-sw='hidden'][aria-pressed='true'],
 .ed-timeline .ed-tl-sw[data-sw='locked'][aria-pressed='true'] {

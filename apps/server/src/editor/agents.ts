@@ -1,5 +1,6 @@
 import { anchorTarget, type ReceiptInput } from '../../../../contracts/editor-presence.ts';
 import { receiptCommands } from './agents-events.ts';
+import type { TheiaScope } from '../theia-agent/host.ts';
 /** Role agents: cut, audio, caption, motion, translate and colour specialists.
  * A role is a Markdown file in ./agents (frontmatter + Role / Success criteria / Constraints / Output).
  * The provider is asked for { summary, commands }; the commands are untrusted and only ever reach the
@@ -425,7 +426,7 @@ const planInput = (r: RoleSpec, o: PlanOptions): PlanInput => ({
 export const planRole = (id: RoleId, project: EditorProject, o: PlanOptions): RoleWindow[] => planWindows(project, planInput(role(id), o));
 export type RoleCalls = { role: RoleId; planned: number; done: number };
 
-export type RoleRun = (request: { provider: string; prompt: string; images: string[]; schema: Record<string, unknown>; cwd: string; signal: AbortSignal; model?: string; effort?: string }) => Promise<{ plan: unknown; engine: string }>;
+export type RoleRun = (request: { provider: string; prompt: string; images: string[]; schema: Record<string, unknown>; cwd: string; signal: AbortSignal; model?: string; effort?: string; theia?: TheiaScope }) => Promise<{ plan: unknown; engine: string }>;
 /** Limits of one role run. One provider call gets `callMs`; translate windows are independent and run `translateParallel` at a time. */
 export const ROLE_RUN = { callMs: 240_000, translateParallel: 3 } as const;
 export type RoleCall = {
@@ -507,7 +508,14 @@ export async function runRoleWindows(o: RoleCall): Promise<RoleOutcome> {
     const stop = () => own.abort(); o.signal.addEventListener('abort', stop, { once: true });
     const timer = setTimeout(() => { late = true; own.abort(); }, o.callMs ?? ROLE_RUN.callMs); timer.unref();
     try {
-      const reply = await o.run({ provider: o.brief.provider, prompt, images: packet.images, schema: roleSchema(r, shareText), cwd: o.dir, signal: own.signal });
+      // Tools get this role's anonymized window, never its real-ID alias map, file paths or the full project.
+      // Sharing a cue/still with one role must not give a different role access to the same data.
+      const theia: TheiaScope = {
+        role: r.id, instruction: o.brief.instruction,
+        brief: { consent: o.brief.consent, shareText: shareText && r.evidence.includes('captions'), shareFrames: o.brief.shareFrames && r.evidence.includes('frames') },
+        evidence: { data: packet.data },
+      };
+      const reply = await o.run({ provider: o.brief.provider, prompt, images: packet.images, schema: roleSchema(r, shareText), cwd: o.dir, signal: own.signal, theia });
       if (late) throw new Error('late');
       return { window: w, groups: packet.groups, reply };
     } catch (e) {

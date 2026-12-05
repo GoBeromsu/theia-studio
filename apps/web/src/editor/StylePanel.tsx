@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookmarkPlus, Sparkles } from 'lucide-react';
+import { BookmarkPlus, Check, Sparkles } from 'lucide-react';
 import { MAX_STYLE_EDIT, type EditorProject, type EditorStyleProfile } from '../../../../contracts/editor.ts';
 import { MOTION_ROLE_KINDS as GRAPHIC_KINDS, GRAPHIC_STYLES, GRAPHIC_TEMPLATES, type EditorGraphicKind, type EditorGraphicStyle } from '../../../../contracts/editor-motion.ts';
 import { GraphicPreview } from './MotionOverlay.tsx';
@@ -23,11 +23,16 @@ const DENSITY: readonly { value: Density; label: string; name: string; en: strin
   { value: 'sparse', label: '적게', name: '꼭 필요한 곳만', en: 'Sparse', nameEn: 'Only where needed' }, { value: 'normal', label: '보통', name: '장면마다 한두 개', en: 'Normal', nameEn: 'One or two per scene' }, { value: 'rich', label: '많이', name: '강조마다 그래픽', en: 'Rich', nameEn: 'A graphic per emphasis' },
 ];
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const chip = 'inline-flex h-(--h-ctl) cursor-pointer items-center rounded-full border border-line px-2.5 text-sm leading-none whitespace-nowrap text-fg-2 outline-none select-none transition-colors hover:border-line-2 hover:text-foreground focus-visible:outline-1 focus-visible:outline-solid focus-visible:outline-ring aria-pressed:border-line-2 aria-pressed:bg-raise-2 aria-pressed:text-foreground disabled:cursor-default disabled:opacity-40';
+const chip = 'inline-flex h-(--h-ctl) cursor-pointer items-center gap-1 rounded-md bg-raise px-2.5 text-sm leading-none whitespace-nowrap text-fg-2 outline-none select-none transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-1 aria-pressed:bg-selected aria-pressed:pl-2 aria-pressed:text-selected-fg disabled:cursor-default disabled:opacity-40 [&_svg]:size-3 [&_svg]:shrink-0';
+/** Muted section header with an optional trailing value, shared by every block of the panel. */
+const head = 'flex h-6 items-center justify-between gap-2';
+const headText = 'm-0 text-xs leading-none font-medium text-fg-2';
+/** Settings-style row: label on the left, control on the right. */
+const row = 'flex min-h-8 items-center justify-between gap-2';
 
-/** Toggle chip: a kit-less pill because the kit has no multi-select chip; the reset keyed on data-ui removes the legacy button look. */
+/** Toggle chip: kit-less because the kit has no multi-select chip; the reset keyed on data-ui removes the legacy button look. On = selected fill plus a check, so the state never rests on colour alone. */
 function Chip({ on, label, tip, ...props }: { on: boolean; label: string; tip?: string } & Omit<React.ComponentProps<'button'>, 'children'>) {
-  const b = <button type="button" data-ui="chip" aria-pressed={on} className={chip} {...props}>{label}</button>;
+  const b = <button type="button" data-ui="chip" aria-pressed={on} className={chip} {...props}>{on && <Check aria-hidden="true" />}{label}</button>;
   return tip ? <Tip label={tip}>{b}</Tip> : b;
 }
 
@@ -109,33 +114,35 @@ export function StylePanel({ project, onAuto }: {
           </span>
         </Tip>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-2.5">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-2.5 pt-1 pb-4">
         <section aria-label={t('그래픽', 'Graphics')} className="flex flex-col gap-2">
-          <h3 className="m-0 text-xs leading-none font-medium text-fg-2">{t('그래픽', 'Graphics')}</h3>
+          <div className={head}><h3 className={headText}>{t('그래픽', 'Graphics')}</h3></div>
           <div className="flex flex-wrap gap-1" data-testid="style-kinds" onPointerLeave={() => setHover(null)}>
             {GRAPHIC_KINDS.map((k) => (
               <Chip key={k} on={kinds.includes(k)} label={GRAPHIC_TEMPLATES[k].title} tip={GRAPHIC_TEMPLATES[k].hint} data-testid={`style-kind-${k}`} disabled={readonly}
                 onPointerEnter={() => setHover(k)} onFocus={() => setHover(k)} onBlur={() => setHover(null)} onClick={() => write({ ...style, graphics: toggleKind(style, k) })} />
             ))}
           </div>
-          <div className={cn('overflow-hidden rounded-md border border-line bg-field', !kinds.length && !hover && 'opacity-40')} data-testid="style-preview" data-kind={shown}>
+          <div className={cn('overflow-hidden rounded-lg border border-line bg-field', !kinds.length && !hover && 'opacity-40')} data-testid="style-preview" data-kind={shown}>
             <GraphicPreview kind={shown} style={look} aspect="16:9" play={!!hover} />
           </div>
-          <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="text-fg-2">{t('모양', 'Shape')}</span>
-            <Segmented aria-label={t('그래픽 모양', 'Graphic shape')} data-testid="style-look" value={look} disabled={readonly} onValueChange={(v) => write({ ...style, graphicStyle: v })}
-              options={GRAPHIC_STYLES.map((v) => ({ value: v, label: t(STYLE_NAME[v], STYLE_NAME_EN[v]) }))} />
-          </div>
-          <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="text-fg-2">{t('밀도', 'Density')}</span>
-            <Segmented aria-label={t('그래픽 밀도', 'Graphic density')} data-testid="style-density" value={style.density ?? 'normal'} disabled={readonly} onValueChange={(v) => write({ ...style, density: v })}
-              options={DENSITY.map((d) => ({ value: d.value, label: t(d.label, d.en), name: t(d.name, d.nameEn) }))} />
+          <div className="flex flex-col">
+            <div className={row}>
+              <span className="text-sm text-fg-2">{t('모양', 'Shape')}</span>
+              <Segmented aria-label={t('그래픽 모양', 'Graphic shape')} data-testid="style-look" value={look} disabled={readonly} onValueChange={(v) => write({ ...style, graphicStyle: v })}
+                options={GRAPHIC_STYLES.map((v) => ({ value: v, label: t(STYLE_NAME[v], STYLE_NAME_EN[v]) }))} />
+            </div>
+            <div className={row}>
+              <span className="text-sm text-fg-2">{t('밀도', 'Density')}</span>
+              <Segmented aria-label={t('그래픽 밀도', 'Graphic density')} data-testid="style-density" value={style.density ?? 'normal'} disabled={readonly} onValueChange={(v) => write({ ...style, density: v })}
+                options={DENSITY.map((d) => ({ value: d.value, label: t(d.label, d.en), name: t(d.name, d.nameEn) }))} />
+            </div>
           </div>
         </section>
         <section aria-label={t('편집 스타일', 'Edit style')} className="flex flex-col gap-2 border-t border-line pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="m-0 text-xs leading-none font-medium text-fg-2">{t('편집 스타일', 'Edit style')}</h3>
-            <span className="text-xs text-fg-3" data-testid="style-edit-count">{edit.length} / {MAX_STYLE_EDIT}</span>
+          <div className={head}>
+            <h3 className={headText}>{t('편집 스타일', 'Edit style')}</h3>
+            <span className="text-xs text-fg-3 tabular-nums" data-testid="style-edit-count">{edit.length} / {MAX_STYLE_EDIT}</span>
           </div>
           <Segmented aria-label={t('용어 묶음', 'Term group')} data-testid="style-groups" fill value={group} onValueChange={setGroup}
             options={GLOSSARY_GROUPS.map((g) => ({ value: g.id, label: t(g.label, GROUP_EN[g.id]) }))} />

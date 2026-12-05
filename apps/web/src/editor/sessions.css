@@ -1,0 +1,111 @@
+/* Sessions sidebar (SessionSidebar.tsx): a recessed rail like an agent app's. Rows are quiet until hovered;
+ * the open session keeps the selected surface; row actions appear on hover, focus or an open menu. */
+.ed-app .ss {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  border-right: 1px solid var(--ui-border);
+  background: var(--ui-sidebar);
+  color: var(--c-text);
+  font-size: var(--fs-2);
+}
+.ed-app .ss-head { display: flex; align-items: center; gap: var(--ui-space-1); padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-1); }
+.ed-app .ss-new { height: var(--ui-row); padding: 0 var(--ui-space-2); color: var(--c-text); font-weight: 500; }
+.ed-app .ss-search {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1-5);
+  height: var(--ui-row);
+  margin: 0 var(--ui-space-2) var(--ui-space-1);
+  padding: 0 var(--ui-space-2);
+  border-radius: var(--r-2);
+  color: var(--c-text-3);
+}
+.ed-app .ss-search:hover, .ed-app .ss-search:focus-within { background: var(--ui-hover); }
+.ed-app .ss-search svg { width: 16px; height: 16px; flex: none; }
+.ed-app .ss-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--c-text); font-size: var(--fs-2); outline: 0; }
+.ed-app .ss-search input::placeholder { color: var(--c-text-3); }
+.ed-app .ss-search:focus-within { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.ed-app .ss-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: var(--ui-space-1) var(--ui-space-2) var(--ui-space-3); scrollbar-width: thin; }
+.ed-app .ss-empty { padding: var(--ui-space-3) var(--ui-space-2); color: var(--c-text-3); }
+.ed-app .ss-group + .ss-group { margin-top: var(--ui-space-2); }
+.ed-app .ss-group-head { position: relative; display: flex; align-items: center; height: var(--ui-row); }
+.ed-app .ss-group-toggle {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--ui-space-1);
+  height: 100%;
+  padding: 0 var(--ui-space-1);
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--c-text-2);
+  font-size: var(--fs-2);
+  font-weight: 500;
+  text-align: left;
+}
+.ed-app .ss-group-toggle:hover { color: var(--c-text); }
+.ed-app .ss-chev { width: 14px; height: 14px; flex: none; color: var(--c-text-3); transition: transform 120ms; }
+.ed-app .ss-group-toggle[aria-expanded='true'] .ss-chev { transform: rotate(90deg); }
+.ed-app .ss-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-app .ss-count { color: var(--c-text-3); font-size: var(--fs-1); }
+.ed-app .ss-group-actions { display: flex; gap: var(--ui-space-half); opacity: 0; }
+.ed-app .ss-group-head:hover .ss-group-actions, .ed-app .ss-group-head:focus-within .ss-group-actions, .ed-app .ss-group-actions:has([data-state='open']) { opacity: 1; }
+.ed-app .ss-list { display: flex; flex-direction: column; gap: var(--ui-space-half); margin: 0; padding: 0; list-style: none; }
+.ed-app .ss-row { position: relative; display: flex; align-items: center; border-radius: var(--r-2); }
+.ed-app .ss-row:hover, .ed-app .ss-row:has(.ss-more[data-state='open']) { background: var(--ui-hover); }
+.ed-app .ss-row[data-current] { background: var(--ui-selected); }
+.ed-app .ss-open {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--ui-space-2);
+  height: var(--ui-row);
+  padding: 0 var(--ui-space-2) 0 var(--ui-space-5);
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--c-text-2);
+  font-size: var(--fs-2);
+  text-align: left;
+}
+.ed-app .ss-row[data-current] .ss-open { color: var(--ui-selected-fg); font-weight: 500; }
+.ed-app .ss-row:hover .ss-open { color: var(--c-text); }
+.ed-app .ss-open:focus-visible, .ed-app .ss-more:focus-visible, .ed-app .ss-group-toggle:focus-visible { outline-offset: -2px; }
+.ed-app .ss-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-app .ss-time { flex: none; color: var(--c-text-3); font-size: var(--fs-1); }
+.ed-app .ss-more {
+  position: absolute;
+  right: var(--ui-space-1);
+  display: grid;
+  width: var(--h-ctl);
+  height: var(--h-ctl);
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: var(--ui-hover);
+  color: var(--c-text-2);
+  opacity: 0;
+}
+.ed-app .ss-row[data-current] .ss-more { background: var(--ui-selected); }
+.ed-app .ss-more svg { width: 16px; height: 16px; }
+.ed-app .ss-more:hover { color: var(--c-text); }
+.ed-app .ss-row:hover .ss-more, .ed-app .ss-more:focus-visible, .ed-app .ss-more[data-state='open'] { opacity: 1; }
+.ed-app .ss-row:hover .ss-time, .ed-app .ss-row:has(.ss-more[data-state='open']) .ss-time, .ed-app .ss-row:has(.ss-more:focus-visible) .ss-time { visibility: hidden; }
+.ed-app .ss-foot { padding: var(--ui-space-1) var(--ui-space-2) var(--ui-space-2); border-top: 1px solid var(--ui-border); }
+.ed-app .ss-foot-btn { height: var(--ui-row); padding: 0 var(--ui-space-2); }
+.ed-app .ss-picks { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); }
+.ed-app .ss-pick { height: var(--h-ctl); padding: 0 var(--ui-space-2); border: 1px solid var(--ui-border); border-radius: var(--r-2); background: none; color: var(--c-text-2); font-size: var(--fs-2); }
+.ed-app .ss-pick:hover { background: var(--ui-hover); color: var(--c-text); }
+.ed-app .ss-pick-on, .ed-app .ss-pick-on:hover { border-color: var(--ui-border-strong); background: var(--ui-selected); color: var(--ui-selected-fg); }
+@media (hover: none) {
+  .ed-app .ss-more, .ed-app .ss-group-actions { opacity: 1; }
+  .ed-app .ss-time { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ed-app .ss-chev { transition: none; } }

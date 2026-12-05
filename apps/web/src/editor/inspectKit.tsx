@@ -48,7 +48,7 @@ export function useStored<V extends string>(key: string, initial: V): [V, (v: V)
   return [v, (next) => { set(next); write(`cutroom.inspect.${key}`, next); }];
 }
 
-export interface SectionAction { label: string; onSelect: () => void; disabled?: boolean }
+export interface SectionAction { testId?: string; label: string; onSelect: () => void; disabled?: boolean }
 /** Collapsible inspector section. The body is not rendered while closed, so its meters and scopes stop. */
 export function Section({ id, title, tip, actions, extra, defaultOpen = true, children }: {
   id: string; title: string; tip: string; actions?: SectionAction[]; extra?: ReactNode; defaultOpen?: boolean; children: ReactNode;
@@ -68,7 +68,7 @@ export function Section({ id, title, tip, actions, extra, defaultOpen = true, ch
           <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={tr(`${title} 메뉴`, `${title} menu`)} data-testid={`inspect-${id}-menu`}><MoreHorizontal/></Button></DropdownMenuTrigger>
         </Teach>
         <DropdownMenuContent align="end">
-          {actions.map((a) => <DropdownMenuItem key={a.label} disabled={a.disabled} onSelect={a.onSelect}>{a.label}</DropdownMenuItem>)}
+          {actions.map((a) => <DropdownMenuItem key={a.label} data-testid={a.testId} disabled={a.disabled} onSelect={a.onSelect}>{a.label}</DropdownMenuItem>)}
         </DropdownMenuContent>
       </DropdownMenu> : null}
     </header>

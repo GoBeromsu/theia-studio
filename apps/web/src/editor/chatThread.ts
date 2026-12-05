@@ -10,7 +10,7 @@ export type ErrorAction = { type: 'settings' | 'details' | 'recheck' | 'import' 
 export type ThreadItem =
   | { id: string; kind: 'user'; text: string; mentions: Mention[] }
   | { id: string; kind: 'assistant'; text: Bi }
-  | { id: string; kind: 'run'; source: 'skill' | 'crew' | 'local'; title: Bi; status: RunState; steps: ThreadStep[] }
+  | { id: string; kind: 'run'; source: 'skill' | 'crew' | 'local'; title: Bi; status: RunState; steps: ThreadStep[]; /** The text the owner sent that started this run (never the mentions): what "reuse" puts back in the composer. Absent for a run a button started. */ request?: string }
   | { id: string; kind: 'proposal'; summary: Bi; counts: Bi[]; draftId?: string }
   | { id: string; kind: 'error'; text: Bi; action?: ErrorAction }
   | { id: string; kind: 'offer'; auto: boolean };
@@ -38,7 +38,13 @@ export function upsert(items: readonly ThreadItem[], item: ThreadItem): ThreadIt
   const next = at < 0 ? [...items, item] : items.map((x, i) => (i === at ? item : x));
   return next.slice(-THREAD_LIMIT);
 }
-/** Default on: a fresh import starts the auto edit by itself. */
+/** Replace or append a run, keeping the request that started it: progress updates do not carry it. */
+export function upsertRun(items: readonly ThreadItem[], run: Extract<ThreadItem, { kind: 'run' }>): ThreadItem[] {
+  const old = items.find((x) => x.id === run.id);
+  const request = run.request ?? (old?.kind === 'run' ? old.request : undefined);
+  return upsert(items, request ? { ...run, request } : run);
+}
+/** Browser preference shared by projects: start Auto edit when an import fills an empty timeline. Default on. */
 export function autoEditOn(): boolean {
   try { return localStorage.getItem(AUTO_EDIT_KEY) !== 'off'; } catch { return true; }
 }

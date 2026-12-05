@@ -91,7 +91,7 @@ export function useWorkspace() {
     if (!active.current) return;
     setFile(saved);
     setRows((rs) => [
-      { id: saved.id, title: saved.project.title, updatedAt: saved.updatedAt, revision: saved.revision },
+      { id: saved.id, title: saved.project.title, updatedAt: saved.updatedAt, revision: saved.revision, ...(saved.project.collection ? { collection: saved.project.collection } : {}) },
       ...rs.filter((r) => r.id !== saved.id),
     ]);
   }, []);
@@ -305,6 +305,16 @@ export function useWorkspace() {
     if (copy && disk.current) clearDraft(disk.current.id);
     install(f);
   };
+  /** Put a session into a project (or out of every project with undefined). The open session moves as one undoable edit;
+   * any other session is read and saved at its own revision, so a concurrent edit elsewhere fails instead of being lost. */
+  const moveToCollection = async (id: string, collection: string | undefined) => {
+    const apply = (p: EditorProject): EditorProject => { const { collection: _old, ...rest } = p; return collection ? { ...rest, collection } : rest; };
+    if (disk.current?.id === id && doc.current) { change(apply(doc.current)); await safeSwitch(); return; }
+    const f = await api.get<ProjectFile>(`/editor/projects/${id}`);
+    const saved = await api.put<ProjectFile>(`/editor/projects/${id}`, { revision: f.revision, project: apply(f.project) });
+    if (!active.current) return;
+    setRows((rs) => rs.map((r) => { if (r.id !== id) return r; const { collection: _c, ...rest } = r; return { ...rest, revision: saved.revision, updatedAt: saved.updatedAt, ...(collection ? { collection } : {}) }; }));
+  };
   /** 예제: the packaged starter project (created on first use, reopened afterwards). */
   const openStarter = async () => {
     await safeSwitch();
@@ -327,6 +337,8 @@ export function useWorkspace() {
   };
   return {
     openStarter,
+    currentId: () => disk.current?.id ?? null,
+    requireSaved: safeSwitch,
     adopt,
     assets,
     setAssets,
@@ -345,6 +357,7 @@ export function useWorkspace() {
     canRedo: redoStack.current.length > 0,
     openProject,
     create,
+    moveToCollection,
     flush,
     hold,
     /** Increments each time a newer saved revision was installed as one undoable step. */
