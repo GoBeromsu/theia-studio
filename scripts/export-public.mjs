@@ -3,7 +3,7 @@
 // owner's own recordings. It refuses to finish if a personal path, an email address or a secret-looking string is left.
 //   node scripts/export-public.mjs <empty output folder> [--ref HEAD]
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const [out, ...rest] = process.argv.slice(2);
@@ -18,6 +18,21 @@ const archive = spawnSync('git', ['archive', '--format=tar', ref], { maxBuffer: 
 if (archive.status !== 0) { process.stderr.write(archive.stderr.toString()); process.exit(1); }
 execFileSync('tar', ['-x', '-C', out], { input: archive.stdout });
 for (const path of REMOVE) rmSync(join(out, path), { recursive: true, force: true });
+
+
+// Local integration runners overwrite these documents with machine-, recording- and channel-specific receipts.
+// Keep their link destinations in public snapshots, but never copy a historical operator report into a release.
+const publicRunGuides = {
+  'docs/IC1.md': ['IC1: first integration check', 'This is a public guide, not the result of a live run. The offline checks use the fake server, adapters and generated role data. See the [server tests](../apps/server/test) and the [development instructions](../README.md#run-it).'],
+  'docs/IC2.md': ['IC2: card integration', 'This is a public guide, not the result of a live run. See the [offline harness tests](../apps/server/test/ic2-harness.test.ts) for the behavior of the fake adapters. A passing harness is not a live provider check.'],
+  'docs/IC3.md': ['IC3: review and resume', 'This is a public guide, not the result of a live channel run. The [offline resume test](../apps/server/test/ic3-resume.test.ts) uses generated narration and a simulated channel. It still needs the [pinned local transcription toolchain](../contracts/schemas/tools/transcribe.in.schema.json). No real upload or channel change is required.'],
+};
+const publicGuidesWritten = [];
+for (const [file, [title, body]] of Object.entries(publicRunGuides)) {
+  if (!existsSync(join(out, file))) continue;
+  writeFileSync(join(out, file), '# ' + title + '\n\n' + body + '\n');
+  publicGuidesWritten.push(file);
+}
 
 // Placeholder names used by tests (/Users/owner/..., gildong@gmail.com) are fine; anything else is treated as real.
 const PLACEHOLDER_USERS = new Set(['owner', 'me', 'someone', 'private', 'you', 'user', 'name', 'example', 'test']);
@@ -43,6 +58,6 @@ const findings = [], media = [];
     for (const kind of leaks(readFileSync(file, 'utf8'), rel)) findings.push({ file: rel, kind });
   }
 })(out);
-const report = { ref: execFileSync('git', ['rev-parse', ref], { encoding: 'utf8' }).trim(), removed: REMOVE, media_kept: media.length, findings };
+const report = { ref: execFileSync('git', ['rev-parse', ref], { encoding: 'utf8' }).trim(), removed: REMOVE, public_run_guides: publicGuidesWritten, media_kept: media.length, findings };
 process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 if (findings.length) { process.stderr.write('Personal or secret-looking text is still in the export; fix the files above before publishing.\n'); process.exit(1); }

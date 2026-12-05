@@ -16,7 +16,7 @@ pnpm theia doctor     # checks FFmpeg, encoders, optional models and agent CLIs,
 pnpm theia start      # opens the editor at http://localhost:5173
 ```
 
-For development, `pnpm test` prepares missing role data from the mock workers; `pnpm test:fixtures` does just that step. No footage, accounts or private material need to be copied into the checkout. The separate real-recording and external-model checks require their own inputs and are not covered by a mock run.
+For development, `pnpm test` prepares missing role data from the mock workers; `pnpm test:fixtures` does just that step. No footage, accounts or private material need to be copied into the checkout. The separate real-recording and external-model checks require their own inputs and are not covered by a mock run. The native transcription integration also checks the exact versions in the [transcription contract](contracts/schemas/tools/transcribe.in.schema.json), including FFmpeg 9.0.2. The editor and its FFmpeg 9.1 regression tests do not use that model pin.
 
 The first run opens an empty project. The built-in example is in the project menu under **Example**. Drop a video on the media panel to import it.
 
